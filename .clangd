@@ -1,0 +1,6 @@
+# Following brep, we call move() unqualified. Clang warns about such calls
+# when they resolve to std::move(), which, however, is exactly the case in
+# which they are correct (see build2/build2#259 for background).
+#
+CompileFlags:
+  Add: [-Wno-unqualified-std-cast-call]
