@@ -1,0 +1,56 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: empty
+:
+$* <:'' >'3293ac630c13f0245f92bbb1766e16167a4e58492dde73f3'
+
+: short
+: Test messages that fit into a single block with the padding
+:
+{{
+  $* <:'a'   >'77befbef2e7ef8ab2ec8f93bf587a7fc613e247f5f247809' : one
+  $* <:'abc' >'2aab1484e8c158f2bfb8c5ff41b57a525129131c957b5f93' : three
+
+  : words
+  :
+  $* <:'message digest' >'d981f8cb78201a950dcf3048751e441c517fca1aa55a29f6'
+
+  : alphabet
+  :
+  $* <:'abcdefghijklmnopqrstuvwxyz' >>EOO
+  1714a472eee57d30040412bfcc55032a0b11602ff37beee9
+  EOO
+}}
+
+: padding
+: Test messages whose size needs the padding to spill into another block
+:
+{{
+  : size
+  : Test a message that leaves no room for its size in the last block
+  :
+  $* <:'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq' >>EOO
+  0f7bf9a19b9c58f2b7610df7e84f0ac3a71c631e7b53f78e
+  EOO
+
+  : terminator
+  : Test a message that only leaves room for the 0x01 terminator
+  :
+  $* 63 <:'a' >'9366604ea109e48ed763caabb2d5633b4946eb295ef5781a'
+
+  : alphanumeric
+  :
+  $* <:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789' >>EOO
+  8dcea680a17583ee502ba38a3c368651890ffbccdc49a8cc
+  EOO
+}}
+
+: blocks
+: Test messages of several blocks
+:
+{{
+  $* 64 <:'a' >'7503f313bbea92eddca90c5d3fcc4368237457df366fb76e'   : one
+  $* 8 <:'1234567890' >'1c14795529fd9f207a958f84c52f11e887fa0cabdfd91bfd' : partial
+  $* 1000000 <:'a' >'6db0e2729cbead93d715c6a7d36302e9b3cee0d2bc314b41' : million
+}}
