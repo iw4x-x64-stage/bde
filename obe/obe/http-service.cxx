@@ -8,6 +8,7 @@
 
 #include <obe/auth-service.hxx>
 #include <obe/social-service.hxx>
+#include <obe/recording-service.hxx>
 #include <obe/matchmaking-service.hxx>
 
 using namespace std;
@@ -61,16 +62,31 @@ namespace obe
     return r;
   }
 
+  // The path of the request target, without the query.
+  //
+  static string_view
+  target_path (const http_request_header& h)
+  {
+    string_view t (h.target ().data (), h.target ().size ());
+    return t.substr (0, t.find ('?'));
+  }
+
+  http_body_handling
+  route_body (service_state& st, const http_request_header& h)
+  {
+    if (target_path (h) == "/v1/recordings" && h.method () == http::verb::post)
+      return start_recording (st.recordings, h);
+
+    return monostate ();
+  }
+
   optional<http_response>
   handle_request (service_state& st,
                   connection& c,
                   const http_request& rq,
                   timestamp now)
   {
-    // The path, without the query.
-    //
-    string_view t (rq.target ().data (), rq.target ().size ());
-    string_view p (t.substr (0, t.find ('?')));
+    string_view p (target_path (rq));
 
     if (p == "/auth/")
     {
@@ -87,6 +103,12 @@ namespace obe
 
       return handle_population (st);
     }
+
+    // The recordings are received by route_body() and so are only here if
+    // not posted.
+    //
+    if (p == "/v1/recordings")
+      return method_not_allowed ("POST");
 
     if (social_path (p))
       return handle_social (st, c, rq, p, now);

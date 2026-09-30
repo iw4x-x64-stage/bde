@@ -23,4 +23,5 @@ depends: libboost-beast ^1.87.0
 depends: libboost-json ^1.87.0
 depends: libodb ^2.6.0
 depends: libodb-sqlite ^2.6.0
+depends: libzstd ^1.5.5
 builds: default : &linux ; Uses Linux-specific interfaces (epoll, signalfd).

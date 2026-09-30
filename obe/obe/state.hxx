@@ -124,6 +124,10 @@ namespace obe
     database* db = nullptr;
     path      publisher_files;
 
+    // The directory to store the recordings in (see recording-service.hxx).
+    //
+    path recordings;
+
     // The port the bandwidth test datagrams are sent to (see
     // bandwidth-service.hxx).
     //

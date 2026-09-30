@@ -100,6 +100,14 @@ namespace obe
        title's subdirectory (for example, \cb{2010/} for IW4)."
     }
 
+    std::string --recordings = "/var/lib/obe/recordings"
+    {
+      "<dir>",
+      "The directory to store the match recordings that the clients upload
+       in, \cb{/var/lib/obe/recordings} by default. It is created if it does
+       not exist."
+    }
+
     std::string --status = "/run/obe/status"
     {
       "<file>",

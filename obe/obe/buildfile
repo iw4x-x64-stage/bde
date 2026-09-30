@@ -13,6 +13,7 @@ import odb_libs += libodb-sqlite%lib{odb-sqlite}
 import libs  = libobe%lib{obe}
 import libs += libboost-beast%lib{boost_beast}
 import libs += libboost-json%lib{boost_json}
+import libs += libzstd%lib{zstd}
 import libs += $odb_libs
 
 # The persistent classes (see storage.hxx) with their ODB changelogs.

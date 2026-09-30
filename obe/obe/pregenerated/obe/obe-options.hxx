@@ -359,6 +359,12 @@ namespace obe
     publisher_files_specified () const;
 
     const std::string&
+    recordings () const;
+
+    bool
+    recordings_specified () const;
+
+    const std::string&
     status () const;
 
     bool
@@ -403,6 +409,8 @@ namespace obe
     bool database_specified_;
     std::string publisher_files_;
     bool publisher_files_specified_;
+    std::string recordings_;
+    bool recordings_specified_;
     std::string status_;
     bool status_specified_;
     bool version_;

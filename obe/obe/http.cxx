@@ -21,8 +21,39 @@ namespace obe
     o.insert (o.end (), s.begin (), s.end ());
   }
 
+  static bool
+  expects_continue (const http_request& r)
+  {
+    auto i (r.find (http::field::expect));
+    return i != r.end () &&
+           boost::beast::iequals (i->value (), "100-continue");
+  }
+
+  static void
+  append_continue (connection& c)
+  {
+    append (c.out, "HTTP/1.1 100 Continue\r\n\r\n");
+  }
+
+  // Respond with the refusal of the streamed request and discard the rest
+  // of its body or, if there is too much of it, close the connection.
+  //
+  static void
+  refuse (connection& c, http_state& s, const http_response& r)
+  {
+    s.sink.reset ();
+
+    bool d (s.keep_alive && s.remaining <= max_http_discard_size);
+    append_response (c, r, d);
+
+    if (d)
+      s.discarding = true;
+    else
+      s.reset ();
+  }
+
   optional<http_request>
-  next_request (connection& c, http_state& s)
+  next_request (connection& c, http_state& s, const http_body_router& route)
   {
     for (;;)
     {
@@ -31,18 +62,59 @@ namespace obe
       if (c.closing)
         return nullopt;
 
+      size_t n (c.in.size () - c.in_begin);
+
+      // Stream the body to the sink (or discard it), responding once it is
+      // all here (unless refused already).
+      //
+      if (s.sink != nullptr || s.discarding)
+      {
+        size_t k (static_cast<size_t> (min<uint64_t> (n, s.remaining)));
+        const uint8_t* d (c.in.data () + c.in_begin);
+
+        c.in_begin += k;
+        s.remaining -= k;
+
+        if (k != 0 && s.sink != nullptr)
+        {
+          if (optional<http_response> r = s.sink->write (d, k))
+          {
+            refuse (c, s, *r);
+            continue;
+          }
+        }
+
+        if (s.remaining != 0)
+          return nullopt;
+
+        if (s.sink != nullptr)
+        {
+          http_response r (s.sink->finish ());
+          bool ka (s.keep_alive);
+
+          s.reset ();
+          append_response (c, r, ka);
+        }
+        else
+          s.reset ();
+
+        continue;
+      }
+
       if (!s.parser)
       {
+        // Parse the header first, to decide how to receive the body.
+        //
         s.parser.emplace ();
         s.parser->header_limit (static_cast<uint32_t> (max_http_header_size));
-        s.parser->body_limit (max_http_body_size);
-        s.parser->eager (true);
+        s.parser->body_limit (boost::none); // See below.
+        s.parser->eager (false);
         s.continued = false;
+        s.routed = false;
       }
 
       http_parser& p (*s.parser);
 
-      size_t n (c.in.size () - c.in_begin);
       if (n == 0)
         return nullopt;
 
@@ -64,6 +136,83 @@ namespace obe
         return nullopt;
       }
 
+      if (p.is_header_done () && !s.routed)
+      {
+        s.routed = true;
+
+        http_body_handling h (route (p.get ()));
+
+        if (!holds_alternative<monostate> (h))
+        {
+          const http_request& r (p.get ());
+
+          optional<uint64_t> l;
+          if (auto x = p.content_length ())
+            l = *x;
+          bool ka (r.keep_alive ());
+          bool ec (expects_continue (r));
+
+          s.parser.reset ();
+
+          if (!l)
+          {
+            http_response x;
+            x.status = http::status::length_required;
+            x.content_type = "text/plain";
+            x.body = "length required\n";
+
+            append_response (c, x, false /* keep_alive */);
+            return nullopt;
+          }
+
+          s.remaining = *l;
+          s.keep_alive = ka;
+
+          if (auto* x = get_if<http_response> (&h))
+          {
+            // The client that waits for our go-ahead before sending the
+            // body may or may not send it once refused, so what follows
+            // cannot be made sense of.
+            //
+            if (ec)
+              s.keep_alive = false;
+
+            refuse (c, s, *x);
+            continue;
+          }
+
+          s.sink = move (get<unique_ptr<http_body_sink>> (h));
+
+          // The client that waits for our go-ahead before sending the body
+          // gets it.
+          //
+          if (ec && s.remaining != 0)
+            append_continue (c);
+
+          continue;
+        }
+
+        // Collect the body. Note that the parser only checks the length
+        // given upfront against the limit as it parses the header (and it
+        // was not to be checked then).
+        //
+        if (auto l = p.content_length (); l && *l > max_http_body_size)
+        {
+          s.parser.reset ();
+
+          http_response x;
+          x.status = http::status::payload_too_large;
+          x.content_type = "text/plain";
+          x.body = "request too large\n";
+
+          append_response (c, x, false /* keep_alive */);
+          return nullopt;
+        }
+
+        p.body_limit (max_http_body_size);
+        p.eager (true);
+      }
+
       if (p.is_done ())
       {
         http_request r (p.release ());
@@ -80,17 +229,10 @@ namespace obe
       // Waiting for more data. Tell the client that waits for our
       // go-ahead before sending the body to send it.
       //
-      if (p.is_header_done () && !s.continued)
+      if (p.is_header_done () && !s.continued && expects_continue (p.get ()))
       {
-        const http_request& r (p.get ());
-        auto i (r.find (http::field::expect));
-
-        if (i != r.end () && boost::beast::iequals (i->value (),
-                                                    "100-continue"))
-        {
-          append (c.out, "HTTP/1.1 100 Continue\r\n\r\n");
-          s.continued = true;
-        }
+        append_continue (c);
+        s.continued = true;
       }
 
       return nullopt;

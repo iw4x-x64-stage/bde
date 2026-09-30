@@ -52,6 +52,7 @@ namespace obe
     //
     unique_ptr<database> db;
     path                 publisher_files;
+    path                 recordings;
 
     // The maximum number of connections to serve at once. The connections
     // beyond it wait (in the listening backlog) for others to close.

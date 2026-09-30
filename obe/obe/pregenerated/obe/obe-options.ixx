@@ -239,6 +239,18 @@ namespace obe
   }
 
   inline const std::string& options::
+  recordings () const
+  {
+    return this->recordings_;
+  }
+
+  inline bool options::
+  recordings_specified () const
+  {
+    return this->recordings_specified_;
+  }
+
+  inline const std::string& options::
   status () const
   {
     return this->status_;

@@ -443,6 +443,8 @@ namespace obe
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
     publisher_files_specified_ (false),
+    recordings_ ("/var/lib/obe/recordings"),
+    recordings_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -470,6 +472,8 @@ namespace obe
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
     publisher_files_specified_ (false),
+    recordings_ ("/var/lib/obe/recordings"),
+    recordings_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -500,6 +504,8 @@ namespace obe
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
     publisher_files_specified_ (false),
+    recordings_ ("/var/lib/obe/recordings"),
+    recordings_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -530,6 +536,8 @@ namespace obe
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
     publisher_files_specified_ (false),
+    recordings_ ("/var/lib/obe/recordings"),
+    recordings_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -562,6 +570,8 @@ namespace obe
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
     publisher_files_specified_ (false),
+    recordings_ ("/var/lib/obe/recordings"),
+    recordings_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -590,6 +600,8 @@ namespace obe
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
     publisher_files_specified_ (false),
+    recordings_ ("/var/lib/obe/recordings"),
+    recordings_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -646,6 +658,11 @@ namespace obe
        << "                      subdirectory (for example, \033[1m2010/\033[0m for IW4)." << ::std::endl;
 
     os << std::endl
+       << "\033[1m--recordings\033[0m \033[4mdir\033[0m      The directory to store the match recordings that the" << ::std::endl
+       << "                      clients upload in, \033[1m/var/lib/obe/recordings\033[0m by default. It" << ::std::endl
+       << "                      is created if it does not exist." << ::std::endl;
+
+    os << std::endl
        << "\033[1m--status\033[0m \033[4mfile\033[0m         The status file to publish to, \033[1m/run/obe/status\033[0m by" << ::std::endl
        << "                      default. It is created if it does not exist, and only one" << ::std::endl
        << "                      \033[1mobe\033[0m process may publish to it at a time. The file is" << ::std::endl
@@ -694,6 +711,9 @@ namespace obe
       _cli_options_map_["--publisher-files"] =
       &::obe::cli::thunk< options, std::string, &options::publisher_files_,
         &options::publisher_files_specified_ >;
+      _cli_options_map_["--recordings"] =
+      &::obe::cli::thunk< options, std::string, &options::recordings_,
+        &options::recordings_specified_ >;
       _cli_options_map_["--status"] =
       &::obe::cli::thunk< options, std::string, &options::status_,
         &options::status_specified_ >;

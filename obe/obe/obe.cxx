@@ -108,6 +108,7 @@ namespace obe
     }
 
     c.publisher_files = ops.publisher_files ();
+    c.recordings = ops.recordings ();
 
     path sf (ops.status ());
 

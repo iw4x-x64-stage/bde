@@ -16,6 +16,12 @@ namespace obe
   // target maps to. Return nullopt if the response is deferred (see
   // handle_social() for details).
   //
+  // Decide how to receive the body of the request with the header (see
+  // http_body_handling for details).
+  //
+  http_body_handling
+  route_body (service_state&, const http_request_header&);
+
   optional<http_response>
   handle_request (service_state&,
                   connection&,

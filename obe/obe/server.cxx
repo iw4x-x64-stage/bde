@@ -318,6 +318,7 @@ namespace obe
       std::chrono::duration_cast<std::chrono::milliseconds> (
         system_clock::now ().time_since_epoch ()).count ()) << 16;
     state.publisher_files = cf.publisher_files;
+    state.recordings = cf.recordings;
     state.bandwidth_port = socket_port (cf.bandwidth);
 
     // The connection table, allocated upfront so that the slots stay put,
@@ -361,7 +362,7 @@ namespace obe
       // Closing the descriptor also removes it from the epoll set.
       //
       s.c = connection ();
-      s.http.parser.reset ();
+      s.http.reset ();
       s.generation++;
       s.used = false;
       s.writing = false;
@@ -410,13 +411,19 @@ namespace obe
     // for a deferred response (which the requests after it must follow).
     // Return false if the connection should be closed.
     //
-    auto serve = [&state] (connection_slot& s) -> bool
+    const http_body_router route (
+      [&state] (const http_request_header& h)
+      {
+        return route_body (state, h);
+      });
+
+    auto serve = [&state, &route] (connection_slot& s) -> bool
     {
       connection& c (s.c);
 
       while (!c.waiting)
       {
-        optional<http_request> r (next_request (c, s.http));
+        optional<http_request> r (next_request (c, s.http, route));
 
         if (!r)
           break;
