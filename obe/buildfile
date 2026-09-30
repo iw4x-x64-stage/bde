@@ -1,1 +1,1 @@
-./: {*/ -build/} doc{README.md} legal{LICENSE.md AUTHORS} manifest
+./: {*/ -build/} doc{README.md} legal{LICENSE.md AUTHORS LEGAL} manifest
