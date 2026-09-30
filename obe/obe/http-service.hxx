@@ -12,10 +12,15 @@
 
 namespace obe
 {
-  // Handle the request with the service its target maps to.
+  // Handle the request received on the connection with the service its
+  // target maps to. Return nullopt if the response is deferred (see
+  // handle_social() for details).
   //
-  http_response
-  handle_request (service_state&, const http_request&, timestamp now);
+  optional<http_response>
+  handle_request (service_state&,
+                  connection&,
+                  const http_request&,
+                  timestamp now);
 }
 
 #endif // OBE_HTTP_SERVICE_HXX

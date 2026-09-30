@@ -23,6 +23,7 @@
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
 #include <obe/lobby-service.hxx>
+#include <obe/social-service.hxx>
 
 using namespace std;
 
@@ -308,6 +309,14 @@ namespace obe
     //
     service_state state;
     state.db = cf.db.get ();
+
+    // Make the social state revisions of this run differ from those of the
+    // previous ones (see social_state::epoch for details), leaving plenty of
+    // room for the changes.
+    //
+    state.social.epoch = static_cast<uint64_t> (
+      std::chrono::duration_cast<std::chrono::milliseconds> (
+        system_clock::now ().time_since_epoch ()).count ()) << 16;
     state.publisher_files = cf.publisher_files;
     state.bandwidth_port = socket_port (cf.bandwidth);
 
@@ -347,6 +356,7 @@ namespace obe
       connection_slot& s (slots[i]);
 
       end_session (state, s.c);
+      forget_social_waiter (state, s.c);
 
       // Closing the descriptor also removes it from the epoll set.
       //
@@ -394,6 +404,65 @@ namespace obe
       }
 
       return true;
+    };
+
+    // Handle the HTTP requests the connection has sent, unless it is waiting
+    // for a deferred response (which the requests after it must follow).
+    // Return false if the connection should be closed.
+    //
+    auto serve = [&state] (connection_slot& s) -> bool
+    {
+      connection& c (s.c);
+
+      while (!c.waiting)
+      {
+        optional<http_request> r (next_request (c, s.http));
+
+        if (!r)
+          break;
+
+        optional<http_response> p (
+          handle_request (state, c, *r, system_clock::now ()));
+
+        if (p)
+          append_response (c, *p, r->keep_alive ());
+      }
+
+      // Don't let what is sent while waiting pile up.
+      //
+      size_t pending (c.in.size () - c.in_begin);
+
+      if (c.waiting && pending > max_http_header_size + max_http_body_size)
+      {
+        warn (c, "too much sent while waiting");
+        return false;
+      }
+
+      return true;
+    };
+
+    // Send the responses to the woken connections, skipping those closed
+    // since. The HTTP connections among them no longer wait and so may have
+    // more requests to handle.
+    //
+    auto flush_woken = [&state, &slots, &flush, &serve, &disconnect] ()
+    {
+      for (size_t k (0); k != state.woken.size (); ++k)
+      {
+        connection* w (state.woken[k]);
+        uint32_t j (w->slot);
+        connection_slot& s (slots[j]);
+
+        if (!s.used)
+          continue;
+
+        bool ok (w->proto != protocol::http || w->waiting || serve (s));
+
+        if (!ok || !flush (j))
+          disconnect (j);
+      }
+
+      state.woken.clear ();
     };
 
     // The loop load over the current status period (see status for
@@ -496,6 +565,12 @@ namespace obe
             //
             if (!vacant.empty ())
               set_accepting (true);
+
+            // Answer the social state waiters whose time is up (and forget
+            // the users gone quiet).
+            //
+            answer_social_waiters (state, now);
+            flush_woken ();
 
             break;
           }
@@ -667,14 +742,7 @@ namespace obe
                     }
                   case protocol::http:
                     {
-                      while (optional<http_request> r =
-                               next_request (c, s.http))
-                        append_response (c,
-                                         handle_request (state,
-                                                         *r,
-                                                         system_clock::now ()),
-                                         r->keep_alive ());
-
+                      ok = serve (s);
                       break;
                     }
                   }
@@ -687,18 +755,16 @@ namespace obe
             if (!ok || !flush (i))
               disconnect (i);
 
-            // Send what handling the event has pushed to the other
-            // connections, skipping those closed since.
+            // Answer the social state waiters if handling the event changed
+            // what they see.
             //
-            for (connection* w: state.woken)
-            {
-              uint32_t j (w->slot);
+            if (state.social.bumped)
+              answer_social_waiters (state, now);
 
-              if (slots[j].used && !flush (j))
-                disconnect (j);
-            }
-
-            state.woken.clear ();
+            // Send what handling the event has pushed to the other
+            // connections.
+            //
+            flush_woken ();
             break;
           }
         }

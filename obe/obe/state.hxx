@@ -37,6 +37,41 @@ namespace obe
     array<int32_t, 9> title_data;
   };
 
+  // A deferred HTTP response: the social state of the user, which is sent
+  // once it changes or the deadline passes (see social-service.hxx).
+  //
+  struct social_waiter
+  {
+    connection*              c;
+    uint64_t                 user;
+    uint64_t                 since;      // Revision the client has.
+    steady_clock::time_point deadline;
+    bool                     keep_alive;
+  };
+
+  struct social_state
+  {
+    // Each user's social state revision, which changes whenever anything
+    // they see does (their friends, requests, and invitations, and their
+    // friends' presence and activity). A revision that has never changed
+    // is the epoch, which is different for every run so that a client
+    // never mistakes a revision of a previous one for current.
+    //
+    uint64_t epoch = 0;
+    std::unordered_map<uint64_t, uint64_t> revisions;
+
+    // When each user was last seen asking about their social state, which
+    // is how we tell they are online.
+    //
+    std::unordered_map<uint64_t, steady_clock::time_point> seen;
+
+    vector<social_waiter> waiters;
+
+    // Whether any revision changed since the waiters were last checked.
+    //
+    bool bumped = false;
+  };
+
   struct matchmaking_state
   {
     // The advertised sessions by the connection ids of their hosts (each
@@ -81,6 +116,7 @@ namespace obe
     uint64_t next_message_id = 1;
 
     matchmaking_state matchmaking;
+    social_state      social;
 
     // The storage service database and the directory with the publisher
     // files (see storage-service.hxx).

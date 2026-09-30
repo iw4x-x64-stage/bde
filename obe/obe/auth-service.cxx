@@ -13,6 +13,8 @@
 #include <libobe/base64.hxx>
 #include <libobe/crypto.hxx>
 
+#include <obe/social-service.hxx>
+
 using namespace std;
 
 namespace obe
@@ -199,6 +201,11 @@ namespace obe
 
     if (!id)
       return failure (auth_code::bad_account, "invalid identity");
+
+    // Remember the name the user now goes by so that the others can find
+    // them.
+    //
+    note_user (st, id->user_id, id->username, now);
 
     session_key k;
     random_bytes (k.data (), k.size ());

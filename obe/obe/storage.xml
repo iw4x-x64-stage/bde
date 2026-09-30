@@ -18,5 +18,67 @@
         <column name="name"/>
       </index>
     </table>
+    <table name="known_user" kind="object">
+      <column name="user_id" type="INTEGER" null="false"/>
+      <column name="username" type="TEXT COLLATE NOCASE" null="false"/>
+      <column name="seen_at" type="INTEGER" null="false"/>
+      <primary-key>
+        <column name="user_id"/>
+      </primary-key>
+      <index name="known_user_username_i">
+        <column name="username"/>
+      </index>
+    </table>
+    <table name="friendship" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="user_id" type="INTEGER" null="false"/>
+      <column name="friend_id" type="INTEGER" null="false"/>
+      <column name="created_at" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="friendship_user_friend_i" type="UNIQUE">
+        <column name="user_id"/>
+        <column name="friend_id"/>
+      </index>
+    </table>
+    <table name="friend_request" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="from_id" type="INTEGER" null="false"/>
+      <column name="to_id" type="INTEGER" null="false"/>
+      <column name="created_at" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="friend_request_from_to_i" type="UNIQUE">
+        <column name="from_id"/>
+        <column name="to_id"/>
+      </index>
+      <index name="friend_request_to_i">
+        <column name="to_id"/>
+      </index>
+    </table>
+    <table name="activity" kind="object">
+      <column name="user_id" type="INTEGER" null="false"/>
+      <column name="connection" type="TEXT" null="false"/>
+      <column name="updated_at" type="INTEGER" null="false"/>
+      <primary-key>
+        <column name="user_id"/>
+      </primary-key>
+    </table>
+    <table name="invite" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="to_id" type="INTEGER" null="false"/>
+      <column name="from_id" type="INTEGER" null="false"/>
+      <column name="connection" type="TEXT" null="false"/>
+      <column name="created_at" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="invite_to_from_i" type="UNIQUE">
+        <column name="to_id"/>
+        <column name="from_id"/>
+      </index>
+    </table>
   </model>
 </changelog>

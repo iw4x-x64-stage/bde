@@ -15,6 +15,7 @@
 
 #include <libobe/auth.hxx>
 
+#include <obe/database.hxx>
 #include <obe/auth-service.hxx>
 
 #undef NDEBUG
@@ -100,7 +101,10 @@ main (int argc, char* argv[])
   if (argc == 2)
     rq.set (http::field::authorization, argv[1]);
 
+  unique_ptr<database> db (open_database (":memory:"));
+
   service_state st;
+  st.db = db.get ();
   timestamp now (system_clock::now ());
 
   http_response rs (handle_auth (st, rq, now));

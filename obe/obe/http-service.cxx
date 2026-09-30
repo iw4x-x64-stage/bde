@@ -7,6 +7,7 @@
 #include <boost/json/serialize.hpp>
 
 #include <obe/auth-service.hxx>
+#include <obe/social-service.hxx>
 #include <obe/matchmaking-service.hxx>
 
 using namespace std;
@@ -60,8 +61,11 @@ namespace obe
     return r;
   }
 
-  http_response
-  handle_request (service_state& st, const http_request& rq, timestamp now)
+  optional<http_response>
+  handle_request (service_state& st,
+                  connection& c,
+                  const http_request& rq,
+                  timestamp now)
   {
     // The path, without the query.
     //
@@ -83,6 +87,9 @@ namespace obe
 
       return handle_population (st);
     }
+
+    if (social_path (p))
+      return handle_social (st, c, rq, p, now);
 
     return plain (http::status::not_found, "not found");
   }

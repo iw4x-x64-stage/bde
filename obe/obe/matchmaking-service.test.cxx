@@ -369,10 +369,11 @@ main ()
     st.users[2] = &b;
 
     http_request rq (http::verb::get, "/v1/population", 11);
-    http_response rs (handle_request (st, rq, system_clock::now ()));
+    optional<http_response> rs (
+      handle_request (st, a, rq, system_clock::now ()));
 
-    assert (rs.status == http::status::ok);
-    assert (rs.body == R"({"online":2,"playing":3,"playlists":{"5":3}})");
+    assert (rs && rs->status == http::status::ok);
+    assert (rs->body == R"({"online":2,"playing":3,"playlists":{"5":3}})");
 
     // Test that the session goes away with its host.
     //

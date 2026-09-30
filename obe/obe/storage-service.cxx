@@ -119,23 +119,6 @@ namespace obe
     return move (*f);
   }
 
-  // Escape the LIKE pattern special characters with backslashes.
-  //
-  static string
-  escape_like (const string& s)
-  {
-    string r;
-    for (char c: s)
-    {
-      if (c == '%' || c == '_' || c == '\\')
-        r += '\\';
-
-      r += c;
-    }
-
-    return r;
-  }
-
   vector<file_info>
   list_user_files (database& db,
                    uint64_t user,

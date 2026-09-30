@@ -28,6 +28,12 @@ namespace obe
   //
   unique_ptr<database>
   open_database (const path&);
+
+  // Escape the LIKE pattern special characters (%, _, and \\) with
+  // backslashes, for the pattern to be matched with ESCAPE '\\'.
+  //
+  string
+  escape_like (const string&);
 }
 
 #endif // OBE_DATABASE_HXX

@@ -70,6 +70,147 @@ namespace obe
     #pragma db column("length(" + user_file::data + ")")
     std::uint64_t size;
   };
+
+  // The social graph (see social-service.hxx).
+  //
+  // A user the auth service has seen, with the name they last used.
+  //
+  #pragma db object table("known_user")
+  struct known_user
+  {
+    #pragma db id
+    std::uint64_t user_id;
+
+    // The names are compared regardless of the (ASCII) case.
+    //
+    #pragma db type("TEXT COLLATE NOCASE")
+    std::string username;
+
+    std::int64_t seen_at; // Unix time.
+
+    #pragma db index("known_user_username_i") member(username)
+  };
+
+  // A friendship, which is recorded both ways once a request is accepted.
+  //
+  #pragma db object table("friendship")
+  struct friendship
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::uint64_t user_id;
+    std::uint64_t friend_id;
+    std::int64_t  created_at;
+
+    #pragma db index("friendship_user_friend_i") \
+      unique members(user_id, friend_id)
+  };
+
+  // A friend request that is yet to be accepted.
+  //
+  #pragma db object table("friend_request")
+  struct friend_request
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::uint64_t from_id;
+    std::uint64_t to_id;
+    std::int64_t  created_at;
+
+    #pragma db index("friend_request_from_to_i") unique members(from_id, to_id)
+    #pragma db index("friend_request_to_i") member(to_id)
+  };
+
+  // The session a user hosts (or is in), as the connection string that
+  // others use to join it.
+  //
+  #pragma db object table("activity")
+  struct activity
+  {
+    #pragma db id
+    std::uint64_t user_id;
+
+    std::string  connection;
+    std::int64_t updated_at;
+  };
+
+  // An invitation to join a session that is yet to be picked up.
+  //
+  #pragma db object table("invite")
+  struct invite
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::uint64_t to_id;
+    std::uint64_t from_id;
+    std::string   connection;
+    std::int64_t  created_at;
+
+    #pragma db index("invite_to_from_i") unique members(to_id, from_id)
+  };
+
+  // A user's friend, with their name (if known) and whether they have
+  // befriended the user back.
+  //
+  #pragma db view object(friendship)                                   \
+    object(known_user: friendship::friend_id == known_user::user_id)   \
+    object(friendship = back: back::user_id == friendship::friend_id && \
+                              back::friend_id == friendship::user_id)
+  struct friend_view
+  {
+    #pragma db column(friendship::friend_id)
+    std::uint64_t id;
+
+    #pragma db column("COALESCE(" + known_user::username + ", '')")
+    std::string name;
+
+    #pragma db column("(" + back::id + " IS NOT NULL)")
+    bool mutual;
+  };
+
+  // Who a user has requested, and who has requested the user, with their
+  // names (if known).
+  //
+  #pragma db view object(friend_request) \
+    object(known_user: friend_request::to_id == known_user::user_id)
+  struct requestee_view
+  {
+    #pragma db column(friend_request::to_id)
+    std::uint64_t id;
+
+    #pragma db column("COALESCE(" + known_user::username + ", '')")
+    std::string name;
+  };
+
+  #pragma db view object(friend_request) \
+    object(known_user: friend_request::from_id == known_user::user_id)
+  struct requester_view
+  {
+    #pragma db column(friend_request::from_id)
+    std::uint64_t id;
+
+    #pragma db column("COALESCE(" + known_user::username + ", '')")
+    std::string name;
+  };
+
+  // An invitation with the name of who sent it (if known).
+  //
+  #pragma db view object(invite) \
+    object(known_user: invite::from_id == known_user::user_id)
+  struct invite_view
+  {
+    #pragma db column(invite::from_id)
+    std::uint64_t from;
+
+    #pragma db column("COALESCE(" + known_user::username + ", '')")
+    std::string name;
+
+    #pragma db column(invite::connection)
+    std::string connection;
+  };
 }
 
 #endif // OBE_STORAGE_HXX

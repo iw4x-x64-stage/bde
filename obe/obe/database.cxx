@@ -46,4 +46,19 @@ namespace obe
 
     return r;
   }
+
+  string
+  escape_like (const string& s)
+  {
+    string r;
+    for (char c: s)
+    {
+      if (c == '%' || c == '_' || c == '\\')
+        r += '\\';
+
+      r += c;
+    }
+
+    return r;
+  }
 }

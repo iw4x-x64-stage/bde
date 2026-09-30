@@ -71,6 +71,11 @@ namespace obe
     //
     bool closing = false;
 
+    // The HTTP response is deferred (see social-service.hxx), so no more
+    // requests are to be handled until it is sent.
+    //
+    bool waiting = false;
+
     // When the connection last received something.
     //
     steady_clock::time_point active;
