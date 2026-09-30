@@ -22,13 +22,15 @@ to set up a build configuration. If you are new to build2, the
 [build2 toolchain introduction](https://build2.org/build2-toolchain/doc/build2-toolchain-intro.xhtml)
 explains the workflow.
 
-The repository holds three packages, each in the directory named after it:
+The repository holds four packages, each in the directory named after it:
 `obe` (the server, with its unit tests next to the sources as `*.test.cxx`
 and its functional tests in `obe/obe/testscript`), `libobe` (the protocol
-library), and `libobe-web` (the web server interface, whose sources are in
-`libobe-web/libobe/web/`). The libraries have their tests in their `tests/`
-subprojects. `libobe-web` builds against the Apache development files, which
-come from the system package manager (see README.md).
+library), `libobe-web` (the web server interface, whose sources are in
+`libobe-web/libobe/web/`), and `libobe-mod` (the Apache module and the
+dashboard, whose sources are in `libobe-mod/libobe/mod/`). The libraries
+have their tests in their `tests/` subprojects. `libobe-web` and
+`libobe-mod` build against the Apache development files, which come from
+the system package manager (see README.md).
 
 The `AUTHORS` and `.mailmap` files are generated from the `identities`
 register by the `authors` and `mailmap` tools of

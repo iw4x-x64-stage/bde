@@ -6,3 +6,6 @@ location: libobe/
 
 :
 location: libobe-web/
+
+:
+location: libobe-mod/

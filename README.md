@@ -20,14 +20,16 @@ file.
 
 ## Development
 
-The repository holds three packages:
+The repository holds four packages:
 
 - [`obe`](obe/README.md): the server.
 - [`libobe`](libobe/README.md): the Demonware protocol library.
 - [`libobe-web`](libobe-web/README.md): the web server handler interface.
+- [`libobe-mod`](libobe-mod/README.md): the Apache module and the dashboard.
 
-Building `libobe-web` requires the Apache 2.4, APR, and libapreq2 development
-files, which come from the system package manager. On Fedora:
+Building `libobe-web` and `libobe-mod` requires the Apache 2.4, APR, and
+libapreq2 development files, which come from the system package manager. On
+Fedora:
 
 ```
 sudo dnf install httpd-devel apr-devel libapreq2-devel

@@ -1,0 +1,9 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+$out_root/
+{
+  include libobe/mod/
+}
+
+export $out_root/libobe/mod/$import.target
