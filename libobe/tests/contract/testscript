@@ -1,0 +1,45 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+$* pre             >'precondition: n > 0'                      : pre
+$* pre-message     >'precondition: n > 0 (n must be positive)' : pre-message
+$* assert          >'assertion: n % 2 == 0'                    : assert
+$* unreachable     >'unreachable: control reached this point'  : unreachable
+$* post            >'postcondition: r == n * 2'                : post
+$* post-unwind     >'unwound'                                  : post-unwind
+$* invariant-entry >'invariant: value <= limit (on entry)'     : invariant-entry
+$* invariant-exit  >'invariant: value <= limit (on exit)'      : invariant-exit
+
+: default
+: Test the default reporter terminating the process
+:
+{{
+  : pre
+  :
+  $* default-pre 2>>~/EOE/
+  /driver\.cxx:\d+: error: precondition violated: n > 0/
+  /driver\.cxx:\d+: note: in 'positive'/
+  EOE
+
+  : pre-message
+  :
+  $* default-pre-message 2>>~/EOE/
+  /driver\.cxx:\d+: error: precondition violated: n > 0/
+  /driver\.cxx:\d+: note: in 'positive_message'/
+  /driver\.cxx:\d+: note: n must be positive/
+  EOE
+
+  : assert
+  :
+  $* default-assert 2>>~/EOE/
+  /driver\.cxx:\d+: error: assertion failed: n % 2 == 0/
+  /driver\.cxx:\d+: note: in 'even'/
+  EOE
+
+  : unreachable
+  :
+  $* default-unreachable 2>>~/EOE/
+  /driver\.cxx:\d+: error: control reached unreachable code/
+  /driver\.cxx:\d+: note: in 'sign'/
+  EOE
+}}
