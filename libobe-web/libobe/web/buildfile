@@ -1,9 +1,15 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-intf_libs = # Interface dependencies.
-impl_libs = # Implementation dependencies.
-#import xxxx_libs += libhello%lib{hello}
+# The public headers include the APR and Apache headers (the latter found
+# with apxs, see root.build). Apache resolves the APR symbols of a module
+# from its own process, so linking APR is only there for the other users of
+# the library, such as tests.
+#
+import intf_libs  = libapr1%lib{apr-1}
+
+import impl_libs  = libapreq2%lib{apreq2}
+import impl_libs += libboost-url%lib{boost_url}
 
 lib{obe-web}: {hxx ixx txx cxx}{** -version} hxx{version} $impl_libs $intf_libs
 
@@ -11,21 +17,15 @@ hxx{version}: in{version} $src_root/manifest
 
 # Build options.
 #
-cxx.poptions =+ "-I$out_root" "-I$src_root"
-
-obja{*}: cxx.poptions += -DLIBOBE_WEB_STATIC_BUILD
-objs{*}: cxx.poptions += -DLIBOBE_WEB_SHARED_BUILD
+cxx.poptions =+ "-I$out_root" "-I$src_root" "-I$apache2_includedir"
 
 # Export options.
 #
 lib{obe-web}:
 {
-  cxx.export.poptions = "-I$out_root" "-I$src_root"
+  cxx.export.poptions = "-I$out_root" "-I$src_root" "-I$apache2_includedir"
   cxx.export.libs = $intf_libs
 }
-
-liba{obe-web}: cxx.export.poptions += -DLIBOBE_WEB_STATIC
-libs{obe-web}: cxx.export.poptions += -DLIBOBE_WEB_SHARED
 
 # For pre-releases use the complete version to make sure they cannot
 # be used in place of another pre-release or the final version. See

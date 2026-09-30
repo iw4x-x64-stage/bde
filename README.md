@@ -39,13 +39,14 @@ On Debian and Ubuntu:
 sudo apt install apache2-dev libapr1-dev libapreq2-dev
 ```
 
-The development setup uses the standard `bdep`-based workflow. For example:
+The development setup uses the standard `bdep`-based workflow, with APR and
+libapreq2 configured as system packages. For example:
 
 ```
 git clone https://github.com/iw4x-x64/obe.git
 cd obe
 
-bdep init -C @gcc cc config.cxx=g++
+bdep init -C @gcc cc config.cxx=g++ -- ?sys:libapr1 ?sys:libapreq2
 bdep update
 bdep test
 ```
@@ -57,7 +58,7 @@ file (see the compilation database section of the build2 build system manual
 for details):
 
 ```
-bdep init -C @gcc cc config.cxx=g++ -- \
+bdep init -C @gcc cc config.cxx=g++ -- ?sys:libapr1 ?sys:libapreq2 \
   config.cc.compiledb=./ "config.cc.compiledb.filter.output=obje obja"
 ```
 

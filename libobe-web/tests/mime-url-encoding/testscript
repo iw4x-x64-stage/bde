@@ -1,0 +1,27 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: encode
+:
+{{
+  $* encode <'AZaz09-._~'        >'AZaz09-._~'        : unreserved
+  $* encode <'a b'               >'a+b'               : query-space
+  $* encode --path <'a b'        >'a%20b'             : path-space
+  $* encode <'a+b&c=d/e?f'       >'a%2Bb%26c%3Dd%2Fe%3Ff' : reserved
+  $* encode <'é'                 >'%C3%A9'            : utf8
+}}
+
+: decode
+:
+{{
+  $* decode <'a+b%26c'           >'a b&c'             : query-plus
+  $* decode --path <'a+b%20c'    >'a+b c'             : path-plus
+  $* decode <'%C3%A9'            >'é'                 : utf8
+  $* decode --trim <'  a b  '    >'a b'               : trim
+  $* decode --trim <'   '        >''                  : trim-empty
+
+  : invalid
+  : Test rejection of an invalid percent-encoding sequence
+  :
+  $* decode <'a%zz' 2>'error: invalid URL encoding' != 0
+}}

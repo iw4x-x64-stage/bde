@@ -1,9 +1,9 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# Uncomment to suppress warnings coming from external libraries.
+# Suppress warnings coming from external libraries.
 #
-#cxx.internal.scope = current
+cxx.internal.scope = current
 
 cxx.std = latest
 
@@ -17,3 +17,14 @@ cxx{*}: extension = cxx
 # The test target for cross-testing (running tests under Wine, etc).
 #
 test.target = $cxx.target
+
+# Omit the rest during the skeleton load.
+#
+if ($build.mode != 'skeleton')
+{
+  # Detect the Apache2 headers location using the Apache2 apxs utility.
+  #
+  apache2_includedir = [dir_path] $process.run(apxs -q 'INCLUDEDIR')
+
+  config [config.report] apache2_includedir
+}

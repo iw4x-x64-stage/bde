@@ -1,0 +1,11 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Link the static library. The shared one leaves the Apache symbols to be
+# resolved by the web server that loads it, which a standalone executable
+# cannot do, while linking statically only pulls in the object files that
+# the driver needs.
+#
+import libs = libobe-web%liba{obe-web}
+
+exe{driver}: {hxx ixx txx cxx}{**} $libs testscript

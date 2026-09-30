@@ -21,3 +21,4 @@
 # Files that carry no SPDX header (see the headers tool of toolchain).
 #
 identities -spdx
+libobe-web/libobe/web/server/** -spdx
