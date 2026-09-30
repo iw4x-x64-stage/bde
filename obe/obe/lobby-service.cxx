@@ -7,6 +7,7 @@
 
 #include <obe/lsg-service.hxx>
 #include <obe/storage-service.hxx>
+#include <obe/performance-service.hxx>
 #include <obe/messaging-service.hxx>
 #include <obe/matchmaking-service.hxx>
 
@@ -121,6 +122,11 @@ namespace obe
     case service_id::storage:
       {
         handle_storage (st, c, r, now);
+        return;
+      }
+    case service_id::performance:
+      {
+        handle_performance (st, c, r);
         return;
       }
     default:

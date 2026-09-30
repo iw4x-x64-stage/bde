@@ -85,11 +85,11 @@ is (const vector<uint8_t>& p, const vector<uint8_t>& m)
 }
 
 static vector<uint8_t>
-task_error (uint64_t transaction, lobby_error e)
+task_error (uint64_t transaction, lobby_error e, uint8_t op = 0)
 {
   vector<uint8_t> m;
   buffer_writer w (m);
-  write_task_reply (w, transaction, e, 0);
+  write_task_reply (w, transaction, e, op);
   w.flush ();
   return m;
 }
@@ -124,7 +124,8 @@ request (service_id s)
   w.bit_mode (true);
   w.type_checked (true);
   w.write_type_checked ();
-  w.write_uint8 (1); // Some operation.
+  w.write_uint8 (99); // Unknown task.
+  w.write_uint8 (0);
   w.flush ();
 
   return m;
@@ -187,7 +188,7 @@ main ()
     assert (!c.closing);
   }
 
-  // Test the handshake and then the services that are not available yet.
+  // Test the handshake and then a request.
   //
   {
     connection c;
@@ -209,11 +210,14 @@ main ()
     vector<vector<uint8_t>> s (sent (c, &k));
     assert (s.size () == 1 && is (s[0], id));
 
-    handle (st, c, request (service_id::performance), now);
+    // Test replying to an unknown task of a service.
+    //
+    handle (st, c, request (service_id::matchmaking), now);
 
     s = sent (c, &k);
     assert (s.size () == 1);
-    assert (is (s[0], task_error (2, lobby_error::service_not_available)));
+    assert (is (s[0],
+                task_error (2, lobby_error::service_not_available, 99)));
 
     // Test rejecting the repeated handshake.
     //
