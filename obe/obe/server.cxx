@@ -417,7 +417,12 @@ namespace obe
         return route_body (state, h);
       });
 
-    auto serve = [&state, &route] (connection_slot& s) -> bool
+    // The connections with a response body held back (see
+    // append_response()), which may include the ones closed since.
+    //
+    vector<connection*> held;
+
+    auto serve = [&state, &route, &held] (connection_slot& s) -> bool
     {
       connection& c (s.c);
 
@@ -432,7 +437,12 @@ namespace obe
           handle_request (state, c, *r, system_clock::now ()));
 
         if (p)
+        {
           append_response (c, *p, r->keep_alive ());
+
+          if (!c.held.empty ())
+            held.push_back (&c);
+        }
       }
 
       // Don't let what is sent while waiting pile up.
@@ -490,8 +500,29 @@ namespace obe
 
     for (bool stop (false); !stop; )
     {
+      // Wake up in time to release the held back response bodies.
+      //
+      int timeout (-1);
+      if (!held.empty ())
+      {
+        steady_clock::time_point x (steady_clock::time_point::max ());
+        for (const connection* c: held)
+        {
+          if (!c->held.empty ())
+            x = min (x, c->held_until);
+        }
+
+        if (x != steady_clock::time_point::max ())
+        {
+          auto d (std::chrono::ceil<std::chrono::milliseconds> (
+                    x - steady_clock::now ()));
+
+          timeout = static_cast<int> (max<int64_t> (d.count (), 0));
+        }
+      }
+
       epoll_event es[64];
-      int n (epoll_wait (ep, es, 64, -1));
+      int n (epoll_wait (ep, es, 64, timeout));
 
       if (n == -1)
       {
@@ -779,6 +810,35 @@ namespace obe
         steady_clock::time_point x (steady_clock::now ());
         handler_max = max (handler_max, nanoseconds (x - t));
         t = x;
+      }
+
+      // Release the held back response bodies that are due, skipping the
+      // connections closed since.
+      //
+      if (!held.empty ())
+      {
+        for (size_t i (0); i != held.size (); )
+        {
+          connection* c (held[i]);
+
+          if (!c->held.empty () && t < c->held_until)
+          {
+            ++i;
+            continue;
+          }
+
+          if (!c->held.empty () && slots[c->slot].used)
+          {
+            release_body (*c);
+            state.woken.push_back (c);
+          }
+
+          held[i] = held.back ();
+          held.pop_back ();
+        }
+
+        flush_woken ();
+        t = steady_clock::now ();
       }
 
       nanoseconds b (t - now);

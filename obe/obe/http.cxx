@@ -286,12 +286,33 @@ namespace obe
     append (o, "\r\n");
 
     if (!keep_alive)
-    {
       append (o, "Connection: close\r\n");
-      c.closing = true;
-    }
 
     append (o, "\r\n");
+
+    if (r.body_delay.count () != 0 && !r.body.empty ())
+    {
+      c.held.assign (r.body.begin (), r.body.end ());
+      c.held_until = steady_clock::now () + r.body_delay;
+      c.held_closing = !keep_alive;
+      c.waiting = true;
+      return;
+    }
+
     append (o, r.body);
+
+    if (!keep_alive)
+      c.closing = true;
+  }
+
+  void
+  release_body (connection& c)
+  {
+    c.out.insert (c.out.end (), c.held.begin (), c.held.end ());
+    c.held.clear ();
+    c.waiting = false;
+
+    if (c.held_closing)
+      c.closing = true;
   }
 }

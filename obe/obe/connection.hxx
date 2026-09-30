@@ -76,6 +76,13 @@ namespace obe
     //
     bool waiting = false;
 
+    // The HTTP response body held back until the time to send it (see
+    // append_response()), and whether to close the connection after it.
+    //
+    vector<uint8_t>          held;
+    steady_clock::time_point held_until;
+    bool                     held_closing = false;
+
     // When the connection last received something.
     //
     steady_clock::time_point active;

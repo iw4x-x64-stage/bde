@@ -30,8 +30,29 @@ namespace obe
   // describes the error. Note that the reply is 200 (OK) either way, since
   // the client only looks at the code if it is.
   //
+  // Note also that the reply body is sent auth_body_delay after its head,
+  // because of a quirk of the client, which only sees the reply status if
+  // the body arrives separately. Its HTTP worker (bdHTTPWorker, over
+  // asynchronous WinHTTP) queries the status in one place only: the
+  // WINHTTP_CALLBACK_STATUS_RECEIVING_RESPONSE callback (see the status
+  // callback around 0x1403779BA), which WinHTTP makes before each network
+  // read. Before the first read the head is yet to be parsed and the query
+  // fails (the client logs "Unable to retrieve HTTP Status Code" with
+  // 0x80072EF3, ERROR_WINHTTP_INCORRECT_HANDLE_STATE, which is harmless).
+  // It only succeeds if WinHTTP reads again after the head, that is, if the
+  // body has not arrived with it. Otherwise, the status remains 0 and the
+  // client fails the authentication ("Auth task failed with HTTP code
+  // [0]") and never gets past connecting. With a distant server the body
+  // usually arrives later anyway, which is why this goes unnoticed until
+  // the server is close (for example, on the same machine).
+  //
   http_response
   handle_auth (service_state&, const http_request&, timestamp now);
+
+  // How long after its head the auth reply body is sent. Long enough for
+  // the client to read the head on its own even when busy or far.
+  //
+  constexpr std::chrono::milliseconds auth_body_delay {50};
 
   struct identity
   {

@@ -128,6 +128,7 @@ namespace obe
     http_response r;
     r.content_type = "application/json";
     r.body = json::serialize (o);
+    r.body_delay = auth_body_delay;
     return r;
   }
 

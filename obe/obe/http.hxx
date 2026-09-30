@@ -51,6 +51,12 @@ namespace obe
     // Additional header fields, as names and values.
     //
     vector<pair<string, string>> fields;
+
+    // If not zero, send the body this long after the head, separately (see
+    // auth-service.hxx for why). In the meantime, the connection waits and
+    // its next requests are not handled.
+    //
+    std::chrono::milliseconds body_delay {0};
   };
 
   // A request body that is streamed (for example, to a file) as it arrives
@@ -135,8 +141,19 @@ namespace obe
   // Append the response to the connection output. If the connection is not
   // to be kept alive, then say so and mark the connection as closing.
   //
+  // If the body is to be delayed, then hold it back and mark the connection
+  // as waiting, for the server to release the body once it is time (see
+  // release_body()).
+  //
   void
   append_response (connection&, const http_response&, bool keep_alive);
+
+  // Append the held back body to the connection output, marking the
+  // connection as no longer waiting (and as closing, if it is not to be
+  // kept alive).
+  //
+  void
+  release_body (connection&);
 }
 
 #endif // OBE_HTTP_HXX

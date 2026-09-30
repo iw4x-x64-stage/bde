@@ -251,12 +251,31 @@ main ()
                    "Content-Length: " + to_string (b.size ()) + "\r\n\r\n" +
                    b);
 
-        optional<string> s (receive_response (a));
-        assert (s);
-        assert (s->starts_with ("HTTP/1.1 200 OK\r\n"));
-        assert (s->find ("\r\nContent-Type: application/json\r\n") !=
+        // The head arrives first, on its own (see handle_auth() for why),
+        // and then the body.
+        //
+        char h[4096];
+        ssize_t n (recv (a.get (), h, sizeof (h), 0));
+        assert (n > 0);
+
+        string hs (h, static_cast<size_t> (n));
+        assert (hs.starts_with ("HTTP/1.1 200 OK\r\n"));
+        assert (hs.ends_with ("\r\n\r\n"));
+        assert (hs.find ("\r\nContent-Type: application/json\r\n") !=
                 string::npos);
-        assert (s->find ("\"code\":700") != string::npos);
+
+        size_t bn (stoul (hs.substr (hs.find ("Content-Length: ") + 16)));
+        string rb (bn, '\0');
+        for (size_t i (0); i != bn; )
+        {
+          ssize_t k (recv (a.get (), rb.data () + i, bn - i, 0));
+          assert (k > 0);
+          i += static_cast<size_t> (k);
+        }
+
+        assert (rb.find ("\"code\":700") != string::npos);
+
+        optional<string> s;
 
         send_text (a, "GET /auth/ HTTP/1.1\r\nHost: obe\r\n\r\n");
 
