@@ -1,0 +1,46 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+k = 5c15cfca790e84d360cdbd6b23886cfb9e7ada34a9c301de
+
+p = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\
+2021222324252627
+c = 4eafa5d83136f5c2885c972a520e6fef546527f8bba5be91581c7f9e4ce3200b\
+412435f0c01ae7282b21f69b0387b97b
+
+: iv
+: Test deriving the IV from the seed
+:
+$* iv 3223919485 >'f2195a16818943bd'
+
+: encrypt
+:
+{{
+  : padded
+  : Test encrypting a message that is padded to a whole number of blocks
+  :
+  $* encrypt $k 12345678 "$(p)2829" >"$c"
+
+  : empty
+  :
+  $* encrypt $k 12345678 '' >''
+}}
+
+: decrypt
+: Test decrypting a message, leaving the zero padding in place
+:
+$* decrypt $k 12345678 $c >"$(p)2829000000000000"
+
+: hmac
+: Test calculating the truncated HMAC
+:
+{{
+  $* hmac $k ''        >'5350f9aa' : empty
+  $* hmac $k 616263    >'cad6518e' : short
+  $* hmac $k "$(p)2829" >'fbb13307' : long
+}}
+
+: random
+: Test generating random bytes of the requested size
+:
+$* random 16 >~'/[0-9a-f]{32}/'

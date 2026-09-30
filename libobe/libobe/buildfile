@@ -3,7 +3,8 @@
 
 intf_libs = # Interface dependencies.
 impl_libs = # Implementation dependencies.
-#import xxxx_libs += libhello%lib{hello}
+
+import impl_libs += libcrypto%lib{crypto}
 
 lib{obe}: {hxx ixx txx cxx}{** -version} hxx{version} $impl_libs $intf_libs
 
