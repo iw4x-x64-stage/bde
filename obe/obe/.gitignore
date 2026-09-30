@@ -5,3 +5,8 @@ obe
 #
 test-obe
 test-*.test
+
+# Generated files.
+#
+obe-options.?xx
+version.hxx

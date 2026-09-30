@@ -1,12 +1,42 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-: basics
+: version
 :
-$* 'World' >'Hello, World!'
+$* --version >>~/EOO/
+/obe \d+\.\d+\.\d+.*/
+/libobe \d+\.\d+\.\d+.*/
+Copyright (c) the IW4x authors (see the AUTHORS file).
+This is free software released under the AGPL-3.0-only license.
+EOO
 
-: missing-name
+: help
 :
-$* 2>>EOE != 0
-error: missing name
+$* --help >>~/EOO/
+/.*/*
+/.*--status.*/
+/.*/*
+EOO
+
+: unknown-option
+: Test rejection of an unknown option
+:
+$* --unknown 2>>EOE != 0
+error: unknown option '--unknown'
+  info: run 'obe --help' for more information
+EOE
+
+: unknown-argument
+: Test rejection of an unexpected argument
+:
+$* unknown 2>>EOE != 0
+error: unknown argument 'unknown'
+  info: run 'obe --help' for more information
+EOE
+
+: status-directory
+: Test failing to open the status file in a directory that does not exist
+:
+$* --status missing/status 2>>~%EOE% != 0
+%error: unable to open missing/status: .+%
 EOE

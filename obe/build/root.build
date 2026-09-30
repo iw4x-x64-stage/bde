@@ -1,9 +1,13 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# Uncomment to suppress warnings coming from external libraries.
+config [bool] config.obe.develop ?= false
+
+develop = $config.obe.develop
+
+# Suppress warnings coming from external libraries.
 #
-#cxx.internal.scope = current
+cxx.internal.scope = current
 
 cxx.std = latest
 
@@ -17,3 +21,11 @@ cxx{*}: extension = cxx
 # The test target for cross-testing (running tests under Wine, etc).
 #
 test.target = $cxx.target
+
+# Load the cli module but only if it's available. This way a distribution
+# that includes pre-generated files can be built without installing cli.
+# This is also the reason why we need to explicitly spell out individual
+# source file prerequisites instead of using the cli.cxx{} group (it won't
+# be there unless the module is configured).
+#
+using? cli

@@ -1,0 +1,62 @@
+// Copyright (c) the IW4x authors (see the AUTHORS file).
+// SPDX-License-Identifier: AGPL-3.0-only
+
+include <string>;
+
+"\section=1"
+"\name=obe"
+"\summary=Demonware emulator for IW4x"
+
+namespace obe
+{
+  {
+    "<options>",
+
+    "\h|SYNOPSIS|
+
+     \c{\b{obe --help}\n
+        \b{obe --version}\n
+        \b{obe} [<options>]}
+
+     \h|DESCRIPTION|
+
+     \cb{obe} emulates the Demonware online services that the IW4x client
+     uses. It runs until it receives \cb{SIGINT} or \cb{SIGTERM}.
+
+     While running, \cb{obe} publishes its operational status (its version,
+     start time, and the number of players online) to the status file every
+     second (see \cb{--status}). This is the file that the Apache module
+     reads to serve the status to the dashboard. When stopping, \cb{obe}
+     records that it has stopped in the status file."
+  }
+
+  class options
+  {
+    "\h|OPTIONS|"
+
+    std::string --status = "/run/obe/status"
+    {
+      "<file>",
+      "The status file to publish to, \cb{/run/obe/status} by default. It is
+       created if it does not exist, and only one \cb{obe} process may
+       publish to it at a time. The file is updated every second and so it
+       should be on a memory-backed filesystem."
+    }
+
+    bool --version
+    {
+      "Print version and exit."
+    }
+
+    bool --help
+    {
+      "Print usage information and exit."
+    }
+  };
+
+  "
+   \h|EXIT STATUS|
+
+   Non-zero exit status is returned in case of an error.
+  "
+}
