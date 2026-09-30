@@ -20,7 +20,7 @@ namespace obe
   // Throw crypto_error describing what failed and, if known, why.
   //
   [[noreturn]] static void
-  throw_crypto_error (const char* what)
+  throw_crypto_error (const string& what)
   {
     string m (what);
 
@@ -74,31 +74,60 @@ namespace obe
     return r;
   }
 
-  // Return the 3DES CBC cipher, fetching it on the first call.
+  struct cipher_deleter
+  {
+    void
+    operator() (EVP_CIPHER* c) const noexcept {EVP_CIPHER_free (c);}
+  };
+
+  struct context_deleter
+  {
+    void
+    operator() (EVP_CIPHER_CTX* x) const noexcept {EVP_CIPHER_CTX_free (x);}
+  };
+
+  using cipher_ptr  = unique_ptr<EVP_CIPHER, cipher_deleter>;
+  using context_ptr = unique_ptr<EVP_CIPHER_CTX, context_deleter>;
+
+  // Fetch the cipher by name.
   //
-  // Fetching explicitly rather than using EVP_des_ede3_cbc() saves OpenSSL
-  // from looking the algorithm up for every message.
+  // Fetching explicitly (and only once) rather than using, say,
+  // EVP_des_ede3_cbc() saves OpenSSL from looking the algorithm up for
+  // every message.
   //
+  static cipher_ptr
+  fetch_cipher (const char* n)
+  {
+    cipher_ptr r (EVP_CIPHER_fetch (nullptr, n, nullptr));
+
+    if (r == nullptr)
+      throw_crypto_error (string ("unable to fetch ") + n + " cipher");
+
+    return r;
+  }
+
+  static context_ptr
+  make_context ()
+  {
+    context_ptr r (EVP_CIPHER_CTX_new ());
+
+    if (r == nullptr)
+      throw_crypto_error ("unable to create cipher context");
+
+    return r;
+  }
+
   static const EVP_CIPHER&
   des_ede3_cbc ()
   {
-    struct deleter
-    {
-      void
-      operator() (EVP_CIPHER* c) const noexcept {EVP_CIPHER_free (c);}
-    };
+    static const cipher_ptr r (fetch_cipher ("DES-EDE3-CBC"));
+    return *r;
+  }
 
-    static const unique_ptr<EVP_CIPHER, deleter> r (
-      [] ()
-      {
-        EVP_CIPHER* c (EVP_CIPHER_fetch (nullptr, "DES-EDE3-CBC", nullptr));
-
-        if (c == nullptr)
-          throw_crypto_error ("unable to fetch DES-EDE3-CBC cipher");
-
-        return c;
-      } ());
-
+  static const EVP_CIPHER&
+  aes_256_gcm ()
+  {
+    static const cipher_ptr r (fetch_cipher ("AES-256-GCM"));
     return *r;
   }
 
@@ -106,24 +135,15 @@ namespace obe
   //
   static void
   cbc_crypt (const EVP_CIPHER& c,
-         bool encrypt,
-         const uint8_t* key,
-         const uint8_t* iv,
-         uint8_t* d, size_t n)
+             bool encrypt,
+             const uint8_t* key,
+             const uint8_t* iv,
+             uint8_t* d, size_t n)
   {
     LIBOBE_PRE (n % static_cast<size_t> (EVP_CIPHER_get_block_size (&c)) == 0);
     LIBOBE_PRE (n <= INT_MAX);
 
-    struct deleter
-    {
-      void
-      operator() (EVP_CIPHER_CTX* x) const noexcept {EVP_CIPHER_CTX_free (x);}
-    };
-
-    unique_ptr<EVP_CIPHER_CTX, deleter> x (EVP_CIPHER_CTX_new ());
-
-    if (x == nullptr)
-      throw_crypto_error ("unable to create cipher context");
+    context_ptr x (make_context ());
 
     if (EVP_CipherInit_ex2 (
           x.get (), &c, key, iv, encrypt ? 1 : 0, nullptr) != 1 ||
@@ -186,5 +206,103 @@ namespace obe
            static_cast<uint32_t> (h[1]) <<  8 |
            static_cast<uint32_t> (h[2]) << 16 |
            static_cast<uint32_t> (h[3]) << 24;
+  }
+
+  // Initialize the GCM context and feed it the additional data.
+  //
+  static context_ptr
+  gcm_context (bool encrypt,
+               const aead_key& k,
+               const aead_nonce& iv,
+               const uint8_t* ad, size_t an)
+  {
+    LIBOBE_PRE (ad != nullptr || an == 0);
+    LIBOBE_PRE (an <= INT_MAX);
+
+    context_ptr x (make_context ());
+
+    // Note that 12 bytes is the default GCM IV length.
+    //
+    if (EVP_CipherInit_ex2 (x.get (),
+                            &aes_256_gcm (),
+                            k.data (), iv.data (),
+                            encrypt ? 1 : 0,
+                            nullptr) != 1)
+      throw_crypto_error ("unable to initialize cipher");
+
+    int m;
+    if (an != 0 &&
+        EVP_CipherUpdate (
+          x.get (), nullptr, &m, ad, static_cast<int> (an)) != 1)
+      throw_crypto_error ("unable to authenticate additional data");
+
+    return x;
+  }
+
+  aead_tag
+  aead_seal (uint8_t* d, size_t n,
+             const uint8_t* ad, size_t an,
+             const aead_key& k,
+             const aead_nonce& iv)
+  {
+    LIBOBE_PRE (d != nullptr || n == 0);
+    LIBOBE_PRE (n <= INT_MAX);
+
+    context_ptr x (gcm_context (true, k, iv, ad, an));
+
+    int m (0), f (0);
+    aead_tag r;
+
+    if ((n != 0 &&
+         EVP_EncryptUpdate (x.get (), d, &m, d, static_cast<int> (n)) != 1) ||
+        EVP_EncryptFinal_ex (x.get (), d + m, &f) != 1 ||
+        EVP_CIPHER_CTX_ctrl (x.get (),
+                             EVP_CTRL_AEAD_GET_TAG,
+                             static_cast<int> (r.size ()),
+                             r.data ()) != 1)
+      throw_crypto_error ("unable to encrypt");
+
+    LIBOBE_ASSERT (static_cast<size_t> (m + f) == n);
+    return r;
+  }
+
+  bool
+  aead_open (uint8_t* d, size_t n,
+             const uint8_t* ad, size_t an,
+             const aead_key& k,
+             const aead_nonce& iv,
+             const aead_tag& t)
+  {
+    LIBOBE_PRE (d != nullptr || n == 0);
+    LIBOBE_PRE (n <= INT_MAX);
+
+    context_ptr x (gcm_context (false, k, iv, ad, an));
+
+    // OpenSSL wants a non-const tag even though it only copies it.
+    //
+    aead_tag c (t);
+
+    int m (0);
+
+    if ((n != 0 &&
+         EVP_DecryptUpdate (x.get (), d, &m, d, static_cast<int> (n)) != 1) ||
+        EVP_CIPHER_CTX_ctrl (x.get (),
+                             EVP_CTRL_AEAD_SET_TAG,
+                             static_cast<int> (c.size ()),
+                             c.data ()) != 1)
+      throw_crypto_error ("unable to decrypt");
+
+    // Failing the final step means the data is not authentic rather than
+    // an error.
+    //
+    int f (0);
+    if (EVP_DecryptFinal_ex (x.get (), d + m, &f) != 1)
+    {
+      ERR_clear_error ();
+      return false;
+    }
+
+    LIBOBE_ASSERT (static_cast<size_t> (m + f) == n);
+    return true;
   }
 }

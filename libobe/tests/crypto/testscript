@@ -44,3 +44,64 @@ $* decrypt $k 12345678 $c >"$(p)2829000000000000"
 : Test generating random bytes of the requested size
 :
 $* random 16 >~'/[0-9a-f]{32}/'
+
+: aead
+: Test authenticated encryption with the AES-256 test cases from the GCM
+: specification
+:
+{{
+  z = 0000000000000000000000000000000000000000000000000000000000000000
+  n = 000000000000000000000000
+
+  k = feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308
+  i = cafebabefacedbaddecaf888
+  a = feedfacedeadbeeffeedfacedeadbeefabaddad2
+
+  p = d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72\
+1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39
+  c = 522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa\
+8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662
+  t = 76fc6ece0f4e1768cddf8853bb2d551b
+
+  : empty
+  : Test case 13
+  :
+  $* seal $z $n '' '' >>EOO
+
+  530f8afbc74536b9a963b4f1c4cb738b
+  EOO
+
+  : block
+  : Test case 14
+  :
+  $* seal $z $n '' 00000000000000000000000000000000 >>EOO
+  cea7403d4d606b6e074ec5d3baf39d18
+  d0d1c8a799996bf0265b98b5d48ab919
+  EOO
+
+  : additional
+  : Test case 16, with additional data and a partial block
+  :
+  $* seal $k $i $a $p >>"EOO"
+  $c
+  $t
+  EOO
+
+  : open
+  :
+  $* open $k $i $a $c $t >"$p"
+
+  : tampered-data
+  :
+  $* open $k $i $a "$(c)00" $t 2>'error: not authentic' != 0
+
+  : tampered-additional
+  :
+  $* open $k $i "$(a)00" $c $t 2>'error: not authentic' != 0
+
+  : tampered-tag
+  :
+  $* open $k $i $a $c 76fc6ece0f4e1768cddf8853bb2d551c 2>>EOE != 0
+  error: not authentic
+  EOE
+}}

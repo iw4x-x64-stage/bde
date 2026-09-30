@@ -61,6 +61,35 @@ namespace obe
   //
   LIBOBE_SYMEXPORT uint32_t
   message_hmac (const uint8_t*, size_t, const session_key&);
+
+  // Authenticated encryption.
+  //
+  // AES-256 in the GCM mode, which we use for the data that we hand out and
+  // later need to trust as our own, such as the server proofs. The
+  // additional data is authenticated but not encrypted. A nonce must never
+  // be reused with the same key.
+  //
+  using aead_key   = array<uint8_t, 32>;
+  using aead_nonce = array<uint8_t, 12>;
+  using aead_tag   = array<uint8_t, 16>;
+
+  // Encrypt the data in place and return the authentication tag.
+  //
+  LIBOBE_SYMEXPORT aead_tag
+  aead_seal (uint8_t* data, size_t size,
+             const uint8_t* ad, size_t ad_size,
+             const aead_key&,
+             const aead_nonce&);
+
+  // Decrypt the data in place, returning false if it (or the additional
+  // data) is not authentic, in which case the data is garbage.
+  //
+  LIBOBE_SYMEXPORT bool
+  aead_open (uint8_t* data, size_t size,
+             const uint8_t* ad, size_t ad_size,
+             const aead_key&,
+             const aead_nonce&,
+             const aead_tag&);
 }
 
 #endif // LIBOBE_CRYPTO_HXX

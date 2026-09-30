@@ -43,13 +43,14 @@ format_hex (const uint8_t* d, size_t n)
   return r;
 }
 
-static session_key
-parse_key (const string& s)
+template <typename A>
+static A
+parse_array (const string& s)
 {
   vector<uint8_t> v (parse_hex (s));
-  assert (v.size () == session_key ().size ());
+  assert (v.size () == A ().size ());
 
-  session_key r;
+  A r;
   memcpy (r.data (), v.data (), r.size ());
   return r;
 }
@@ -65,11 +66,15 @@ parse_seed (const string& s)
 //        argv[0] decrypt <key> <seed> <data>
 //        argv[0] hmac <key> <data>
 //        argv[0] random <size>
+//        argv[0] seal <key> <nonce> <ad> <data>
+//        argv[0] open <key> <nonce> <ad> <data> <tag>
 //
 // Print in hex the IV derived from the seed, the data encrypted or
 // decrypted with the key and the IV derived from the seed, the HMAC of the
-// data, or the specified number of random bytes. The key and data are
-// specified in hex and the seed in decimal.
+// data, the specified number of random bytes, the data sealed with the key
+// and nonce (followed by the tag on the next line), or the data opened with
+// the key, nonce, and tag. The key, nonce, additional data, data, and tag
+// are specified in hex and the seed in decimal.
 //
 int
 main (int argc, char* argv[])
@@ -90,7 +95,7 @@ try
   {
     assert (argc == 5);
 
-    session_key k (parse_key (argv[2]));
+    session_key k (parse_array<session_key> (argv[2]));
     message_iv iv (message_iv_from_seed (parse_seed (argv[3])));
     vector<uint8_t> d (parse_hex (argv[4]));
 
@@ -105,7 +110,7 @@ try
   {
     assert (argc == 4);
 
-    session_key k (parse_key (argv[2]));
+    session_key k (parse_array<session_key> (argv[2]));
     vector<uint8_t> d (parse_hex (argv[3]));
 
     char b[9];
@@ -118,6 +123,40 @@ try
 
     vector<uint8_t> d (stoul (argv[2]));
     random_bytes (d.data (), d.size ());
+    cout << format_hex (d.data (), d.size ()) << endl;
+  }
+  else if (c == "seal")
+  {
+    assert (argc == 6);
+
+    vector<uint8_t> ad (parse_hex (argv[4]));
+    vector<uint8_t> d (parse_hex (argv[5]));
+
+    aead_tag t (aead_seal (d.data (), d.size (),
+                           ad.data (), ad.size (),
+                           parse_array<aead_key> (argv[2]),
+                           parse_array<aead_nonce> (argv[3])));
+
+    cout << format_hex (d.data (), d.size ()) << endl
+         << format_hex (t.data (), t.size ()) << endl;
+  }
+  else if (c == "open")
+  {
+    assert (argc == 7);
+
+    vector<uint8_t> ad (parse_hex (argv[4]));
+    vector<uint8_t> d (parse_hex (argv[5]));
+
+    if (!aead_open (d.data (), d.size (),
+                    ad.data (), ad.size (),
+                    parse_array<aead_key> (argv[2]),
+                    parse_array<aead_nonce> (argv[3]),
+                    parse_array<aead_tag> (argv[6])))
+    {
+      cerr << "error: not authentic" << endl;
+      return 1;
+    }
+
     cout << format_hex (d.data (), d.size ()) << endl;
   }
   else
