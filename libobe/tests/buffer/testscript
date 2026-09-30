@@ -1,0 +1,364 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: bits
+: Test reading untyped bits, least significant first
+:
+{{
+  $* read a500 <<EOI >'0x5'                                      : nibble
+  bit
+  bits 4
+  EOI
+
+  $* read c500 <<EOI >>EOO                                       : continue
+  bit
+  bits 4
+  bits 4
+  EOI
+  0x5
+  0xc
+  EOO
+
+  $* read e54b <<EOI >>EOO                                       : straddle
+  bit
+  bits 6
+  bits 6
+  EOI
+  0x25
+  0x2f
+  EOO
+
+  $* read e54bc1 <<EOI >>EOO                                     : multiple
+  bit
+  bits 2
+  bits 14
+  bits 8
+  EOI
+  0x1
+  0x12f9
+  0xc1
+  EOO
+
+  $* read e5 <<EOI >>EOO                                         : same-byte
+  bit
+  bits 2
+  bits 4
+  bits 2
+  EOI
+  0x1
+  0x9
+  0x3
+  EOO
+
+  $* read e5bb1f22 <<EOI >'0x221fbbe5'                          : word
+  bit
+  bits 32
+  EOI
+
+  $* read 0102030405060708ff <<EOI >>EOO                          : unaligned-64
+  bit
+  bits 4
+  bits 64
+  EOI
+  0x1
+  0xf080706050403020
+  EOO
+
+  $* read e5 <<EOI >'0x0'                                        : none
+  bit
+  bits 0
+  EOI
+
+  : premature
+  : Test reading past the end of the message
+  :
+  $* read e5 <<EOI >'0x5' 2>'error: message ends prematurely' != 0
+  bit
+  bits 4
+  bits 5
+  EOI
+}}
+
+: bool
+:
+{{
+  : bits
+  :
+  $* read 65 <<EOI >>EOO
+  bit
+  bool
+  bool
+  bool
+  bool
+  bool
+  bool
+  bool
+  bool
+  EOI
+  true
+  false
+  true
+  false
+  false
+  true
+  true
+  false
+  EOO
+
+  : bytes
+  :
+  $* read 000102ff <<EOI >>EOO
+  bool
+  bool
+  bool
+  bool
+  EOI
+  false
+  true
+  true
+  true
+  EOO
+
+  : premature
+  : Test reading a boolean past the end of the message
+  :
+  $* read 00 <<EOI >'false' 2>'error: message ends prematurely' != 0
+  bool
+  bool
+  EOI
+}}
+
+: typed
+: Test type-checked values
+:
+{{
+  : bits
+  :
+  $* read 61f0 <<EOI >>EOO 2>'error: message ends prematurely' != 0
+  bit
+  typed on
+  bool
+  bool
+  bool
+  EOI
+  true
+  false
+  EOO
+
+  : bytes
+  :
+  $* read 01050100 <<EOI >>EOO 2>'error: message ends prematurely' != 0
+  typed on
+  bool
+  bool
+  bool
+  EOI
+  true
+  false
+  EOO
+
+  : mismatch-bits
+  : Test rejecting a value of another type in the bit mode
+  :
+  $* read 62f0 <<EOI 2>'error: expected value of type 1, got 2' != 0
+  bit
+  typed on
+  bool
+  EOI
+
+  : mismatch-bytes
+  : Test rejecting a value of another type in the byte mode
+  :
+  $* read 0301 <<EOI 2>'error: expected value of type 1, got 3' != 0
+  typed on
+  bool
+  EOI
+
+  : checked
+  : Test reading the type-checked flag
+  :
+  $* read 43 <<EOI >>EOO
+  bit
+  checked
+  bool
+  EOI
+  on
+  true
+  EOO
+}}
+
+: integer
+:
+{{
+  $* read 2a00feffffff <<EOI >>EOO                               : bytes
+  uint16
+  int32
+  EOI
+  42
+  -2
+  EOO
+
+  $* read 5501 <<EOI >>EOO                                       : bits
+  bit
+  bits 4
+  uint8
+  EOI
+  0x5
+  21
+  EOO
+}}
+
+: string
+:
+{{
+  $* read 616263006400 <<EOI >>EOO                               : bytes
+  string
+  string
+  EOI
+  'abc'
+  'd'
+  EOO
+
+  $* read 360600 <<EOI >>EOO                                     : bits
+  bit
+  bits 4
+  string
+  EOI
+  0x6
+  'c'
+  EOO
+
+  : unterminated
+  : Test rejecting a string that is not terminated
+  :
+  $* read 6162 <<EOI 2>'error: unterminated string' != 0
+  string
+  EOI
+}}
+
+: blob
+:
+{{
+  $* read 0200000061ff <'blob' >'61ff'                           : bytes
+
+  : oversized
+  : Test rejecting a blob larger than the rest of the message
+  :
+  $* read ffffff7f61 <'blob' 2>'error: message ends prematurely' != 0
+}}
+
+: mode
+: Test that switching to the byte mode skips the rest of a partial byte
+:
+$* read 0f2a <<EOI >>EOO
+bit
+bits 2
+byte
+uint8
+remaining
+EOI
+0x3
+42
+0 0
+EOO
+
+: next
+: Test peeking at the type of the next value
+:
+$* read 0a2a00000000000000 <<EOI >>EOO
+next uint64
+typed on
+next uint32
+next uint64
+remaining
+EOI
+false
+false
+true
+72 9
+EOO
+
+: write
+: Test writing values
+:
+{{
+  $* write <<EOI >'2a00feffffff'                                 : bytes
+  uint16 42
+  int32 -2
+  EOI
+
+  $* write <<EOI >'c5'                                           : bits
+  bit
+  bits 1 1
+  bits 2 3
+  bits 0xc 4
+  EOI
+
+  $* write <<EOI >'05'                                           : padded
+  bit
+  bits 5 4
+  EOI
+
+  : typed
+  : Test that a blob size is itself a type-checked value
+  :
+  $* write <<EOI >'0a2a0000000000000013080200000061ff'
+  typed on
+  uint64 42
+  blob 61ff
+  EOI
+
+  $* write <<EOI >'43182606300200'                               : typed-bits
+  bit
+  typed on
+  checked
+  bool true
+  string ab
+  uint8 1
+  EOI
+
+  $* write <<EOI >'0b0c'                                         : flush-on-byte
+  bit
+  bits 0xb 4
+  byte
+  uint8 12
+  EOI
+
+  $* write <<EOI >'0102030405060708'                             : wide
+  bit
+  bits 0x0807060504030201 64
+  EOI
+}}
+
+: round-trip
+: Test reading back what was written
+:
+{
+  $* write <<EOI | set m
+  bit
+  typed on
+  checked
+  uint32 3000000000
+  int64 -1
+  string hello
+  blob 00ff
+  bool false
+  EOI
+
+  $* read $m <<EOI >>EOO
+  bit
+  checked
+  uint32
+  int64
+  string
+  blob
+  bool
+  EOI
+  on
+  3000000000
+  -1
+  'hello'
+  00ff
+  false
+  EOO
+}
