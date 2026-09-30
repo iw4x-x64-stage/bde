@@ -14,6 +14,7 @@
 
 #include <obe/state.hxx>
 #include <obe/connection.hxx>
+#include <obe/http-service.hxx>
 #include <obe/matchmaking-service.hxx>
 
 #undef NDEBUG
@@ -361,6 +362,16 @@ main ()
     assert (memcmp (x.key.data (), key.data (), 16) == 0);
     assert (x.free_public_slots == 4 && x.used_public_slots == 3);
     assert (x.title_data == g.title_data);
+
+    // Test the population the HTTP service reports.
+    //
+    st.online = 2;
+
+    http_request rq (http::verb::get, "/v1/population", 11);
+    http_response rs (handle_request (st, rq, system_clock::now ()));
+
+    assert (rs.status == http::status::ok);
+    assert (rs.body == R"({"online":2,"playing":3,"playlists":{"5":3}})");
 
     // Test that the session goes away with its host.
     //
