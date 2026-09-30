@@ -1,0 +1,148 @@
+// Copyright (c) the IW4x authors (see the AUTHORS file).
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#include <atomic>
+#include <thread>
+#include <string>
+#include <cstdlib>  // strtoul()
+#include <iostream>
+
+#include <libobe/types.hxx>
+#include <libobe/utility.hxx>
+
+#include <libobe/status.hxx>
+
+#undef NDEBUG
+#include <cassert>
+
+using namespace std;
+using namespace obe;
+
+static uint32_t
+number (const char* s)
+{
+  return static_cast<uint32_t> (strtoul (s, nullptr, 10));
+}
+
+// Usage: argv[0] <command> <file> [<argument>...]
+//
+// publish <file> <version> <players> <pid>
+//
+//   Publish the status to the file, creating it if it does not exist.
+//
+// read <file>
+//
+//   Print the status published to the file or 'unavailable'.
+//
+// lock <file>
+//
+//   Open the file for publishing twice, which is expected to fail.
+//
+// consistency <file>
+//
+//   Publish many different values from one thread while reading them in
+//   another, verifying that every snapshot is consistent, and print
+//   'consistent'.
+//
+int
+main (int argc, char* argv[])
+try
+{
+  assert (argc >= 3);
+
+  string c (argv[1]);
+  path p (argv[2]);
+
+  if (c == "publish")
+  {
+    assert (argc == 6);
+
+    status_file f (create_status_file (p));
+
+    status s;
+    s.version = argv[3];
+    s.players = number (argv[4]);
+    s.pid = number (argv[5]);
+    s.started = s.updated = system_clock::now ();
+
+    publish_status (f, s);
+  }
+  else if (c == "read")
+  {
+    status_file f (open_status_file (p));
+
+    if (optional<status> s = read_status (f))
+    {
+      assert (s->started <= s->updated);
+
+      cout << "version: " << s->version << endl
+           << "pid: " << s->pid << endl
+           << "players: " << s->players << endl;
+    }
+    else
+      cout << "unavailable" << endl;
+  }
+  else if (c == "lock")
+  {
+    status_file f (create_status_file (p));
+    create_status_file (p);
+    assert (false);
+  }
+  else if (c == "consistency")
+  {
+    status_file w (create_status_file (p));
+    status_file r (open_status_file (p));
+
+    constexpr uint32_t n (200000);
+    atomic<bool> done (false);
+
+    thread t ([&w, &done] ()
+    {
+      status s;
+      for (uint32_t i (1); i <= n; ++i)
+      {
+        s.version = to_string (i);
+        s.players = i;
+        s.pid = i;
+        s.started = timestamp (chrono::seconds (i));
+        s.updated = s.started;
+        publish_status (w, s);
+      }
+
+      done.store (true, memory_order_release);
+    });
+
+    // Every field of a snapshot must come from the same publication.
+    //
+    for (;;)
+    {
+      bool d (done.load (memory_order_acquire));
+
+      if (optional<status> s = read_status (r))
+      {
+        if (s->pid != 0)
+        {
+          assert (s->version == to_string (s->pid));
+          assert (s->players == s->pid);
+          assert (s->started == timestamp (chrono::seconds (s->pid)));
+          assert (s->updated == s->started);
+        }
+      }
+      else
+        assert (false);
+
+      if (d)
+        break;
+    }
+
+    t.join ();
+    cout << "consistent" << endl;
+  }
+  else
+    assert (false);
+}
+catch (const system_error& e)
+{
+  cerr << "error: " << e.what () << endl;
+  return 1;
+}

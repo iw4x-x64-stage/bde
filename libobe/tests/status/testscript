@@ -1,0 +1,102 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: publish
+:
+{
+  $* publish status 1.2.3 7 42 &status
+
+  $* read status >>EOO
+  version: 1.2.3
+  pid: 42
+  players: 7
+  EOO
+}
+
+: republish
+: Test reusing the block published by a previous writer
+:
+{
+  $* publish status 1.2.3 7 42 &status
+  $* publish status 1.2.4 8 43
+
+  $* read status >>EOO
+  version: 1.2.4
+  pid: 43
+  players: 8
+  EOO
+}
+
+: version-size
+: Test the longest version that fits into the block
+:
+{
+  v = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+
+  $* publish status $v 0 1 &status
+
+  $* read status >>"EOO"
+  version: $v
+  pid: 1
+  players: 0
+  EOO
+}
+
+: lock
+: Test refusing a second writer
+:
+$* lock status &status 2>>~/EOE/ != 0
+/error: unable to lock status: .+/
+EOE
+
+: missing
+: Test reading a file that does not exist
+:
+$* read status 2>>~/EOE/ != 0
+/error: unable to open status: .+/
+EOE
+
+: truncated
+: Test reading a file that is too small to contain the block
+:
+{
+  touch status
+
+  $* read status 2>>~/EOE/ != 0
+  /error: invalid status file status: .+/
+  EOE
+}
+
+: foreign
+: Test reading a file that does not contain the block
+:
+{
+  cat <<EOI >=status
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  EOI
+
+  $* read status >'unavailable'
+}
+
+: reinitialize
+: Test publishing to a file that does not contain the block
+:
+{
+  cat <<EOI >=status
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  EOI
+
+  $* publish status 1.2.3 7 42
+
+  $* read status >>EOO
+  version: 1.2.3
+  pid: 42
+  players: 7
+  EOO
+}
+
+$* consistency status &status >'consistent' : consistency
