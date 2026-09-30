@@ -23,9 +23,23 @@ namespace web
 
   // HTTP status code.
   //
-  // @@ Define some commonly used constants?
-  //
   using status_code = std::uint16_t;
+
+  // Commonly used HTTP status codes (see RFC 9110 for their semantics).
+  //
+  // Note that these are not in a nested namespace since it would be hidden by
+  // the status members of invalid_request and response.
+  //
+  constexpr status_code status_ok                    = 200;
+  constexpr status_code status_no_content            = 204;
+  constexpr status_code status_bad_request           = 400;
+  constexpr status_code status_forbidden             = 403;
+  constexpr status_code status_not_found             = 404;
+  constexpr status_code status_method_not_allowed    = 405;
+  constexpr status_code status_content_too_large     = 413;
+  constexpr status_code status_internal_server_error = 500;
+  constexpr status_code status_not_implemented       = 501;
+  constexpr status_code status_service_unavailable   = 503;
 
   // This exception is used to signal that the request is invalid
   // (4XX codes) rather than that it could not be processed (5XX).
@@ -46,7 +60,7 @@ namespace web
 
     //@@ Maybe optional "try again" link?
     //
-    invalid_request (status_code s = 400,
+    invalid_request (status_code s = status_bad_request,
                      std::string c = "",
                      std::string t = "text/plain;charset=utf-8")
         : status (s), content (std::move (c)), type (std::move (t)) {}
@@ -189,7 +203,7 @@ namespace web
     // new status.
     //
     virtual std::ostream&
-    content (status_code code = 200,
+    content (status_code code = status_ok,
              const std::string& type = "application/xhtml+xml;charset=utf-8",
              bool buffer = true) = 0;
 
