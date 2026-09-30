@@ -12,5 +12,5 @@ test-*.test
 
 # Generated files.
 #
-obe-options.?xx
-version.hxx
+/obe-options.?xx
+/version.hxx

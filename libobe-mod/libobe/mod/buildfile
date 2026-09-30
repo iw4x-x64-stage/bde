@@ -1,6 +1,9 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
+define cli: file
+cli{*}: extension = cli
+
 import libobe = libobe%lib{obe}
 
 import libs  = $libobe
@@ -17,9 +20,13 @@ mod{*}:
   install = libexec/
 }
 
-./: mod{obe}: {hxx ixx txx cxx}{** -version -module-options -**.test...} \
-              {hxx ixx cxx}{module-options} hxx{version}                 \
-              $libs
+# The handler options (see module.cli).
+#
+options = module-options
+
+./: mod{obe}: {hxx ixx txx cxx}{** -version -*-options -**.test... \
+                                   -pregenerated/**}               \
+              hxx{version} $libs
 
 hxx{version}: in{version} $src_root/manifest
 
@@ -47,27 +54,90 @@ exe{*.test}:
 
 cxx.poptions =+ "-I$out_root" "-I$src_root"
 
-# Generated options parser.
+## Pregenerated files
 #
-if $cli.build.configured
+# In the development build ($develop == true) we generate the options parser
+# with the CLI compiler and also copy the result to pregenerated/. In the
+# consumption build we skip the generation (so as not to require CLI) and
+# use the files from pregenerated/ instead.
+#
+mod{obe}: {hxx ixx cxx}{$options}: include = $develop
+mod{obe}: pregenerated/{hxx ixx cxx}{**}: include = (!$develop)
+
+# If we are consuming, look in the pregenerated directory first.
+#
+if! $develop
+  cxx.poptions =+ "-I($src_base/pregenerated)" # Note: must come first.
+
+# Distribute the pregenerated versions only in the consumption build.
+#
+pregenerated/{hxx ixx cxx}{*}: dist = (!$develop)
+
+if $develop
+  import! [metadata] cli = cli%exe{cli}
+
+for f: $options
 {
-  cli.cxx{module-options}: cli{module}
+  p = [dir_path] "pregenerated/libobe/mod/"
 
-  # Set option prefix to the empty value to handle all unknown request
-  # parameters uniformly with a single catch block.
-  #
-  cli.options += --std c++11 -I $src_root --include-with-brackets \
---include-prefix libobe/mod --guard-prefix LIBOBE_MOD --generate-specifier \
---cli-namespace obe::cli --generate-file-scanner --option-length 46 \
---generate-modifier --generate-description --option-prefix ""
-
-  # Include the generated cli files into the distribution and don't remove
-  # them when cleaning in src (so that clean results in a state identical to
-  # distributed).
-  #
-  cli.cxx{*}:
+  <{hxx ixx cxx}{$f}>: cli{$regex.replace($f, '-options$', '')}
   {
-    dist  = true
-    clean = ($src_root != $out_root)
+    # In the development build, distribute the result of this generation
+    # but map it to pregenerated/ in the distribution.
+    #
+    dist = ($develop ? $relative($p, $directory($f)) : false)
   }
 }
+
+<{hxx ixx cxx}{~'/(.+)-options/'}>: cli{~'/\1/'} $cli
+%
+if $develop
+{{
+  t = $path($>[0]).t
+
+  depdb dyndep --byproduct --file $t
+
+  h = $path($>[0])
+  i = $path($>[1])
+  c = $path($>[2])
+
+  d = $directory($h)
+  p = $string($leaf($d, $out_root))
+
+  # Set the option prefix to the empty value to handle all the unknown
+  # request parameters uniformly with a single catch block.
+  #
+  options = --std c++11 -I $src_root                                \
+            --include-with-brackets --include-prefix $p             \
+            --guard-prefix $regex.replace($ucase($p), '[/\\]', '_') \
+            --generate-specifier                                    \
+            --cli-namespace obe::cli                                \
+            --generate-file-scanner --option-length 46              \
+            --generate-modifier --generate-description              \
+            --option-prefix ""                                      \
+            --output-suffix -options
+
+  $cli $options --generate-dep --dep-file $t -o $d $path($<[0])
+
+  # If the result differs from the pregenerated version, copy it over.
+  #
+  # Note that diff fails if there is no pregenerated version yet and that
+  # cp removes what it copies when the recipe is done unless told not to.
+  #
+  d = [dir_path] $src_base/pregenerated/$p
+
+  dh = $d/$leaf($h)
+  di = $d/$leaf($i)
+  dc = $d/$leaf($c)
+
+  if diff $dh $h >- 2>- && \
+     diff $di $i >- 2>- && \
+     diff $dc $c >- 2>-
+  {
+    exit
+  }
+
+  cp --no-cleanup $h $dh
+  cp --no-cleanup $i $di
+  cp --no-cleanup $c $dc
+}}

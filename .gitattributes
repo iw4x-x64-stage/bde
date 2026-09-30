@@ -22,6 +22,7 @@
 # the repository's language statistics and hidden by default in diffs.
 #
 obe/obe/pregenerated/** linguist-generated=true
+libobe-mod/libobe/mod/pregenerated/** linguist-generated=true
 
 # Files that carry no SPDX header (see the headers tool of toolchain).
 #
@@ -33,3 +34,4 @@ libobe-mod/libobe/mod/diagnostics.?xx -spdx
 libobe-mod/etc/*.conf -spdx
 obe/obe/storage.xml -spdx
 obe/obe/pregenerated/** -spdx
+libobe-mod/libobe/mod/pregenerated/** -spdx

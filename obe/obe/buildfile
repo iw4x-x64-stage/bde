@@ -4,6 +4,9 @@
 define xml: file
 xml{*}: extension = xml
 
+define cli: file
+cli{*}: extension = cli
+
 import odb_libs  = libodb%lib{odb}
 import odb_libs += libodb-sqlite%lib{odb-sqlite}
 
@@ -16,12 +19,15 @@ import libs += $odb_libs
 #
 schemas = storage
 
-./: exe{obe}: libue{obe}: {hxx ixx txx cxx}{** -version -obe-options \
+# The command line interface (see obe.cli).
+#
+options = obe-options
+
+./: exe{obe}: libue{obe}: {hxx ixx txx cxx}{** -version -*-options   \
                                               -*-odb                 \
                                               -**.test...            \
                                               -pregenerated/**}      \
-                          {hxx ixx cxx}{obe-options} hxx{version}    \
-                          $libs
+                          hxx{version} $libs
 
 ./: xml{$schemas}
 
@@ -48,40 +54,14 @@ for t: cxx{**.test...}
 
 cxx.poptions =+ "-I$out_root" "-I$src_root"
 
-# Generated options parser.
+## Pregenerated files
 #
-if $cli.build.configured
-{
-  cli.cxx{obe-options}: cli{obe}
-
-  cli.options += --std c++11 -I $src_root --include-with-brackets \
---include-prefix obe --guard-prefix OBE --generate-specifier \
---cli-namespace obe::cli --page-usage print_ --ansi-color --long-usage
-
-  # Include the generated cli files into the distribution and don't remove
-  # them when cleaning in src (so that clean results in a state identical to
-  # distributed).
-  #
-  cli.cxx{*}:
-  {
-    dist  = true
-    clean = ($src_root != $out_root)
-  }
-}
-
-## ODB
+# In the development build ($develop == true) we generate the options parser
+# with the CLI compiler and the persistent classes code with the ODB compiler
+# (see below) and also copy the results to pregenerated/. In the consumption
+# build we skip the generation (so as not to require CLI and ODB) and use
+# the files from pregenerated/ instead.
 #
-# In the development build ($develop == true) we generate the ODB code for
-# the persistent classes (including the database schema) with the ODB
-# compiler and also copy the result to pregenerated/. In the consumption
-# build we skip the generation (so as not to require ODB) and use the files
-# from pregenerated/ instead.
-#
-# Note that the ODB compiler also maintains the changelog next to the
-# persistent classes, which is how the database schema is migrated from one
-# version to the next and so must be kept in the version control as well.
-#
-libue{obe}: {hxx ixx cxx}{$schemas-odb}: include = $develop
 libue{obe}: pregenerated/{hxx ixx cxx}{**}: include = (!$develop)
 
 # If we are consuming, look in the pregenerated directory first.
@@ -92,6 +72,82 @@ if! $develop
 # Distribute the pregenerated versions only in the consumption build.
 #
 pregenerated/{hxx ixx cxx}{*}: dist = (!$develop)
+
+## CLI
+#
+libue{obe}: {hxx ixx cxx}{$options}: include = $develop
+
+if $develop
+  import! [metadata] cli = cli%exe{cli}
+
+for f: $options
+{
+  <{hxx ixx cxx}{$f}>: cli{$regex.replace($f, '-options$', '')}
+  {
+    # In the development build, distribute the result of this generation
+    # but map it to pregenerated/ in the distribution.
+    #
+    dist = ($develop                                           \
+            ? $relative([dir_path] "pregenerated/obe/", $directory($f)) \
+            : false)
+  }
+}
+
+<{hxx ixx cxx}{~'/(.+)-options/'}>: cli{~'/\1/'} $cli
+%
+if $develop
+{{
+  t = $path($>[0]).t
+
+  depdb dyndep --byproduct --file $t
+
+  h = $path($>[0])
+  i = $path($>[1])
+  c = $path($>[2])
+
+  d = $directory($h)
+  p = $string($leaf($d, $out_root))
+
+  options = --std c++11 -I $src_root                                \
+            --include-with-brackets --include-prefix $p             \
+            --guard-prefix $regex.replace($ucase($p), '[/\\]', '_') \
+            --generate-specifier                                    \
+            --cli-namespace obe::cli                                \
+            --page-usage print_ --ansi-color --long-usage           \
+            --output-suffix -options
+
+  $cli $options --generate-dep --dep-file $t -o $d $path($<[0])
+
+  # If the result differs from the pregenerated version, copy it over.
+  #
+  # Note that diff fails if there is no pregenerated version yet and that
+  # cp removes what it copies when the recipe is done unless told not to.
+  #
+  d = [dir_path] $src_base/pregenerated/$p
+
+  dh = $d/$leaf($h)
+  di = $d/$leaf($i)
+  dc = $d/$leaf($c)
+
+  if diff $dh $h >- 2>- && \
+     diff $di $i >- 2>- && \
+     diff $dc $c >- 2>-
+  {
+    exit
+  }
+
+  cp --no-cleanup $h $dh
+  cp --no-cleanup $i $di
+  cp --no-cleanup $c $dc
+}}
+
+## ODB
+#
+# Note that the ODB compiler also maintains the changelog next to the
+# persistent classes, which is how the database schema is migrated from one
+# version to the next and so must be kept in the version control as well.
+#
+libue{obe}: {hxx ixx cxx}{$schemas-odb}: include = $develop
 
 if $develop
   import! [metadata] odb = odb%exe{odb}
