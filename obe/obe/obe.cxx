@@ -1,7 +1,10 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include <sys/resource.h> // getrlimit(), setrlimit()
+
 #include <cerrno>   // EWOULDBLOCK
+#include <limits>   // numeric_limits
 #include <iostream>
 
 #include <libobe/types.hxx>
@@ -52,6 +55,43 @@ namespace obe
       return 0;
     }
 
+    if (ops.max_connections () == 0 ||
+        ops.max_connections () > numeric_limits<uint32_t>::max ())
+      throw runtime_error ("invalid --max-connections value " +
+                           to_string (ops.max_connections ()));
+
+    // Make sure we can have a descriptor for each connection (plus a few of
+    // our own), raising the soft limit if necessary.
+    //
+    {
+      rlimit l;
+      if (getrlimit (RLIMIT_NOFILE, &l) == -1)
+        throw_generic_error (errno, "unable to query descriptor limit");
+
+      rlim_t n (static_cast<rlim_t> (ops.max_connections ()) + 64);
+
+      if (l.rlim_cur != RLIM_INFINITY && l.rlim_cur < n)
+      {
+        if (l.rlim_max != RLIM_INFINITY && l.rlim_max < n)
+          throw runtime_error ("descriptor limit " + to_string (l.rlim_max) +
+                               " is too low for " +
+                               to_string (ops.max_connections ()) +
+                               " connections");
+
+        l.rlim_cur = n;
+
+        if (setrlimit (RLIMIT_NOFILE, &l) == -1)
+          throw_generic_error (errno, "unable to raise descriptor limit");
+      }
+    }
+
+    // Listen before creating the status file so that we don't leave it
+    // behind if unable to.
+    //
+    server_config c;
+    c.lobby = listen_socket (ops.address (), ops.lobby_port ());
+    c.max_connections = ops.max_connections ();
+
     path sf (ops.status ());
 
     status_file f ([&sf] ()
@@ -72,7 +112,7 @@ namespace obe
       }
     } ());
 
-    run_server (f, OBE_VERSION_ID);
+    run_server (f, OBE_VERSION_ID, c);
     return 0;
   }
   catch (const cli::exception& e)

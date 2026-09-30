@@ -3,45 +3,171 @@
 
 #include <obe/server.hxx>
 
+#include <netdb.h>         // getaddrinfo()
 #include <signal.h>        // sigset_t, sig*(), SIG*
 #include <unistd.h>        // read(), getpid()
+#include <arpa/inet.h>     // inet_ntop(), ntohs()
+#include <netinet/in.h>    // sockaddr_in*
+#include <netinet/tcp.h>   // TCP_NODELAY
 #include <sys/epoll.h>     // epoll_*()
+#include <sys/socket.h>    // socket(), bind(), listen(), accept4()
 #include <sys/signalfd.h>  // signalfd(), signalfd_siginfo
 #include <sys/timerfd.h>   // timerfd_*()
 
 #include <cerrno>
+#include <limits>   // numeric_limits
+#include <cstring>  // strerror(), memcpy()
+#include <iostream>
 
-#include <libobe/auto-fd.hxx>
+#include <obe/connection.hxx>
 
 using namespace std;
 
 namespace obe
 {
   // The event sources of the server. The source of an event is stored in
-  // the event data.
+  // the top byte of the event data and, for a connection, its slot index
+  // and generation (see below) in the rest.
   //
-  enum class event_source: uint32_t
+  enum class event_source: uint8_t
   {
-    signal, // Termination request.
-    timer   // Status publication.
+    signal,    // Termination request.
+    timer,     // Status publication and idle connection sweep.
+    listener,  // Incoming lobby connection.
+    connection // Lobby connection I/O.
   };
 
+  static inline uint64_t
+  event_data (event_source s,
+              uint32_t index = 0,
+              uint32_t generation = 0) noexcept
+  {
+    return static_cast<uint64_t> (s) << 56                     |
+           static_cast<uint64_t> (generation & 0xffffff) << 32 |
+           index;
+  }
+
   static void
-  watch (const auto_fd& epoll, const auto_fd& fd, event_source s)
+  watch (int epoll, int fd, uint32_t events, uint64_t data)
   {
     epoll_event e {};
-    e.events = EPOLLIN;
-    e.data.u32 = static_cast<uint32_t> (s);
+    e.events = events;
+    e.data.u64 = data;
 
-    if (epoll_ctl (epoll.get (), EPOLL_CTL_ADD, fd.get (), &e) == -1)
+    if (epoll_ctl (epoll, EPOLL_CTL_ADD, fd, &e) == -1)
       throw_generic_error (errno, "unable to watch events");
   }
 
+  static void
+  rewatch (int epoll, int fd, uint32_t events, uint64_t data)
+  {
+    epoll_event e {};
+    e.events = events;
+    e.data.u64 = data;
+
+    if (epoll_ctl (epoll, EPOLL_CTL_MOD, fd, &e) == -1)
+      throw_generic_error (errno, "unable to watch events");
+  }
+
+  // Format the address and port as a.b.c.d:port or [a:b::c]:port.
+  //
+  static string
+  format_address (const sockaddr_storage& a)
+  {
+    char b[INET6_ADDRSTRLEN];
+
+    switch (a.ss_family)
+    {
+    case AF_INET:
+      {
+        const sockaddr_in& v (reinterpret_cast<const sockaddr_in&> (a));
+        inet_ntop (AF_INET, &v.sin_addr, b, sizeof (b));
+        return string (b) + ':' + to_string (ntohs (v.sin_port));
+      }
+    case AF_INET6:
+      {
+        const sockaddr_in6& v (reinterpret_cast<const sockaddr_in6&> (a));
+        inet_ntop (AF_INET6, &v.sin6_addr, b, sizeof (b));
+        return '[' + string (b) + "]:" + to_string (ntohs (v.sin6_port));
+      }
+    }
+
+    return "<unknown>";
+  }
+
+  auto_fd
+  listen_socket (const string& a, uint16_t p)
+  {
+    string ps (to_string (p));
+
+    addrinfo h {};
+    h.ai_family = AF_UNSPEC;
+    h.ai_socktype = SOCK_STREAM;
+    h.ai_flags = AI_PASSIVE | AI_NUMERICHOST | AI_NUMERICSERV;
+
+    addrinfo* r;
+    if (int e = getaddrinfo (a.empty () ? nullptr : a.c_str (),
+                             ps.c_str (),
+                             &h,
+                             &r))
+      throw runtime_error ("invalid address '" + a + "': " + gai_strerror (e));
+
+    unique_ptr<addrinfo, void (*) (addrinfo*)> g (r, &freeaddrinfo);
+
+    auto_fd fd (socket (r->ai_family,
+                        SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC,
+                        0));
+
+    if (!fd)
+      throw_generic_error (errno, "unable to create socket");
+
+    // Allow restarting while the connections of the previous run linger.
+    //
+    int one (1);
+    if (setsockopt (fd.get (),
+                    SOL_SOCKET, SO_REUSEADDR,
+                    &one, sizeof (one)) == -1)
+      throw_generic_error (errno, "unable to configure socket");
+
+    sockaddr_storage sa {};
+    memcpy (&sa, r->ai_addr, r->ai_addrlen);
+    string n (format_address (sa));
+
+    if (bind (fd.get (), r->ai_addr, r->ai_addrlen) == -1)
+      throw_generic_error (errno, "unable to bind to " + n);
+
+    if (listen (fd.get (), SOMAXCONN) == -1)
+      throw_generic_error (errno, "unable to listen on " + n);
+
+    return fd;
+  }
+
+  static void
+  warn (const connection& c, const string& m)
+  {
+    cerr << "warning: " << c.peer << ": " << m << endl;
+  }
+
+  // A connection table slot. The generation is incremented whenever the
+  // slot is freed so that the events still pending for the connection that
+  // used it can be told apart from the ones for its next connection.
+  //
+  struct connection_slot
+  {
+    connection c;
+    uint32_t   generation = 0;
+    bool       used = false;
+    bool       writing = false; // Watching for writability.
+  };
+
   void
-  run_server (status_file& f, const string& version)
+  run_server (status_file& f, const string& version, const server_config& cf)
   {
     LIBOBE_PRE (f.writable ());
     LIBOBE_PRE (version.size () <= status_version_size);
+    LIBOBE_PRE (cf.lobby);
+    LIBOBE_PRE (cf.max_connections != 0 &&
+                cf.max_connections <= numeric_limits<uint32_t>::max ());
 
     // Receive the termination signals through a descriptor rather than a
     // handler, so that they are handled in the event loop, like everything
@@ -82,20 +208,99 @@ namespace obe
     if (!efd)
       throw_generic_error (errno, "unable to create event descriptor");
 
-    watch (efd, sfd, event_source::signal);
-    watch (efd, tfd, event_source::timer);
+    int ep (efd.get ());
 
-    status s;
-    s.version = version;
-    s.pid = static_cast<uint32_t> (getpid ());
-    s.started = s.updated = system_clock::now ();
+    watch (ep, sfd.get (), EPOLLIN, event_data (event_source::signal));
+    watch (ep, tfd.get (), EPOLLIN, event_data (event_source::timer));
+    watch (ep, cf.lobby.get (), EPOLLIN, event_data (event_source::listener));
 
-    publish_status (f, s);
+    // The connection table, allocated upfront so that the slots stay put,
+    // and its free slots (lowest last, so that they are reused first).
+    //
+    vector<connection_slot> slots (cf.max_connections);
+    vector<uint32_t> vacant;
+
+    vacant.reserve (slots.size ());
+    for (size_t i (slots.size ()); i != 0; --i)
+      vacant.push_back (static_cast<uint32_t> (i - 1));
+
+    // Pause accepting the connections while there is no room for them (or
+    // no descriptors left), leaving them in the listening backlog, and
+    // resume once there is.
+    //
+    bool accepting (true);
+
+    auto set_accepting = [ep, &cf, &accepting] (bool v)
+    {
+      if (accepting != v)
+      {
+        rewatch (ep,
+                 cf.lobby.get (),
+                 v ? static_cast<uint32_t> (EPOLLIN) : 0,
+                 event_data (event_source::listener));
+
+        accepting = v;
+      }
+    };
+
+    auto disconnect = [&slots, &vacant, &set_accepting] (uint32_t i)
+    {
+      connection_slot& s (slots[i]);
+
+      // Closing the descriptor also removes it from the epoll set.
+      //
+      s.c = connection ();
+      s.generation++;
+      s.used = false;
+      s.writing = false;
+
+      vacant.push_back (i);
+      set_accepting (true);
+    };
+
+    // Send what the connection has produced and watch for writability while
+    // there is more. Return false if the connection should be closed.
+    //
+    auto flush = [ep, &slots] (uint32_t i) -> bool
+    {
+      connection_slot& s (slots[i]);
+      connection& c (s.c);
+
+      if (sending (c) && !send (c))
+        return false;
+
+      if (c.out.size () - c.out_begin > max_connection_output)
+      {
+        warn (c, "client is not reading");
+        return false;
+      }
+
+      bool w (sending (c));
+
+      if (w != s.writing)
+      {
+        rewatch (ep,
+                 c.fd.get (),
+                 EPOLLIN | (w ? static_cast<uint32_t> (EPOLLOUT) : 0),
+                 event_data (event_source::connection, i, s.generation));
+
+        s.writing = w;
+      }
+
+      return true;
+    };
+
+    status st;
+    st.version = version;
+    st.pid = static_cast<uint32_t> (getpid ());
+    st.started = st.updated = system_clock::now ();
+
+    publish_status (f, st);
 
     for (bool stop (false); !stop; )
     {
-      epoll_event es[2];
-      int n (epoll_wait (efd.get (), es, 2, -1));
+      epoll_event es[64];
+      int n (epoll_wait (ep, es, 64, -1));
 
       if (n == -1)
       {
@@ -105,9 +310,13 @@ namespace obe
         throw_generic_error (errno, "unable to wait for events");
       }
 
-      for (int i (0); i != n; ++i)
+      steady_clock::time_point now (steady_clock::now ());
+
+      for (int ei (0); ei != n; ++ei)
       {
-        switch (static_cast<event_source> (es[i].data.u32))
+        const epoll_event& e (es[ei]);
+
+        switch (static_cast<event_source> (e.data.u64 >> 56))
         {
         case event_source::signal:
           {
@@ -130,16 +339,154 @@ namespace obe
             if (read (tfd.get (), &x, sizeof (x)) != sizeof (x))
               break; // Spurious wakeup.
 
-            s.updated = system_clock::now ();
-            publish_status (f, s);
+            st.updated = system_clock::now ();
+            publish_status (f, st);
+
+            // Close the connections that went silent.
+            //
+            for (size_t i (0); i != slots.size (); ++i)
+            {
+              connection_slot& s (slots[i]);
+
+              if (s.used && now - s.c.active > cf.idle_timeout)
+                disconnect (static_cast<uint32_t> (i));
+            }
+
+            // Retry accepting if we ran out of descriptors.
+            //
+            if (!vacant.empty ())
+              set_accepting (true);
+
+            break;
+          }
+        case event_source::listener:
+          {
+            while (!vacant.empty ())
+            {
+              sockaddr_storage a;
+              socklen_t an (sizeof (a));
+
+              int fd (accept4 (cf.lobby.get (),
+                               reinterpret_cast<sockaddr*> (&a), &an,
+                               SOCK_NONBLOCK | SOCK_CLOEXEC));
+
+              if (fd == -1)
+              {
+                int x (errno);
+
+                if (x == EAGAIN || x == EWOULDBLOCK)
+                  break;
+
+                // The connection failed before we got to it.
+                //
+                if (x == EINTR || x == ECONNABORTED || x == EPROTO)
+                  continue;
+
+                // Out of descriptors or memory, so wait for some to be
+                // released (see the timer).
+                //
+                if (x == EMFILE || x == ENFILE || x == ENOBUFS || x == ENOMEM)
+                {
+                  cerr << "warning: unable to accept connection: "
+                       << strerror (x) << endl;
+
+                  set_accepting (false);
+                  break;
+                }
+
+                throw_generic_error (x, "unable to accept connection");
+              }
+
+              uint32_t i (vacant.back ());
+              vacant.pop_back ();
+
+              connection_slot& s (slots[i]);
+              s.used = true;
+
+              connection& c (s.c);
+              c.fd.reset (fd);
+              c.peer = format_address (a);
+              c.active = now;
+
+              // The messages are small and latency matters more than the
+              // number of packets.
+              //
+              int one (1);
+              setsockopt (fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof (one));
+
+              watch (ep,
+                     fd,
+                     EPOLLIN,
+                     event_data (event_source::connection, i, s.generation));
+            }
+
+            if (vacant.empty ())
+              set_accepting (false);
+
+            break;
+          }
+        case event_source::connection:
+          {
+            uint32_t i (static_cast<uint32_t> (e.data.u64));
+            uint32_t g (static_cast<uint32_t> (e.data.u64 >> 32) & 0xffffff);
+
+            LIBOBE_ASSERT (i < slots.size ());
+
+            connection_slot& s (slots[i]);
+
+            // Skip the events for the connection closed earlier in this
+            // batch.
+            //
+            if (!s.used || (s.generation & 0xffffff) != g)
+              break;
+
+            connection& c (s.c);
+            bool ok (true);
+
+            // Note that errors and hangups are reported even if not asked
+            // for and receiving is how we find out what happened.
+            //
+            if ((e.events & (EPOLLIN | EPOLLERR | EPOLLHUP)) != 0)
+            {
+              switch (receive (c, now))
+              {
+              case receive_result::closed:
+                {
+                  ok = false;
+                  break;
+                }
+              case receive_result::none:
+                break;
+              case receive_result::data:
+                {
+                  try
+                  {
+                    // The messages are not dispatched anywhere yet.
+                    //
+                    while (next_message (c)) ;
+                  }
+                  catch (const frame_error& x)
+                  {
+                    warn (c, x.what ());
+                    ok = false;
+                  }
+
+                  break;
+                }
+              }
+            }
+
+            if (!ok || !flush (i))
+              disconnect (i);
+
             break;
           }
         }
       }
     }
 
-    s.pid = 0;
-    s.updated = system_clock::now ();
-    publish_status (f, s);
+    st.pid = 0;
+    st.updated = system_clock::now ();
+    publish_status (f, st);
   }
 }

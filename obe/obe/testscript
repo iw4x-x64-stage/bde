@@ -37,6 +37,20 @@ EOE
 : status-directory
 : Test failing to open the status file in a directory that does not exist
 :
-$* --status missing/status 2>>~%EOE% != 0
+$* --address 127.0.0.1 --lobby-port 0 --status missing/status 2>>~%EOE% != 0
 %error: unable to open missing/status: .+%
+EOE
+
+: address
+: Test rejecting an address that is not numeric
+:
+$* --address localhost 2>>~%EOE% != 0
+%error: invalid address 'localhost': .+%
+EOE
+
+: max-connections
+: Test rejecting zero connections
+:
+$* --max-connections 0 2>>EOE != 0
+error: invalid --max-connections value 0
 EOE

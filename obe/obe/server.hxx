@@ -8,13 +8,42 @@
 #include <libobe/utility.hxx>
 
 #include <libobe/status.hxx>
+#include <libobe/auto-fd.hxx>
 
 namespace obe
 {
+  // Open a non-blocking socket listening on the (numeric) address and port.
+  // An empty address means all the addresses.
+  //
+  // Throw std::runtime_error if the address is invalid and std::system_error
+  // if unable to listen on it.
+  //
+  auto_fd
+  listen_socket (const string& address, uint16_t port);
+
+  struct server_config
+  {
+    // The socket listening for the lobby connections (see listen_socket()).
+    //
+    auto_fd lobby;
+
+    // The maximum number of connections to serve at once. The connections
+    // beyond it wait (in the listening backlog) for others to close.
+    //
+    size_t max_connections = 4096;
+
+    // How long a connection may stay silent before we close it. The client
+    // sends a keepalive after 90 seconds of silence, so a live connection
+    // is never silent for longer than that.
+    //
+    std::chrono::seconds idle_timeout {180};
+  };
+
   // Run the server until it receives SIGINT or SIGTERM.
   //
-  // The server publishes its status to the status file (which must be open
-  // for publishing) when it starts, then every status period (see
+  // The server serves the lobby connections in a single event loop and
+  // publishes its status to the status file (which must be open for
+  // publishing) when it starts, then every status period (see
   // status_period), and finally, when it stops, with the process id
   // cleared.
   //
@@ -27,7 +56,7 @@ namespace obe
   // Throw std::system_error if unable to set up or wait for the events.
   //
   void
-  run_server (status_file&, const string& version);
+  run_server (status_file&, const string& version, const server_config&);
 }
 
 #endif // OBE_SERVER_HXX

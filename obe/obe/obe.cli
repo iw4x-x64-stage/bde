@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 include <string>;
+include <cstdint>;
+include <cstddef>;
 
 "\section=1"
 "\name=obe"
@@ -23,6 +25,11 @@ namespace obe
      \cb{obe} emulates the Demonware online services that the IW4x client
      uses. It runs until it receives \cb{SIGINT} or \cb{SIGTERM}.
 
+     The clients connect to the lobby service on the lobby port (see
+     \cb{--lobby-port}). \cb{obe} serves them all in a single thread and
+     closes the connections that stay silent for longer than 3 minutes (the
+     clients send a keepalive every 90 seconds when idle).
+
      While running, \cb{obe} publishes its operational status (its version,
      start time, and the number of players online) to the status file every
      second (see \cb{--status}). This is the file that the Apache module
@@ -33,6 +40,30 @@ namespace obe
   class options
   {
     "\h|OPTIONS|"
+
+    std::string --address = "0.0.0.0"
+    {
+      "<addr>",
+      "The numeric IPv4 or IPv6 address to listen on, \cb{0.0.0.0} (all the
+       IPv4 addresses) by default."
+    }
+
+    std::uint16_t --lobby-port = 3074
+    {
+      "<port>",
+      "The TCP port to listen on for the lobby connections, \cb{3074} by
+       default."
+    }
+
+    std::size_t --max-connections = 4096
+    {
+      "<num>",
+      "The maximum number of connections to serve at once, \cb{4096} by
+       default. The connections beyond it wait for others to close. The
+       soft limit on the number of open file descriptors is raised to
+       accommodate them, if necessary, which fails if the hard limit is too
+       low."
+    }
 
     std::string --status = "/run/obe/status"
     {
