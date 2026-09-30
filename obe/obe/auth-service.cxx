@@ -47,6 +47,23 @@ namespace obe
     return r;
   }
 
+  // Return the length of the longest prefix of the UTF-8 string that is at
+  // most the size without splitting a character.
+  //
+  static size_t
+  utf8_prefix (string_view s, size_t n) noexcept
+  {
+    if (s.size () <= n)
+      return s.size ();
+
+    // Back off the continuation bytes (10xxxxxx) of a split character.
+    //
+    while (n != 0 && (static_cast<unsigned char> (s[n]) & 0xc0) == 0x80)
+      --n;
+
+    return n;
+  }
+
   optional<identity>
   parse_identity (string_view v)
   {
@@ -57,44 +74,37 @@ namespace obe
 
     v.remove_prefix (scheme.size ());
 
+    // The user id in hex followed by the gamertag, which is the rest of the
+    // value since it may contain the separators itself (the clients so far
+    // separate with a semicolon or a space).
+    //
+    if (!v.starts_with ("xuid="))
+      return nullopt;
+
+    v.remove_prefix (5);
+
+    size_t e (v.find_first_of ("; "));
+    if (e == string_view::npos)
+      return nullopt;
+
+    string_view x (v.substr (0, e));
+    v.remove_prefix (e + 1);
+
     optional<uint64_t> id;
-    optional<string_view> name;
-
-    // Semicolon-separated key=value fields, ignoring the unknown ones.
-    //
-    for (size_t b (0), e; b <= v.size (); b = e + 1)
-    {
-      if ((e = v.find (';', b)) == string_view::npos)
-        e = v.size ();
-
-      string_view f (v.substr (b, e - b));
-      size_t p (f.find ('='));
-
-      if (p == string_view::npos)
-        continue;
-
-      string_view k (f.substr (0, p));
-      string_view x (f.substr (p + 1));
-
-      if (k == "xuid")
-      {
-        if (x.size () > 16 || !(id = parse_number (x, 16)))
-          return nullopt;
-      }
-      else if (k == "gamertag")
-        name = x;
-    }
-
-    if (!id || *id == 0 || !name)
+    if (x.size () > 16 || !(id = parse_number (x, 16)) || *id == 0)
       return nullopt;
 
-    // The username ends up in the ticket and proof (so it must fit) and
-    // is shown to other players (so no control characters).
-    //
-    if (name->empty () || name->size () > max_username_size)
+    if (!v.starts_with ("gamertag="))
       return nullopt;
 
-    for (char c: *name)
+    v.remove_prefix (9);
+
+    // The name is shown to other players, so no control characters.
+    //
+    if (v.empty ())
+      return nullopt;
+
+    for (char c: v)
     {
       unsigned char u (static_cast<unsigned char> (c));
 
@@ -102,7 +112,12 @@ namespace obe
         return nullopt;
     }
 
-    return identity {*id, string (*name)};
+    // The name has to fit into the ticket and proof, which have less room
+    // than the client allows for, so rather than refuse the longer ones cut
+    // them short.
+    //
+    size_t n (utf8_prefix (v, max_username_size));
+    return identity {*id, string (v.substr (0, n))};
   }
 
   static http_response

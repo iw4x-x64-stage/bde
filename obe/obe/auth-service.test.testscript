@@ -59,22 +59,37 @@ EOO
   $* 'IW4x1.0 xuid=1;gamertag='   <$r >'704 invalid identity'       : empty
 
   : long-name
-  : Test the longest username that fits into the ticket and proof
+  : Test cutting short the username longer than the ticket and proof have
+  : room for, without splitting a character
   :
   {
     n = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+    m = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 
     $* "IW4x1.0 xuid=1;gamertag=$n" <$r >"700 3223919485 1 $n"
-    $* "IW4x1.0 xuid=1;gamertag=$(n)x" <$r >'704 invalid identity'
+    $* "IW4x1.0 xuid=1;gamertag=$(n)x" <$r >"700 3223919485 1 $n"
+    $* "IW4x1.0 xuid=1;gamertag=$(m)é" <$r >"700 3223919485 1 $m"
   }
 
   : control
   : Test rejecting the username with a control character
   :
   $* "IW4x1.0 xuid=1;gamertag=a	b" <$r >'704 invalid identity'
+}}
 
-  : unknown
-  : Test ignoring the unknown fields
+: identity-format
+: Test the identity formats of the clients
+:
+{{
+  : space
+  : Test the space-separated identity of the newer clients
   :
-  $* 'IW4x1.0 xuid=1;foo=bar;gamertag=a;baz' <$r >'700 3223919485 1 a'
+  $* 'IW4x1.0 xuid=0009000012345678 gamertag=IW4x-12345678' <$r >>EOO
+  700 3223919485 9000012345678 IW4x-12345678
+  EOO
+
+  : separators
+  : Test the username that contains the separators
+  :
+  $* 'IW4x1.0 xuid=1 gamertag=a b;c' <$r >'700 3223919485 1 a b;c'
 }}

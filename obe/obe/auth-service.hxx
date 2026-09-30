@@ -20,6 +20,9 @@ namespace obe
   //
   // IW4x1.0 xuid=<user id in hex>;gamertag=<username>
   //
+  // Or, with the newer clients, with a space instead of the semicolon. A
+  // username longer than max_username_size is cut short.
+  //
   // The service replies with a JSON object that contains the reply task
   // (45), the code (700 for success), and, if successful, the IV seed
   // echoed, the ticket and proof (see auth.hxx) in base64, and some extra
