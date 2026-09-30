@@ -83,7 +83,7 @@ namespace obe
         {
           return open_message (d + 4,
                                f->size - 4,
-                               c.key ? &*c.key : nullptr);
+                               c.session ? &c.session->key : nullptr);
         }
       }
     }

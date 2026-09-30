@@ -21,6 +21,16 @@ namespace obe
     http   // HTTP/1.1 (see http.hxx).
   };
 
+  // An authenticated lobby session (see lsg-service.hxx).
+  //
+  struct lobby_session
+  {
+    uint64_t    connection_id;
+    uint64_t    user_id;
+    string      username;
+    session_key key;
+  };
+
   // A client connection.
   //
   // This is plain data owned by the server loop, with the functions below
@@ -60,9 +70,9 @@ namespace obe
     //
     uint32_t buffer_space = 0;
 
-    // The session key, once the client has authenticated.
+    // The session, once the client has authenticated.
     //
-    optional<session_key> key;
+    optional<lobby_session> session;
   };
 
   // The data sent and not yet written above which we consider the client

@@ -21,6 +21,11 @@ namespace obe
     // The keys the proofs are sealed with (see auth.hxx).
     //
     proof_keys proofs;
+
+    // The ids to give to the next lobby session and task reply.
+    //
+    uint64_t next_connection_id = 1;
+    uint64_t next_transaction_id = 1;
   };
 }
 

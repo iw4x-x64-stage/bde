@@ -22,6 +22,7 @@
 #include <obe/http.hxx>
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
+#include <obe/lobby-service.hxx>
 
 using namespace std;
 
@@ -377,6 +378,15 @@ namespace obe
             if (read (tfd.get (), &x, sizeof (x)) != sizeof (x))
               break; // Spurious wakeup.
 
+            // The players are the authenticated lobby connections.
+            //
+            st.players = 0;
+            for (const connection_slot& s: slots)
+            {
+              if (s.used && s.c.session)
+                st.players++;
+            }
+
             st.updated = system_clock::now ();
             st.connections = static_cast<uint32_t> (slots.size () -
                                                     vacant.size ());
@@ -518,14 +528,36 @@ namespace obe
                     {
                       try
                       {
-                        // The messages are not dispatched anywhere yet.
+                        // Note that once the connection is closing, what
+                        // it sends is ignored.
                         //
-                        while (next_message (c)) ;
+                        while (!c.closing)
+                        {
+                          optional<message_payload> m (next_message (c));
+
+                          if (!m)
+                            break;
+
+                          handle_message (state, c, *m, system_clock::now ());
+                        }
                       }
                       catch (const frame_error& x)
                       {
                         warn (c, x.what ());
                         ok = false;
+                      }
+                      catch (const buffer_error& x)
+                      {
+                        warn (c, string ("malformed message: ") + x.what ());
+                        ok = false;
+                      }
+                      catch (const invalid_message& x)
+                      {
+                        // Close right away unless there are replies that
+                        // explain why to send first.
+                        //
+                        warn (c, x.what ());
+                        ok = c.closing;
                       }
 
                       break;
@@ -567,6 +599,7 @@ namespace obe
     }
 
     st.pid = 0;
+    st.players = 0;
     st.connections = 0;
     st.loop_busy = st.loop_max = st.handler_max = nanoseconds (0);
     st.updated = system_clock::now ();

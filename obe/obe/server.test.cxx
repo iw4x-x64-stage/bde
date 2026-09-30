@@ -14,6 +14,9 @@
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
+#include <libobe/frame.hxx>
+#include <libobe/lobby.hxx>
+#include <libobe/buffer.hxx>
 #include <libobe/status.hxx>
 #include <libobe/auto-fd.hxx>
 
@@ -302,6 +305,42 @@ main ()
 
         a.reset ();
         assert (receive_data (x, keepalive) == received::data);
+      }
+
+      // Test that the lobby messages are dispatched to the services, which
+      // deny the connection that has not authenticated.
+      //
+      {
+        vector<uint8_t> rq;
+        {
+          vector<uint8_t> m;
+          buffer_writer bw (m);
+          bw.write_uint8 (static_cast<uint8_t> (service_id::storage));
+          bw.bit_mode (true);
+          bw.type_checked (true);
+          bw.write_type_checked ();
+          bw.write_uint8 (1);
+          bw.flush ();
+
+          append_message (rq, m.data (), m.size ());
+        }
+
+        vector<uint8_t> rs;
+        {
+          vector<uint8_t> m;
+          buffer_writer bw (m);
+          write_task_reply (bw, 1, lobby_error::access_denied, 0);
+          bw.flush ();
+
+          append_message (rs, m.data (), m.size ());
+        }
+
+        auto_fd a (connect_to (port, milliseconds (5000)));
+        send_data (a, hello);
+        assert (receive_data (a, keepalive) == received::data);
+
+        send_data (a, rq);
+        assert (receive_data (a, rs) == received::data);
       }
 
       // Test that an oversized frame closes the connection.
