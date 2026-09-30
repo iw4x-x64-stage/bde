@@ -1,0 +1,127 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+k = 000102030405060708090a0b0c0d0e0f1011121314151617
+
+t = deadbdef00da07000000f153652cf25365010000000000000001000000010010\
+0177726f79000000000000000000000000000000000000000000000000000000\
+0000000000000000000000000000000000000000000000000000000000000000\
+00000102030405060708090a0b0c0d0e0f101112131415161700000000000000
+
+: ticket
+: Test encoding the ticket as the client parses it
+:
+$* ticket 1700000000 1700000300 0110000100000001 wroy $k >"$t"
+
+: proof
+:
+{{
+  : round-trip
+  : Test opening the sealed proof
+  :
+  $* proof <<"EOI" >>"EOO"
+  now 1700000000
+  seal p 1700000300 0110000100000001 wroy $k
+  open p
+  EOI
+  2010 1700000300 110000100000001 wroy $k
+  EOO
+
+  : expired
+  : Test rejecting the proof once it expires
+  :
+  $* proof <<"EOI" >>EOO
+  now 1700000000
+  seal p 1700000300 1 wroy $k
+  now 1700000299
+  open p
+  now 1700000300
+  open p
+  EOI
+  2010 1700000300 1 wroy 000102030405060708090a0b0c0d0e0f1011121314151617
+  rejected
+  EOO
+
+  : tampered
+  : Test rejecting the proof with any byte modified
+  :
+  {{
+    $* proof <<"EOI" >'rejected'                                  : slot
+    now 1700000000
+    seal p 1700000300 1 wroy $k
+    flip p 0
+    open p
+    EOI
+
+    $* proof <<"EOI" >'rejected'                                  : nonce
+    now 1700000000
+    seal p 1700000300 1 wroy $k
+    flip p 1
+    open p
+    EOI
+
+    $* proof <<"EOI" >'rejected'                                  : tag
+    now 1700000000
+    seal p 1700000300 1 wroy $k
+    flip p 13
+    open p
+    EOI
+
+    $* proof <<"EOI" >'rejected'                                  : data
+    now 1700000000
+    seal p 1700000300 1 wroy $k
+    flip p 127
+    open p
+    EOI
+  }}
+
+  : restart
+  : Test rejecting the proofs sealed before a restart, including with a new
+  : key in the same slot
+  :
+  $* proof <<"EOI" >>EOO
+  now 1700000000
+  seal p 1700000300 1 wroy $k
+  forget
+  open p
+  seal q 1700000300 1 wroy $k
+  slot q
+  open p
+  EOI
+  rejected
+  0
+  rejected
+  EOO
+
+  : rotation
+  : Test rotating the keys, keeping the previous one until its proofs expire
+  :
+  $* proof <<"EOI" >>EOO
+  now 1700000000
+  seal a 1700001000 1 a $k
+  now 1700000299
+  seal b 1700001000 1 b $k
+  slot a
+  slot b
+  now 1700000300
+  seal c 1700001000 1 c $k
+  slot c
+  open a
+  now 1700000600
+  seal d 1700001000 1 d $k
+  slot d
+  open a
+  open c
+  now 1700000900
+  open c
+  EOI
+  0
+  0
+  1
+  2010 1700001000 1 a 000102030405060708090a0b0c0d0e0f1011121314151617
+  0
+  rejected
+  2010 1700001000 1 c 000102030405060708090a0b0c0d0e0f1011121314151617
+  rejected
+  EOO
+}}
