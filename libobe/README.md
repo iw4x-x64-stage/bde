@@ -1,41 +1,21 @@
-# libobe - A C++ library
+# libobe - Demonware protocol library for IW4x projects.
 
-The `libobe` C++ library provides <SUMMARY-OF-FUNCTIONALITY>.
-
+The `libobe` C++ library implements the parts of the Demonware protocol that
+the IW4x client uses: message framing and encryption, the typed bit and byte
+buffers, and the lobby service tasks. It is the protocol layer of the `obe`
+server.
 
 ## Usage
 
-To start using `libobe` in your project, add the following `depends`
-value to your `manifest`, adjusting the version constraint as appropriate:
+To start using `libobe` in your project, add the following `depends` value
+to your `manifest`, adjusting the version constraint as appropriate:
 
 ```
-depends: libobe ^<VERSION>
+depends: libobe ^0.1.0
 ```
 
 Then import the library in your `buildfile`:
 
 ```
-import libs = libobe%lib{<TARGET>}
+import libs = libobe%lib{obe}
 ```
-
-
-## Importable targets
-
-This package provides the following importable targets:
-
-```
-lib{<TARGET>}
-```
-
-<DESCRIPTION-OF-IMPORTABLE-TARGETS>
-
-
-## Configuration variables
-
-This package provides the following configuration variables:
-
-```
-[bool] config.libobe.<VARIABLE> ?= false
-```
-
-<DESCRIPTION-OF-CONFIG-VARIABLES>

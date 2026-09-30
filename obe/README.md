@@ -1,44 +1,18 @@
-# obe - An executable
+# obe - Demonware emulator for IW4x.
 
-The `obe` executable is a <SUMMARY-OF-FUNCTIONALITY>.
-
-Note that the `obe` executable in this package provides `build2` metadata.
-
+The `obe` executable emulates the Demonware online services that the IW4x
+client uses: the HTTP authentication, the lobby service (matchmaking,
+messaging, storage, performance, and bandwidth testing), and the IW4x
+platform endpoints. It implements only what IW4x uses and is not a
+general-purpose Demonware emulator.
 
 ## Usage
 
-To start using `obe` in your project, add the following build-time
-`depends` value to your `manifest`, adjusting the version constraint as
-appropriate:
+`obe` runs on Linux. To build and install it with `bpkg`:
 
 ```
-depends: * obe ^<VERSION>
+bpkg create -d obe-gcc cc config.cxx=g++
+bpkg build -d obe-gcc obe@https://github.com/iw4x-x64/obe.git#main
+bpkg install -d obe-gcc config.install.root=/usr/local \
+  config.install.sudo=sudo obe
 ```
-
-Then import the executable in your `buildfile`:
-
-```
-import! [metadata] <TARGET> = obe%exe{<TARGET>}
-```
-
-
-## Importable targets
-
-This package provides the following importable targets:
-
-```
-exe{<TARGET>}
-```
-
-<DESCRIPTION-OF-IMPORTABLE-TARGETS>
-
-
-## Configuration variables
-
-This package provides the following configuration variables:
-
-```
-[bool] config.obe.<VARIABLE> ?= false
-```
-
-<DESCRIPTION-OF-CONFIG-VARIABLES>

@@ -1,20 +1,62 @@
-# obe - <SUMMARY>
+# obe - Demonware emulator for IW4x.
 
-`obe` is a <SUMMARY-OF-FUNCTIONALITY>.
+`obe` emulates the Demonware online services that the IW4x client uses: the
+HTTP authentication, the lobby service (matchmaking, messaging, storage,
+performance, and bandwidth testing), and the IW4x platform endpoints, such as
+the population count. The services run in one server process, and an Apache
+module publishes its operational status to a web dashboard.
 
-This file contains setup instructions and other details that are more
-appropriate for development rather than consumption. If you want to use
-`obe` in your `build2`-based project, then instead see the accompanying
-package [`README.md`](<PACKAGE>/README.md) file.
+`obe` implements only what IW4x uses. It is not a general-purpose Demonware
+emulator, and it is not meant to replace any official service.
 
-The development setup for `obe` uses the standard `bdep`-based workflow.
-For example:
+Documentation: https://iw4x.io/projects/obe/doc/
+
+## Usage
+
+`obe` runs on Linux, behind an Apache 2.4 web server that serves its
+dashboard. The IW4x client connects to the host it is deployed on. How to
+build and deploy it is described in the package [`README.md`](obe/README.md)
+file.
+
+## Development
+
+The repository holds three packages:
+
+- [`obe`](obe/README.md): the server.
+- [`libobe`](libobe/README.md): the Demonware protocol library.
+- [`libobe-web`](libobe-web/README.md): the web server handler interface.
+
+Building `libobe-web` requires the Apache 2.4, APR, and libapreq2 development
+files, which come from the system package manager. On Fedora:
 
 ```
-git clone .../obe.git
+sudo dnf install httpd-devel apr-devel libapreq2-devel
+```
+
+On Debian and Ubuntu:
+
+```
+sudo apt install apache2-dev libapr1-dev libapreq2-dev
+```
+
+The development setup uses the standard `bdep`-based workflow. For example:
+
+```
+git clone https://github.com/iw4x-x64/obe.git
 cd obe
 
 bdep init -C @gcc cc config.cxx=g++
 bdep update
 bdep test
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+## License
+
+obe is licensed under the GNU Affero General Public License, version 3
+(AGPL-3.0-only). Files copied from brep remain under the MIT license.
+
+See LICENSE.md, AUTHORS, and LEGAL.
