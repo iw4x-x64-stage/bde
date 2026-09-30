@@ -46,8 +46,7 @@ namespace obe
   // Run the server until it receives SIGINT or SIGTERM.
   //
   // The server serves the lobby and HTTP connections in a single event loop
-  // and
-  // publishes its status to the status file (which must be open for
+  // and publishes its status to the status file (which must be open for
   // publishing) when it starts, then every status period (see
   // status_period), and finally, when it stops, with the process id
   // cleared.
