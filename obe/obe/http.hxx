@@ -45,6 +45,10 @@ namespace obe
     http::status status = http::status::ok;
     string       content_type;
     string       body;
+
+    // Additional header fields, as names and values.
+    //
+    vector<pair<string, string>> fields;
   };
 
   // Return the next complete request received on the connection or nullopt

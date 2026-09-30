@@ -312,6 +312,8 @@ namespace obe
       return true;
     };
 
+    service_state state;
+
     // The loop load over the current status period (see status for
     // details).
     //
@@ -533,7 +535,9 @@ namespace obe
                       while (optional<http_request> r =
                                next_request (c, s.http))
                         append_response (c,
-                                         handle_request (*r),
+                                         handle_request (state,
+                                                         *r,
+                                                         system_clock::now ()),
                                          r->keep_alive ());
 
                       break;

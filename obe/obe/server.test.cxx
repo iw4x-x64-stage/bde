@@ -208,6 +208,37 @@ main ()
         }
       }
 
+      // Test authenticating and rejecting other methods on the auth
+      // service.
+      //
+      {
+        auto_fd a (connect_to (http_port, milliseconds (5000)));
+
+        string b ("{\"auth_task\":\"44\",\"title_id\":\"2010\","
+                  "\"iv_seed\":\"1\"}");
+
+        send_text (a,
+                   "POST /auth/ HTTP/1.1\r\nHost: obe\r\n"
+                   "Authorization: IW4x1.0 xuid=1;gamertag=a\r\n"
+                   "Content-Type: application/json\r\n"
+                   "Content-Length: " + to_string (b.size ()) + "\r\n\r\n" +
+                   b);
+
+        optional<string> s (receive_response (a));
+        assert (s);
+        assert (s->starts_with ("HTTP/1.1 200 OK\r\n"));
+        assert (s->find ("\r\nContent-Type: application/json\r\n") !=
+                string::npos);
+        assert (s->find ("\"code\":700") != string::npos);
+
+        send_text (a, "GET /auth/ HTTP/1.1\r\nHost: obe\r\n\r\n");
+
+        s = receive_response (a);
+        assert (s);
+        assert (s->starts_with ("HTTP/1.1 405 Method Not Allowed\r\n"));
+        assert (s->find ("\r\nAllow: POST\r\n") != string::npos);
+      }
+
       // Test closing the HTTP connection when asked to.
       //
       {

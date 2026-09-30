@@ -131,6 +131,14 @@ namespace obe
       append (o, "\r\n");
     }
 
+    for (const auto& f: r.fields)
+    {
+      append (o, f.first);
+      append (o, ": ");
+      append (o, f.second);
+      append (o, "\r\n");
+    }
+
     append (o, "Content-Length: ");
     append (o, to_string (r.body.size ()));
     append (o, "\r\n");

@@ -1,0 +1,80 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+a = 'IW4x1.0 xuid=0110000100000001;gamertag=wroy'
+r = '{"auth_task":"44","title_id":"2010","iv_seed":"3223919485"}'
+
+: success
+:
+$* $a <$r >'700 3223919485 110000100000001 wroy'
+
+: numbers
+: Test accepting the fields as numbers
+:
+$* $a <'{"auth_task":44,"title_id":2010,"iv_seed":1}' >>EOO
+700 1 110000100000001 wroy
+EOO
+
+: request
+: Test rejecting invalid requests
+:
+{{
+  $* $a <'[]'                 >'701 invalid request'               : array
+  $* $a <'{'                  >'701 invalid request'               : json
+  $* $a <'{"auth_task":"44"}' >'701 invalid request'               : missing
+
+  : seed
+  : Test rejecting the seed that is not 32-bit
+  :
+  $* $a <'{"auth_task":"44","title_id":"2010","iv_seed":"4294967296"}' \
+     >'701 invalid request'
+
+  : task
+  :
+  $* $a <'{"auth_task":"42","title_id":"2010","iv_seed":"1"}' >>EOO
+  701 unsupported auth task 42
+  EOO
+
+  : title
+  :
+  $* $a <'{"auth_task":"44","title_id":"2011","iv_seed":"1"}' >>EOO
+  703 unknown title 2011
+  EOO
+}}
+
+: identity
+: Test rejecting invalid identities
+:
+{{
+  $*                              <$r >'704 invalid identity'       : missing
+  $* 'Bearer xuid=1;gamertag=a'   <$r >'704 invalid identity'       : scheme
+  $* 'IW4x1.0 gamertag=a'         <$r >'704 invalid identity'       : no-id
+  $* 'IW4x1.0 xuid=1'             <$r >'704 invalid identity'       : no-name
+  $* 'IW4x1.0 xuid=0;gamertag=a'  <$r >'704 invalid identity'       : zero-id
+  $* 'IW4x1.0 xuid=x1;gamertag=a' <$r >'704 invalid identity'       : hex
+  : long-id
+  : Test rejecting the user id longer than 64 bits
+  :
+  $* 'IW4x1.0 xuid=11111111111111111;gamertag=a' <$r >'704 invalid identity'
+  $* 'IW4x1.0 xuid=1;gamertag='   <$r >'704 invalid identity'       : empty
+
+  : long-name
+  : Test the longest username that fits into the ticket and proof
+  :
+  {
+    n = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+
+    $* "IW4x1.0 xuid=1;gamertag=$n" <$r >"700 3223919485 1 $n"
+    $* "IW4x1.0 xuid=1;gamertag=$(n)x" <$r >'704 invalid identity'
+  }
+
+  : control
+  : Test rejecting the username with a control character
+  :
+  $* "IW4x1.0 xuid=1;gamertag=a	b" <$r >'704 invalid identity'
+
+  : unknown
+  : Test ignoring the unknown fields
+  :
+  $* 'IW4x1.0 xuid=1;foo=bar;gamertag=a;baz' <$r >'700 3223919485 1 a'
+}}

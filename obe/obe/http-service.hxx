@@ -8,13 +8,14 @@
 #include <libobe/utility.hxx>
 
 #include <obe/http.hxx>
+#include <obe/state.hxx>
 
 namespace obe
 {
   // Handle the request with the service its target maps to.
   //
   http_response
-  handle_request (const http_request&);
+  handle_request (service_state&, const http_request&, timestamp now);
 }
 
 #endif // OBE_HTTP_SERVICE_HXX
