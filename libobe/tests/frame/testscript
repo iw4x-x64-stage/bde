@@ -1,0 +1,131 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+k = 5c15cfca790e84d360cdbd6b23886cfb9e7ada34a9c301de
+
+: parse
+: Test splitting the data received from the client into frames
+:
+{{
+  : connect
+  : Test the buffer space notice followed by a message and a keepalive
+  :
+  $* parse b4000000ffff0000,03000000000701,00000000,0100000000 >>EOO
+  buffer-space 65535
+  message 000701
+  keepalive
+  message 00
+  EOO
+
+  : notice-later
+  : Test that the notice size is a message size after the first frame
+  :
+  $* parse 00000000,b4000000,ab*180 >>EOO
+  keepalive
+  message abababababababab...(180)
+  EOO
+
+  $* parse b4000000ff >'incomplete'                              : part-notice
+  $* parse 050000000001 >'incomplete'                            : part-message
+  $* parse 000000 >'incomplete'                                  : part-size
+
+  : limit
+  : Test the largest frame the client can send
+  :
+  {{
+    $* parse 05000100 >'incomplete'                              : max
+
+    : over
+    :
+    $* parse 06000100 2>>EOE != 0
+    error: frame of 65542 bytes exceeds 65541 bytes limit
+    EOE
+  }}
+}}
+
+: open
+: Test opening messages received from the client
+:
+{{
+  $* open 000701 >'plain 0701'                                   : plain
+  $* open 00 >'plain '                                           : plain-empty
+
+  : encrypted
+  : Test a message encrypted as the client does, padded with the seed
+  :
+  $* open 017d1b29c095a0669cbed519fe270cfb4bd03f8f20 $k >>EOO
+  encrypted 07010203047d7d7d7d7d7d7d
+  EOO
+
+  : tampered
+  : Test rejecting an encrypted message modified in transit
+  :
+  $* open 017d1b29c095a0669cbed519fe270cfb4bd03f8f21 $k 2>>EOE != 0
+  error: message HMAC mismatch
+  EOE
+
+  : wrong-key
+  :
+  $* open 017d1b29c095a0669cbed519fe270cfb4bd03f8f20 \
+     000000000000000000000000000000000000000000000000 2>>EOE != 0
+  error: message HMAC mismatch
+  EOE
+
+  : no-key
+  : Test rejecting an encrypted message before the key exchange
+  :
+  $* open 017d1b29c095a0669cbed519fe270cfb4bd03f8f20 2>>EOE != 0
+  error: encrypted message before key exchange
+  EOE
+
+  : unaligned
+  : Test rejecting an encrypted message that is not whole blocks
+  :
+  $* open 017d1b29c095a0669cbed519fe270cfb4bd03f8f $k 2>>EOE != 0
+  error: encrypted message of invalid size 20
+  EOE
+
+  : flag
+  : Test rejecting an invalid encryption flag
+  :
+  $* open 020701 2>'error: invalid message encryption flag 2' != 0
+}}
+
+: append
+: Test framing messages sent to the client
+:
+{{
+  $* append 0102030405 >'06000000000102030405'                   : plain
+
+  : encrypted
+  : Test encrypting the signature and payload padded with zeros
+  :
+  $* append 0102030405 $k 12345678 >>EOO
+  15000000014e61bc00cab40a4b3c8e7188f1e806f8b2f86288
+  EOO
+
+  : limit
+  : Test the largest messages the client accepts
+  :
+  {{
+    $* append 00*65524 >'f5ff000000000000...(65529)'             : plain
+
+    : plain-over
+    :
+    $* append 00*65525 2>>EOE != 0
+    error: message of 65525 bytes is too large for client
+    EOE
+
+    : encrypted
+    :
+    $* append 00*65516 $k 1 >~'/f5ff000001010000\.\.\.\(65529\)/'
+
+    : encrypted-over
+    :
+    $* append 00*65517 $k 1 2>>EOE != 0
+    error: message of 65517 bytes is too large for client
+    EOE
+  }}
+}}
+
+$* keepalive >'00000000'                                         : keepalive
