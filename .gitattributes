@@ -17,3 +17,7 @@
 # Use `binary` to make sure certain files are never auto-detected as text.
 #
 #*.png binary
+
+# Files that carry no SPDX header (see the headers tool of toolchain).
+#
+identities -spdx

@@ -1,3 +1,6 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
 # Uncomment to suppress warnings coming from external libraries.
 #
 #cxx.internal.scope = current
