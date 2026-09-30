@@ -230,6 +230,10 @@ namespace obe
              event_data (event_source::listener,
                          static_cast<uint32_t> (l.second)));
 
+    // The state of the services, which the connections refer to.
+    //
+    service_state state;
+
     // The connection table, allocated upfront so that the slots stay put,
     // and its free slots (lowest last, so that they are reused first).
     //
@@ -261,9 +265,11 @@ namespace obe
       }
     };
 
-    auto disconnect = [&slots, &vacant, &set_accepting] (uint32_t i)
+    auto disconnect = [&state, &slots, &vacant, &set_accepting] (uint32_t i)
     {
       connection_slot& s (slots[i]);
+
+      end_session (state, s.c);
 
       // Closing the descriptor also removes it from the epoll set.
       //
@@ -312,8 +318,6 @@ namespace obe
 
       return true;
     };
-
-    service_state state;
 
     // The loop load over the current status period (see status for
     // details).

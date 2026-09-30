@@ -6,6 +6,7 @@
 #include <libobe/crypto.hxx>
 
 #include <obe/lsg-service.hxx>
+#include <obe/matchmaking-service.hxx>
 
 using namespace std;
 
@@ -37,6 +38,17 @@ namespace obe
   }
 
   void
+  end_session (service_state& st, connection& c)
+  {
+    if (c.session)
+    {
+      forget_host (st.matchmaking, c.session->connection_id);
+      st.online--;
+      c.session.reset ();
+    }
+  }
+
+  void
   handle_message (service_state& st,
                   connection& c,
                   const message_payload& p,
@@ -45,8 +57,9 @@ namespace obe
     buffer_reader r (p.data, p.size);
 
     uint8_t id (r.read_uint8 ());
+    service_id s (static_cast<service_id> (id));
 
-    switch (static_cast<service_id> (id))
+    switch (s)
     {
     case service_id::lsg:
       {
@@ -61,20 +74,42 @@ namespace obe
     case service_id::storage:
     case service_id::performance:
     case service_id::bandwidth_test:
+      break;
+    default:
+      throw invalid_message ("unknown service " + to_string (id));
+    }
+
+    // The rest of the services are only for the authenticated clients.
+    //
+    // Note that the operation is unknown at this point, which the client
+    // does not seem to mind.
+    //
+    if (!c.session)
+    {
+      send_task_error (st, c, lobby_error::access_denied, 0);
+      return;
+    }
+
+    // All but the bandwidth test continue in the bit mode.
+    //
+    if (s != service_id::bandwidth_test)
+    {
+      r.bit_mode (true);
+      r.read_type_checked ();
+    }
+
+    switch (s)
+    {
+    case service_id::matchmaking:
       {
-        // Note that the operation is unknown at this point, which the
-        // client does not seem to mind.
-        //
-        send_task_error (st,
-                         c,
-                         (c.session
-                          ? lobby_error::service_not_available
-                          : lobby_error::access_denied),
-                         0);
+        handle_matchmaking (st, c, r);
+        return;
+      }
+    default:
+      {
+        send_task_error (st, c, lobby_error::service_not_available, 0);
         return;
       }
     }
-
-    throw invalid_message ("unknown service " + to_string (id));
   }
 }

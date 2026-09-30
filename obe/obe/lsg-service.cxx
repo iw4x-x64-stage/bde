@@ -64,6 +64,7 @@ namespace obe
                                p->user_id,
                                p->username,
                                p->key};
+    st.online++;
 
     vector<uint8_t> m;
     buffer_writer w (m);

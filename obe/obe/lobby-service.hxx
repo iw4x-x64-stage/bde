@@ -40,6 +40,11 @@ namespace obe
                   const message_payload&,
                   timestamp now);
 
+  // End the session of the lobby connection that is closing, if any.
+  //
+  void
+  end_session (service_state&, connection&);
+
   // Append the reply message, encrypted if the client has authenticated.
   //
   void
