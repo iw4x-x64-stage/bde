@@ -49,6 +49,11 @@ namespace obe
     uint32_t players = 0;
   };
 
+  // The status publication period. The server publishes its status this often,
+  // which is the heartbeat by which the readers tell that it is running.
+  //
+  constexpr std::chrono::seconds status_period (1);
+
   // The status block, as laid out in the status file.
   //
   // The block is a seqlock: the single writer makes sequence odd before it

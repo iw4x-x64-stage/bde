@@ -11,16 +11,12 @@
 
 namespace obe
 {
-  // The status publication period, which is also the heartbeat by which the
-  // readers of the status file tell that the server is running.
-  //
-  constexpr std::chrono::seconds status_period (1);
-
   // Run the server until it receives SIGINT or SIGTERM.
   //
   // The server publishes its status to the status file (which must be open
-  // for publishing) when it starts, then every status period, and finally,
-  // when it stops, with the process id cleared.
+  // for publishing) when it starts, then every status period (see
+  // status_period), and finally, when it stops, with the process id
+  // cleared.
   //
   // The signals are received through a signal file descriptor, which
   // requires them to be blocked in every thread of the process. This
