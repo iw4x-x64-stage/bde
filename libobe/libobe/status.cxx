@@ -156,8 +156,13 @@ namespace obe
 
       b.started.store (0, memory_order_relaxed);
       b.updated.store (0, memory_order_relaxed);
+      b.loop_busy.store (0, memory_order_relaxed);
+      b.loop_max.store (0, memory_order_relaxed);
+      b.handler_max.store (0, memory_order_relaxed);
       b.pid.store (0, memory_order_relaxed);
       b.players.store (0, memory_order_relaxed);
+      b.connections.store (0, memory_order_relaxed);
+      b.reserved.store (0, memory_order_relaxed);
 
       b.sequence.store (s + 1, memory_order_release);
     }
@@ -226,8 +231,12 @@ namespace obe
 
     b.started.store (nanoseconds (s.started), memory_order_relaxed);
     b.updated.store (nanoseconds (s.updated), memory_order_relaxed);
+    b.loop_busy.store (s.loop_busy.count (), memory_order_relaxed);
+    b.loop_max.store (s.loop_max.count (), memory_order_relaxed);
+    b.handler_max.store (s.handler_max.count (), memory_order_relaxed);
     b.pid.store (s.pid, memory_order_relaxed);
     b.players.store (s.players, memory_order_relaxed);
+    b.connections.store (s.connections, memory_order_relaxed);
 
     b.sequence.store (q + 2, memory_order_release);
   }
@@ -251,10 +260,14 @@ namespace obe
       for (size_t j (0); j != status_version_size / 8; ++j)
         v[j] = b.version[j].load (memory_order_relaxed);
 
-      int64_t  started (b.started.load (memory_order_relaxed));
-      int64_t  updated (b.updated.load (memory_order_relaxed));
-      uint32_t pid     (b.pid.load (memory_order_relaxed));
-      uint32_t players (b.players.load (memory_order_relaxed));
+      int64_t  started     (b.started.load (memory_order_relaxed));
+      int64_t  updated     (b.updated.load (memory_order_relaxed));
+      int64_t  loop_busy   (b.loop_busy.load (memory_order_relaxed));
+      int64_t  loop_max    (b.loop_max.load (memory_order_relaxed));
+      int64_t  handler_max (b.handler_max.load (memory_order_relaxed));
+      uint32_t pid         (b.pid.load (memory_order_relaxed));
+      uint32_t players     (b.players.load (memory_order_relaxed));
+      uint32_t connections (b.connections.load (memory_order_relaxed));
 
       atomic_thread_fence (memory_order_acquire);
 
@@ -275,6 +288,10 @@ namespace obe
       r.updated = from_nanoseconds (updated);
       r.pid = pid;
       r.players = players;
+      r.connections = connections;
+      r.loop_busy = chrono::nanoseconds (loop_busy);
+      r.loop_max = chrono::nanoseconds (loop_max);
+      r.handler_max = chrono::nanoseconds (handler_max);
       return r;
     }
 

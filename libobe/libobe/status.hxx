@@ -44,9 +44,21 @@ namespace obe
     //
     uint32_t pid = 0;
 
-    // The number of players online.
+    // The number of players online and the number of connections (which
+    // includes the players as well as the clients that are yet to log in).
     //
     uint32_t players = 0;
+    uint32_t connections = 0;
+
+    // The server event loop load over the last status period: the time
+    // spent handling events (rather than waiting for them), the longest
+    // time spent handling a batch of events (which is the longest an event
+    // could have waited to be handled), and the longest time spent handling
+    // a single event.
+    //
+    std::chrono::nanoseconds loop_busy {0};
+    std::chrono::nanoseconds loop_max {0};
+    std::chrono::nanoseconds handler_max {0};
   };
 
   // The status publication period. The server publishes its status this often,
@@ -69,7 +81,7 @@ namespace obe
   // layout, since that is how an incompatible block is recognized.
   //
   constexpr uint64_t status_magic       = 0x5441545345424f00; // "\0OBESTAT"
-  constexpr uint32_t status_layout      = 1;
+  constexpr uint32_t status_layout      = 2;
   constexpr size_t   status_version_size = 64;
 
   struct status_block
@@ -87,12 +99,20 @@ namespace obe
     std::atomic<int64_t> started;
     std::atomic<int64_t> updated;
 
+    // Nanoseconds.
+    //
+    std::atomic<int64_t> loop_busy;
+    std::atomic<int64_t> loop_max;
+    std::atomic<int64_t> handler_max;
+
     std::atomic<uint32_t> pid;
     std::atomic<uint32_t> players;
+    std::atomic<uint32_t> connections;
+    std::atomic<uint32_t> reserved; // Zero, for alignment.
   };
 
   static_assert (std::is_standard_layout_v<status_block>);
-  static_assert (sizeof (status_block) == 104);
+  static_assert (sizeof (status_block) == 136);
   static_assert (std::atomic<uint32_t>::is_always_lock_free &&
                  std::atomic<uint64_t>::is_always_lock_free &&
                  std::atomic<int64_t>::is_always_lock_free);

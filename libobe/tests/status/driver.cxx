@@ -26,9 +26,11 @@ number (const char* s)
 
 // Usage: argv[0] <command> <file> [<argument>...]
 //
-// publish <file> <version> <players> <pid>
+// publish <file> <version> <players> <pid> [<connections> <busy> <max>
+//         <handler>]
 //
-//   Publish the status to the file, creating it if it does not exist.
+//   Publish the status to the file, creating it if it does not exist. The
+//   loop times are in nanoseconds.
 //
 // read <file>
 //
@@ -55,7 +57,7 @@ try
 
   if (c == "publish")
   {
-    assert (argc == 6);
+    assert (argc == 6 || argc == 10);
 
     status_file f (create_status_file (p));
 
@@ -63,6 +65,14 @@ try
     s.version = argv[3];
     s.players = number (argv[4]);
     s.pid = number (argv[5]);
+
+    if (argc == 10)
+    {
+      s.connections = number (argv[6]);
+      s.loop_busy = chrono::nanoseconds (number (argv[7]));
+      s.loop_max = chrono::nanoseconds (number (argv[8]));
+      s.handler_max = chrono::nanoseconds (number (argv[9]));
+    }
     s.started = s.updated = system_clock::now ();
 
     publish_status (f, s);
@@ -77,7 +87,11 @@ try
 
       cout << "version: " << s->version << endl
            << "pid: " << s->pid << endl
-           << "players: " << s->players << endl;
+           << "players: " << s->players << endl
+           << "connections: " << s->connections << endl
+           << "loop: " << s->loop_busy.count () << ' '
+                       << s->loop_max.count () << ' '
+                       << s->handler_max.count () << endl;
     }
     else
       cout << "unavailable" << endl;
@@ -104,6 +118,10 @@ try
         s.version = to_string (i);
         s.players = i;
         s.pid = i;
+        s.connections = i;
+        s.loop_busy = chrono::nanoseconds (i);
+        s.loop_max = chrono::nanoseconds (i);
+        s.handler_max = chrono::nanoseconds (i);
         s.started = timestamp (chrono::seconds (i));
         s.updated = s.started;
         publish_status (w, s);
@@ -124,6 +142,10 @@ try
         {
           assert (s->version == to_string (s->pid));
           assert (s->players == s->pid);
+          assert (s->connections == s->pid);
+          assert (s->loop_busy.count () == s->pid);
+          assert (s->loop_max.count () == s->pid);
+          assert (s->handler_max.count () == s->pid);
           assert (s->started == timestamp (chrono::seconds (s->pid)));
           assert (s->updated == s->started);
         }
