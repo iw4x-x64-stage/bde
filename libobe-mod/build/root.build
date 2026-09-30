@@ -18,6 +18,17 @@ ixx{*}: extension = ixx
 txx{*}: extension = txx
 cxx{*}: extension = cxx
 
+# The dashboard files.
+#
+define html: file
+html{*}: extension = html
+
+define css: file
+css{*}: extension = css
+
+define js: file
+js{*}: extension = js
+
 # The test target for cross-testing (running tests under Wine, etc).
 #
 test.target = $cxx.target

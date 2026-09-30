@@ -1,0 +1,9 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The dashboard, served by Apache as static files next to the status report
+# (see etc/obe-apache2.conf).
+#
+./: html{index} css{obe} js{obe}
+
+{html css js}{*}: install = data/www/

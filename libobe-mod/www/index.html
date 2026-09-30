@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+
+<!-- Copyright (c) the IW4x authors (see the AUTHORS file). -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>obe status</title>
+  <link rel="stylesheet" href="obe.css">
+  <script src="obe.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>obe</h1>
+      <p class="summary">Demonware emulator for IW4x</p>
+      <p id="state" class="state" data-state="unknown" role="status"
+         aria-live="polite">Connecting&hellip;</p>
+    </header>
+
+    <dl class="tiles">
+      <div class="tile">
+        <dt>Players online</dt>
+        <dd id="players">&ndash;</dd>
+      </div>
+      <div class="tile">
+        <dt>Uptime</dt>
+        <dd id="uptime">&ndash;</dd>
+      </div>
+      <div class="tile">
+        <dt>Version</dt>
+        <dd id="version" class="version">&ndash;</dd>
+      </div>
+    </dl>
+
+    <footer>
+      <p id="updated">&nbsp;</p>
+    </footer>
+  </main>
+</body>
+</html>
