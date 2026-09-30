@@ -1,7 +1,7 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#pragma once
+#ifndef LIBOBE_WEB_VERSION // Note: using the version macro itself.
 
 // The numeric version format is AAAAABBBBBCCCCCDDDE where:
 //
@@ -35,3 +35,5 @@
 
 #define LIBOBE_WEB_SNAPSHOT_SN   $libobe_web.version.snapshot_sn$ULL
 #define LIBOBE_WEB_SNAPSHOT_ID   "$libobe_web.version.snapshot_id$"
+
+#endif // LIBOBE_WEB_VERSION

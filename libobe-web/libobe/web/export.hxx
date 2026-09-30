@@ -1,7 +1,8 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#pragma once
+#ifndef LIBOBE_WEB_EXPORT_HXX
+#define LIBOBE_WEB_EXPORT_HXX
 
 // Normally we don't export class templates (but do complete specializations),
 // inline functions, and classes with only inline member functions. Exporting
@@ -40,3 +41,5 @@
 #  define LIBOBE_WEB_SYMEXPORT         // Using static or shared.
 //#  error define LIBOBE_WEB_STATIC or LIBOBE_WEB_SHARED preprocessor macro to signal libobe-web library type being linked
 #endif
+
+#endif // LIBOBE_WEB_EXPORT_HXX
