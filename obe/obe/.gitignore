@@ -1,0 +1,7 @@
+obe
+*.test
+
+# Testscript output directory (can be symlink).
+#
+test-obe
+test-*.test

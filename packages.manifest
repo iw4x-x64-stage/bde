@@ -1,0 +1,8 @@
+: 1
+location: obe/
+
+:
+location: libobe/
+
+:
+location: libobe-web/

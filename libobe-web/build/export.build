@@ -1,0 +1,6 @@
+$out_root/
+{
+  include libobe/web/
+}
+
+export $out_root/libobe/web/$import.target
