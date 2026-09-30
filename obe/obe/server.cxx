@@ -471,6 +471,7 @@ namespace obe
 
               connection& c (s.c);
               c.proto = p;
+              c.slot = i;
               c.fd.reset (fd);
               c.peer = format_address (a);
               c.active = now;
@@ -588,6 +589,18 @@ namespace obe
             if (!ok || !flush (i))
               disconnect (i);
 
+            // Send what handling the event has pushed to the other
+            // connections, skipping those closed since.
+            //
+            for (connection* w: state.woken)
+            {
+              uint32_t j (w->slot);
+
+              if (slots[j].used && !flush (j))
+                disconnect (j);
+            }
+
+            state.woken.clear ();
             break;
           }
         }

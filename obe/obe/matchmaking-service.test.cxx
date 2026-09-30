@@ -365,7 +365,8 @@ main ()
 
     // Test the population the HTTP service reports.
     //
-    st.online = 2;
+    st.users[1] = &a;
+    st.users[2] = &b;
 
     http_request rq (http::verb::get, "/v1/population", 11);
     http_response rs (handle_request (st, rq, system_clock::now ()));

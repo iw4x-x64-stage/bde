@@ -50,7 +50,7 @@ namespace obe
       ls[to_string (l.first)] = l.second;
 
     json::object o;
-    o["online"] = st.online;
+    o["online"] = st.users.size ();
     o["playing"] = p.players;
     o["playlists"] = move (ls);
 

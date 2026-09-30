@@ -29,6 +29,10 @@ namespace obe
     uint64_t    user_id;
     string      username;
     session_key key;
+
+    // When the next message may be sent (see messaging-service.hxx).
+    //
+    timestamp   message_time = timestamp ();
   };
 
   // A client connection.
@@ -39,6 +43,10 @@ namespace obe
   struct connection
   {
     protocol proto = protocol::lobby;
+
+    // The index of the connection in the server's connection table.
+    //
+    uint32_t slot = 0;
 
     auto_fd fd;
     string  peer; // Address and port, for diagnostics.

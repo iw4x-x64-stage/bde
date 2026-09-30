@@ -12,6 +12,8 @@
 
 #include <libobe/auth.hxx>
 
+#include <obe/connection.hxx>
+
 namespace obe
 {
   // A game session advertised by its host through the matchmaking service
@@ -60,9 +62,22 @@ namespace obe
     uint64_t next_connection_id = 1;
     uint64_t next_transaction_id = 1;
 
-    // The number of authenticated lobby connections.
+    // The authenticated users by their ids, each with its latest lobby
+    // connection (a reconnecting client may still have the previous one
+    // open for a while). The number of users is the number of players
+    // online.
     //
-    size_t online = 0;
+    std::unordered_map<uint64_t, connection*> users;
+
+    // The connections that got output while handling another connection's
+    // event (for example, a message pushed to them), for the server to send
+    // once it is done handling it.
+    //
+    vector<connection*> woken;
+
+    // The id to give to the next pushed message.
+    //
+    uint64_t next_message_id = 1;
 
     matchmaking_state matchmaking;
   };

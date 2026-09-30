@@ -64,7 +64,10 @@ namespace obe
                                p->user_id,
                                p->username,
                                p->key};
-    st.online++;
+
+    // Make this connection the one that the user is reached through.
+    //
+    st.users[p->user_id] = &c;
 
     vector<uint8_t> m;
     buffer_writer w (m);

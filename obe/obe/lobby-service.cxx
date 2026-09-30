@@ -6,6 +6,7 @@
 #include <libobe/crypto.hxx>
 
 #include <obe/lsg-service.hxx>
+#include <obe/messaging-service.hxx>
 #include <obe/matchmaking-service.hxx>
 
 using namespace std;
@@ -43,7 +44,13 @@ namespace obe
     if (c.session)
     {
       forget_host (st.matchmaking, c.session->connection_id);
-      st.online--;
+
+      // Unless the user has since reconnected.
+      //
+      auto i (st.users.find (c.session->user_id));
+      if (i != st.users.end () && i->second == &c)
+        st.users.erase (i);
+
       c.session.reset ();
     }
   }
@@ -103,6 +110,11 @@ namespace obe
     case service_id::matchmaking:
       {
         handle_matchmaking (st, c, r);
+        return;
+      }
+    case service_id::messaging:
+      {
+        handle_messaging (st, c, r, now);
         return;
       }
     default:
