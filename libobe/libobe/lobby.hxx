@@ -67,6 +67,13 @@ namespace obe
                     lobby_error,
                     uint8_t operation);
 
+  // Write the LSG task reply header: the type followed by the transaction
+  // id, both in the byte mode (and not type-checked). The result follows in
+  // the same mode.
+  //
+  LIBOBE_SYMEXPORT void
+  write_lsg_task_reply (buffer_writer&, uint64_t transaction);
+
   // Write the connection id message that completes the handshake: the type
   // followed in the bit mode by the type-checked flag (on) and the id.
   //

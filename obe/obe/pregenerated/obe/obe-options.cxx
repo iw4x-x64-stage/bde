@@ -435,6 +435,8 @@ namespace obe
     lobby_port_specified_ (false),
     http_port_ (8443),
     http_port_specified_ (false),
+    bandwidth_port_ (3076),
+    bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -460,6 +462,8 @@ namespace obe
     lobby_port_specified_ (false),
     http_port_ (8443),
     http_port_specified_ (false),
+    bandwidth_port_ (3076),
+    bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -488,6 +492,8 @@ namespace obe
     lobby_port_specified_ (false),
     http_port_ (8443),
     http_port_specified_ (false),
+    bandwidth_port_ (3076),
+    bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -516,6 +522,8 @@ namespace obe
     lobby_port_specified_ (false),
     http_port_ (8443),
     http_port_specified_ (false),
+    bandwidth_port_ (3076),
+    bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -546,6 +554,8 @@ namespace obe
     lobby_port_specified_ (false),
     http_port_ (8443),
     http_port_specified_ (false),
+    bandwidth_port_ (3076),
+    bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -572,6 +582,8 @@ namespace obe
     lobby_port_specified_ (false),
     http_port_ (8443),
     http_port_specified_ (false),
+    bandwidth_port_ (3076),
+    bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -608,6 +620,10 @@ namespace obe
        << "\033[1m--http-port\033[0m \033[4mport\033[0m      The TCP port to listen on for the HTTP connections, \033[1m8443\033[0m" << ::std::endl
        << "                      by default. Note that this is plain HTTP, as expected by" << ::std::endl
        << "                      IW4x." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--bandwidth-port\033[0m \033[4mport\033[0m The UDP port to receive the bandwidth test datagrams on," << ::std::endl
+       << "                      \033[1m3076\033[0m by default." << ::std::endl;
 
     os << std::endl
        << "\033[1m--max-connections\033[0m \033[4mnum\033[0m The maximum number of connections to serve at once, \033[1m4096\033[0m" << ::std::endl
@@ -666,6 +682,9 @@ namespace obe
       _cli_options_map_["--http-port"] =
       &::obe::cli::thunk< options, std::uint16_t, &options::http_port_,
         &options::http_port_specified_ >;
+      _cli_options_map_["--bandwidth-port"] =
+      &::obe::cli::thunk< options, std::uint16_t, &options::bandwidth_port_,
+        &options::bandwidth_port_specified_ >;
       _cli_options_map_["--max-connections"] =
       &::obe::cli::thunk< options, std::size_t, &options::max_connections_,
         &options::max_connections_specified_ >;

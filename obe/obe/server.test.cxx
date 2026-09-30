@@ -184,6 +184,7 @@ main ()
     server_config c;
     c.lobby = listen_socket ("127.0.0.1", 0);
     c.http = listen_socket ("127.0.0.1", 0);
+    c.bandwidth = datagram_socket ("127.0.0.1", 0);
     c.db = open_database (db);
     c.max_connections = 2;
     c.lobby_idle_timeout = chrono::seconds (1);
@@ -191,9 +192,29 @@ main ()
     uint16_t port (local_port (c.lobby));
     uint16_t http_port (local_port (c.http));
 
-    thread t ([&r, port, http_port] ()
+    uint16_t bandwidth_port (socket_port (c.bandwidth));
+
+    thread t ([&r, port, http_port, bandwidth_port] ()
     {
       using chrono::milliseconds;
+
+      // Test that the bandwidth test datagrams are dropped (and so do not
+      // disturb what follows).
+      //
+      {
+        auto_fd u (socket (AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
+        assert (u);
+
+        sockaddr_in a {};
+        a.sin_family = AF_INET;
+        a.sin_port = htons (bandwidth_port);
+        a.sin_addr.s_addr = htonl (INADDR_LOOPBACK);
+
+        char d[1024] {};
+        for (size_t i (0); i != 400; ++i)
+          sendto (u.get (), d, sizeof (d), 0,
+                  reinterpret_cast<sockaddr*> (&a), sizeof (a));
+      }
 
       // Test that the HTTP connection is kept alive between the requests.
       //

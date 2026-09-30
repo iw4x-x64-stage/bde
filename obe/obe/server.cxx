@@ -35,10 +35,11 @@ namespace obe
   //
   enum class event_source: uint8_t
   {
-    signal,    // Termination request.
-    timer,     // Status publication and idle connection sweep.
-    listener,  // Incoming connection.
-    connection // Connection I/O.
+    signal,     // Termination request.
+    timer,      // Status publication and idle connection sweep.
+    listener,   // Incoming connection.
+    connection, // Connection I/O.
+    datagram    // Bandwidth test datagrams.
   };
 
   static inline uint64_t
@@ -99,14 +100,16 @@ namespace obe
     return "<unknown>";
   }
 
-  auto_fd
-  listen_socket (const string& a, uint16_t p)
+  // Open a non-blocking socket of the type bound to the address and port.
+  //
+  static auto_fd
+  bound_socket (const string& a, uint16_t p, int type, string& name)
   {
     string ps (to_string (p));
 
     addrinfo h {};
     h.ai_family = AF_UNSPEC;
-    h.ai_socktype = SOCK_STREAM;
+    h.ai_socktype = type;
     h.ai_flags = AI_PASSIVE | AI_NUMERICHOST | AI_NUMERICSERV;
 
     addrinfo* r;
@@ -118,9 +121,7 @@ namespace obe
 
     unique_ptr<addrinfo, void (*) (addrinfo*)> g (r, &freeaddrinfo);
 
-    auto_fd fd (socket (r->ai_family,
-                        SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC,
-                        0));
+    auto_fd fd (socket (r->ai_family, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
 
     if (!fd)
       throw_generic_error (errno, "unable to create socket");
@@ -135,15 +136,83 @@ namespace obe
 
     sockaddr_storage sa {};
     memcpy (&sa, r->ai_addr, r->ai_addrlen);
-    string n (format_address (sa));
+    name = format_address (sa);
 
     if (bind (fd.get (), r->ai_addr, r->ai_addrlen) == -1)
-      throw_generic_error (errno, "unable to bind to " + n);
+      throw_generic_error (errno, "unable to bind to " + name);
+
+    return fd;
+  }
+
+  auto_fd
+  listen_socket (const string& a, uint16_t p)
+  {
+    string n;
+    auto_fd fd (bound_socket (a, p, SOCK_STREAM, n));
 
     if (listen (fd.get (), SOMAXCONN) == -1)
       throw_generic_error (errno, "unable to listen on " + n);
 
     return fd;
+  }
+
+  auto_fd
+  datagram_socket (const string& a, uint16_t p)
+  {
+    string n;
+    return bound_socket (a, p, SOCK_DGRAM, n);
+  }
+
+  uint16_t
+  socket_port (const auto_fd& fd)
+  {
+    sockaddr_storage a;
+    socklen_t n (sizeof (a));
+
+    if (getsockname (fd.get (), reinterpret_cast<sockaddr*> (&a), &n) == -1)
+      throw_generic_error (errno, "unable to query socket address");
+
+    switch (a.ss_family)
+    {
+    case AF_INET:
+      return ntohs (reinterpret_cast<const sockaddr_in&> (a).sin_port);
+    case AF_INET6:
+      return ntohs (reinterpret_cast<const sockaddr_in6&> (a).sin6_port);
+    }
+
+    return 0;
+  }
+
+  // Return the IPv4 address, if any (including an IPv4-mapped IPv6 one).
+  //
+  static optional<array<uint8_t, 4>>
+  ipv4_address (const sockaddr_storage& a)
+  {
+    array<uint8_t, 4> r;
+
+    switch (a.ss_family)
+    {
+    case AF_INET:
+      {
+        const sockaddr_in& v (reinterpret_cast<const sockaddr_in&> (a));
+        memcpy (r.data (), &v.sin_addr, 4);
+        return r;
+      }
+    case AF_INET6:
+      {
+        const sockaddr_in6& v (reinterpret_cast<const sockaddr_in6&> (a));
+
+        if (IN6_IS_ADDR_V4MAPPED (&v.sin6_addr))
+        {
+          memcpy (r.data (), v.sin6_addr.s6_addr + 12, 4);
+          return r;
+        }
+
+        break;
+      }
+    }
+
+    return nullopt;
   }
 
   static void
@@ -170,7 +239,7 @@ namespace obe
   {
     LIBOBE_PRE (f.writable ());
     LIBOBE_PRE (version.size () <= status_version_size);
-    LIBOBE_PRE (cf.lobby && cf.http && cf.db);
+    LIBOBE_PRE (cf.lobby && cf.http && cf.bandwidth && cf.db);
     LIBOBE_PRE (cf.max_connections != 0 &&
                 cf.max_connections <= numeric_limits<uint32_t>::max ());
 
@@ -230,11 +299,17 @@ namespace obe
              event_data (event_source::listener,
                          static_cast<uint32_t> (l.second)));
 
+    watch (ep,
+           cf.bandwidth.get (),
+           EPOLLIN,
+           event_data (event_source::datagram));
+
     // The state of the services, which the connections refer to.
     //
     service_state state;
     state.db = cf.db.get ();
     state.publisher_files = cf.publisher_files;
+    state.bandwidth_port = socket_port (cf.bandwidth);
 
     // The connection table, allocated upfront so that the slots stay put,
     // and its free slots (lowest last, so that they are reused first).
@@ -476,6 +551,7 @@ namespace obe
               c.slot = i;
               c.fd.reset (fd);
               c.peer = format_address (a);
+              c.ipv4 = ipv4_address (a);
               c.active = now;
 
               // The messages are small and latency matters more than the
@@ -492,6 +568,20 @@ namespace obe
 
             if (vacant.empty ())
               set_accepting (false);
+
+            break;
+          }
+        case event_source::datagram:
+          {
+            // The bandwidth test datagrams only need to arrive, so drop them
+            // (up to a limit, to be fair to the other events).
+            //
+            char b[2048];
+            int fd (cf.bandwidth.get ());
+
+            for (size_t k (0);
+                 k != 256 && recv (fd, b, sizeof (b), 0) != -1;
+                 ++k) ;
 
             break;
           }

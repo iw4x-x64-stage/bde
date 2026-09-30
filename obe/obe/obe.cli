@@ -65,6 +65,13 @@ namespace obe
        default. Note that this is plain HTTP, as expected by IW4x."
     }
 
+    std::uint16_t --bandwidth-port = 3076
+    {
+      "<port>",
+      "The UDP port to receive the bandwidth test datagrams on, \cb{3076} by
+       default."
+    }
+
     std::size_t --max-connections = 4096
     {
       "<num>",

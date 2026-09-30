@@ -54,6 +54,10 @@ namespace obe
     auto_fd fd;
     string  peer; // Address and port, for diagnostics.
 
+    // The peer IPv4 address, if it has one (see bandwidth-service.hxx).
+    //
+    optional<array<uint8_t, 4>> ipv4;
+
     // The data received and not yet consumed, starting at in_begin, and the
     // data to send, starting at out_begin.
     //

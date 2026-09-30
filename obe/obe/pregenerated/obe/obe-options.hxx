@@ -334,6 +334,12 @@ namespace obe
     bool
     http_port_specified () const;
 
+    const std::uint16_t&
+    bandwidth_port () const;
+
+    bool
+    bandwidth_port_specified () const;
+
     const std::size_t&
     max_connections () const;
 
@@ -389,6 +395,8 @@ namespace obe
     bool lobby_port_specified_;
     std::uint16_t http_port_;
     bool http_port_specified_;
+    std::uint16_t bandwidth_port_;
+    bool bandwidth_port_specified_;
     std::size_t max_connections_;
     bool max_connections_specified_;
     std::string database_;

@@ -23,6 +23,17 @@ namespace obe
   auto_fd
   listen_socket (const string& address, uint16_t port);
 
+  // Open a non-blocking datagram (UDP) socket bound to the (numeric)
+  // address and port, with the same semantics as listen_socket().
+  //
+  auto_fd
+  datagram_socket (const string& address, uint16_t port);
+
+  // Return the port the socket is bound to.
+  //
+  uint16_t
+  socket_port (const auto_fd&);
+
   struct server_config
   {
     // The sockets listening for the lobby and HTTP connections (see
@@ -30,6 +41,11 @@ namespace obe
     //
     auto_fd lobby;
     auto_fd http;
+
+    // The socket receiving the bandwidth test datagrams (see
+    // datagram_socket()).
+    //
+    auto_fd bandwidth;
 
     // The database (see open_database()) and the directory of the publisher
     // files (see storage-service.hxx).

@@ -7,6 +7,7 @@
 
 #include <obe/lsg-service.hxx>
 #include <obe/storage-service.hxx>
+#include <obe/bandwidth-service.hxx>
 #include <obe/performance-service.hxx>
 #include <obe/messaging-service.hxx>
 #include <obe/matchmaking-service.hxx>
@@ -129,11 +130,15 @@ namespace obe
         handle_performance (st, c, r);
         return;
       }
-    default:
+    case service_id::bandwidth_test:
       {
-        send_task_error (st, c, lobby_error::service_not_available, 0);
+        handle_bandwidth (st, c, r);
         return;
       }
+    case service_id::lsg:
+      break;
     }
+
+    LIBOBE_UNREACHABLE ();
   }
 }

@@ -190,6 +190,18 @@ namespace obe
     return this->http_port_specified_;
   }
 
+  inline const std::uint16_t& options::
+  bandwidth_port () const
+  {
+    return this->bandwidth_port_;
+  }
+
+  inline bool options::
+  bandwidth_port_specified () const
+  {
+    return this->bandwidth_port_specified_;
+  }
+
   inline const std::size_t& options::
   max_connections () const
   {

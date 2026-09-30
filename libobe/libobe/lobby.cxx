@@ -35,6 +35,15 @@ namespace obe
   }
 
   void
+  write_lsg_task_reply (buffer_writer& w, uint64_t transaction)
+  {
+    w.bit_mode (false);
+    w.type_checked (false);
+    w.write_uint8 (static_cast<uint8_t> (message_type::lsg_task_reply));
+    w.write_uint64 (transaction);
+  }
+
+  void
   write_connection_id (buffer_writer& w, uint64_t id)
   {
     write_type (w, message_type::connection_id);

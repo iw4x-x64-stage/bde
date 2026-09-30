@@ -94,6 +94,7 @@ namespace obe
     server_config c;
     c.lobby = listen_socket (ops.address (), ops.lobby_port ());
     c.http = listen_socket (ops.address (), ops.http_port ());
+    c.bandwidth = datagram_socket (ops.address (), ops.bandwidth_port ());
     c.max_connections = ops.max_connections ();
 
     try

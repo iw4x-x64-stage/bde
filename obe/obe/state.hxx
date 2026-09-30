@@ -87,6 +87,11 @@ namespace obe
     //
     database* db = nullptr;
     path      publisher_files;
+
+    // The port the bandwidth test datagrams are sent to (see
+    // bandwidth-service.hxx).
+    //
+    uint16_t bandwidth_port = 0;
   };
 }
 

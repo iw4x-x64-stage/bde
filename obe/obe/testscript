@@ -37,8 +37,8 @@ EOE
 : status-directory
 : Test failing to open the status file in a directory that does not exist
 :
-$* --address 127.0.0.1 --lobby-port 0 --http-port 0 --database db \
-   --status missing/status &db &?db-wal &?db-shm 2>>~%EOE% != 0
+$* --address 127.0.0.1 --lobby-port 0 --http-port 0 --bandwidth-port 0 \
+   --database db --status missing/status &db &?db-wal &?db-shm 2>>~%EOE% != 0
 %error: unable to open missing/status: .+%
 EOE
 
@@ -59,7 +59,7 @@ EOE
 : database
 : Test failing to open the database in a directory that does not exist
 :
-$* --address 127.0.0.1 --lobby-port 0 --http-port 0 \
+$* --address 127.0.0.1 --lobby-port 0 --http-port 0 --bandwidth-port 0 \
    --database missing/db 2>>~%EOE% != 0
 %error: unable to open database missing/db: .+%
 EOE
