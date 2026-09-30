@@ -1,14 +1,18 @@
 : 1
 name: obe
 version: 0.1.0-a.0.z
+type: exe
 language: c++
-summary: obe C++ executable
+project: obe
+summary: Demonware emulator for IW4x.
 license: AGPL-3.0-only ; GNU Affero General Public License v3.0 only.
+topics: game, Demonware, matchmaking, dashboard
 description-file: README.md
 changes-file: NEWS
-url: https://github.com/wroyca/obe
+url: https://iw4x.io/projects/obe/
+doc-url: https://iw4x.io/projects/obe/doc/
+src-url: https://github.com/iw4x-x64/obe
 email: wroy@proton.me
-#build-error-email: wroy@proton.me
+build-error-email: wroy@proton.me
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
-#depends: libhello ^1.0.0

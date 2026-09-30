@@ -1,15 +1,18 @@
 : 1
 name: libobe-web
 version: 0.1.0-a.0.z
+type: lib
 language: c++
 project: obe
-summary: obe-web C++ library
+summary: Web server handler interface for IW4x projects.
 license: AGPL-3.0-only ; GNU Affero General Public License v3.0 only.
+topics: development, Apache, web server
 description-file: README.md
 changes-file: NEWS
-url: https://github.com/wroyca/obe
+url: https://iw4x.io/projects/obe/
+doc-url: https://iw4x.io/projects/obe/doc/
+src-url: https://github.com/iw4x-x64/obe
 email: wroy@proton.me
-#build-error-email: wroy@proton.me
+build-error-email: wroy@proton.me
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
-#depends: libhello ^1.0.0
