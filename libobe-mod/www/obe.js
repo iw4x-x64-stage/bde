@@ -45,9 +45,42 @@ function format_time (s)
   return new Date (s * 1000).toLocaleString ();
 }
 
+// Format a duration in microseconds as, for example, 250 µs or 2.5 ms.
+//
+function format_micro (us)
+{
+  return us < 1000
+    ? us + ' µs'
+    : (us / 1000).toLocaleString (undefined, {maximumFractionDigits: 1}) +
+      ' ms';
+}
+
+// Show the load or clear it if unknown (the report is null or offline).
+//
+function render_load (r)
+{
+  const known = r !== null && r.online && r.loop !== undefined;
+
+  $('connections').textContent = known
+    ? r.connections.toLocaleString ()
+    : '–';
+
+  // The busy time is over the last second.
+  //
+  $('loop-busy').textContent = known
+    ? (r.loop.busy / 1e4).toLocaleString (undefined,
+                                          {maximumFractionDigits: 1}) + '%'
+    : '–';
+
+  $('loop-max').textContent = known ? format_micro (r.loop.max) : '–';
+  $('handler-max').textContent = known ? format_micro (r.loop.handler) : '–';
+}
+
 function render ()
 {
   const state = $('state');
+
+  render_load (report);
 
   if (report === null)
   {

@@ -91,11 +91,24 @@ h1 {
 .state[data-state="offline"] { color: var(--offline); }
 .state[data-state="unknown"] { color: var(--unknown); }
 
+h2 {
+  margin: 2rem 0 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem;
   margin: 0;
+}
+
+/* Fit the four load tiles into a row where the three above fit. */
+
+.load .tiles {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 
 .tile {

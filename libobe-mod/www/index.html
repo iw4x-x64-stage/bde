@@ -36,6 +36,29 @@
       </div>
     </dl>
 
+    <section class="load" aria-labelledby="load-title">
+      <h2 id="load-title">Load over the last second</h2>
+
+      <dl class="tiles">
+        <div class="tile">
+          <dt>Connections</dt>
+          <dd id="connections">&ndash;</dd>
+        </div>
+        <div class="tile">
+          <dt>Event loop busy</dt>
+          <dd id="loop-busy">&ndash;</dd>
+        </div>
+        <div class="tile">
+          <dt>Longest event batch</dt>
+          <dd id="loop-max">&ndash;</dd>
+        </div>
+        <div class="tile">
+          <dt>Longest event</dt>
+          <dd id="handler-max">&ndash;</dd>
+        </div>
+      </dl>
+    </section>
+
     <footer>
       <p id="updated">&nbsp;</p>
     </footer>
