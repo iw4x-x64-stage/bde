@@ -50,6 +50,17 @@ bdep update
 bdep test
 ```
 
+To also maintain a compilation database for language servers and other
+tools, which expect it as `compile_commands.json` in the repository root,
+configure every package to share one, keeping a single entry for each source
+file (see the compilation database section of the build2 build system manual
+for details):
+
+```
+bdep init -C @gcc cc config.cxx=g++ -- \
+  config.cc.compiledb=./ "config.cc.compiledb.filter.output=obje obja"
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
