@@ -25,3 +25,4 @@ identities -spdx
 libobe-web/libobe/web/server/** -spdx
 libobe-mod/libobe/mod/module.?xx -spdx
 libobe-mod/libobe/mod/diagnostics.?xx -spdx
+libobe-mod/etc/*.conf -spdx

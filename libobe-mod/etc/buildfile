@@ -1,0 +1,13 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+./: file{** -buildfile}
+
+# Install into the etc/ subdirectory of, say, /usr/share/libobe-mod/
+# recreating subdirectories.
+#
+*:
+{
+  install         = data/etc/
+  install.subdirs = true
+}
