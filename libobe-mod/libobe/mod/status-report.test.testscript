@@ -8,7 +8,14 @@ $* 100 >'{"online":false}'
 : online
 :
 $* 100 1.2.3 40 99 7 3 >>EOO
-{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3}
+{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3,"connections":0,"loop":{"busy":0,"max":0,"handler":0}}
+EOO
+
+: load
+: Test reporting the connections and loop load, in microseconds
+:
+$* 100 1.2.3 40 99 7 3 5 12345678 2500999 1000 >>EOO
+{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3,"connections":5,"loop":{"busy":12345,"max":2500,"handler":1}}
 EOO
 
 : stopped
@@ -25,19 +32,19 @@ $* 100 1.2.3 40 96 7 3 >'{"online":false,"version":"1.2.3","updated":96}'
 : Test reporting the server whose heartbeat is as old as allowed as online
 :
 $* 100 1.2.3 40 97 7 3 >>EOO
-{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3}
+{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3,"connections":0,"loop":{"busy":0,"max":0,"handler":0}}
 EOO
 
 : clock-back
 : Test clamping the uptime if the clock has gone back since the start
 :
 $* 100 1.2.3 150 150 7 3 >>EOO
-{"online":true,"version":"1.2.3","started":150,"uptime":0,"players":3}
+{"online":true,"version":"1.2.3","started":150,"uptime":0,"players":3,"connections":0,"loop":{"busy":0,"max":0,"handler":0}}
 EOO
 
 : escape
 : Test escaping the characters that cannot appear in a JSON string as is
 :
 $* 100 'a"b\c' 40 99 7 3 >>EOO
-{"online":true,"version":"a\"b\\c","started":40,"uptime":60,"players":3}
+{"online":true,"version":"a\"b\\c","started":40,"uptime":60,"players":3,"connections":0,"loop":{"busy":0,"max":0,"handler":0}}
 EOO

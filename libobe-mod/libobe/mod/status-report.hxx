@@ -26,11 +26,14 @@ namespace obe
 
   // Serialize the status report, which is what the dashboard shows, as a
   // single-line JSON object. The times are in seconds, the start and update
-  // times since the UNIX epoch.
+  // times since the UNIX epoch, except for the loop load, which is in
+  // microseconds over the last status period (see status for details).
   //
   // If the server is running:
   //
-  // {"online":true,"version":"<v>","started":<t>,"uptime":<t>,"players":<n>}
+  // {"online":true,"version":"<v>","started":<t>,"uptime":<t>,
+  //  "players":<n>,"connections":<n>,
+  //  "loop":{"busy":<t>,"max":<t>,"handler":<t>}}
   //
   // If the server has stopped or its heartbeat is stale:
   //

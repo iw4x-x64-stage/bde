@@ -57,6 +57,12 @@ namespace obe
     return chrono::duration_cast<chrono::seconds> (d).count ();
   }
 
+  static inline int64_t
+  microseconds (chrono::nanoseconds d) noexcept
+  {
+    return chrono::duration_cast<chrono::microseconds> (d).count ();
+  }
+
   void
   serialize_status_report (ostream& o,
                            const optional<status>& s,
@@ -78,7 +84,11 @@ namespace obe
 
       o << ",\"started\":" << seconds (s->started.time_since_epoch ())
         << ",\"uptime\":" << seconds (u)
-        << ",\"players\":" << s->players;
+        << ",\"players\":" << s->players
+        << ",\"connections\":" << s->connections
+        << ",\"loop\":{\"busy\":" << microseconds (s->loop_busy)
+        << ",\"max\":" << microseconds (s->loop_max)
+        << ",\"handler\":" << microseconds (s->handler_max) << '}';
     }
     else
     {
