@@ -43,6 +43,23 @@ namespace obe
   }
 
   void
+  write_custom_message (buffer_writer& w, const custom_message& m)
+  {
+    LIBOBE_PRE (m.size <= max_custom_message_size);
+
+    write_type (w, message_type::push_message);
+
+    w.write_uint32 (40);
+    w.write_uint64 (m.recipient);
+    w.write_uint64 (m.id);
+    w.write_uint32 (m.time);
+    w.write_bool (false);
+    w.write_uint64 (m.sender);
+    w.write_string (m.sender_name);
+    w.write_blob (m.data, m.size);
+  }
+
+  void
   write_lsg_error (buffer_writer& w, lobby_error e)
   {
     write_type (w, message_type::lsg_error);

@@ -69,6 +69,31 @@ namespace obe
   LIBOBE_SYMEXPORT void
   write_connection_id (buffer_writer&, uint64_t id);
 
+  // Write the push message that carries the data one player sends to others
+  // (the friend custom message in Demonware terms): the type followed in
+  // the bit mode by the type-checked flag (on), the message type (40), the
+  // recipient, message id, time (as Unix time), a flag that is always
+  // false, the sender id and name, and the data.
+  //
+  // Note that the client only has room for max_custom_message_size bytes of
+  // data (it skips the rest).
+  //
+  const size_t max_custom_message_size = 1024;
+
+  struct custom_message
+  {
+    uint64_t       recipient;
+    uint64_t       id;
+    uint32_t       time;
+    uint64_t       sender;
+    string_view    sender_name;
+    const uint8_t* data;
+    size_t         size;
+  };
+
+  LIBOBE_SYMEXPORT void
+  write_custom_message (buffer_writer&, const custom_message&);
+
   // Write the message that fails the handshake: the type followed in the
   // bit mode by the type-checked flag (on) and the error.
   //

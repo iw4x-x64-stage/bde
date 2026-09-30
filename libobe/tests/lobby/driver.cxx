@@ -19,10 +19,11 @@ using namespace obe;
 // Usage: argv[0] task <transaction> <error> <operation>
 //        argv[0] connection <id>
 //        argv[0] lsg-error <error>
+//        argv[0] custom <recipient> <id> <time> <sender> <name> <data>
 //
-// Print in hex the task reply header, the connection id message, or the
-// LSG error message. The numbers are in decimal except for the id, which is
-// in hex.
+// Print in hex the task reply header, the connection id message, the LSG
+// error message, or the custom push message. The numbers are in decimal
+// except for the connection id and the data, which are in hex.
 //
 int
 main (int argc, char* argv[])
@@ -48,6 +49,26 @@ main (int argc, char* argv[])
     assert (argc == 3);
 
     write_connection_id (w, stoull (argv[2], nullptr, 16));
+  }
+  else if (c == "custom")
+  {
+    assert (argc == 8);
+
+    string h (argv[7]);
+    vector<uint8_t> d;
+    for (size_t i (0); i != h.size (); i += 2)
+      d.push_back (
+        static_cast<uint8_t> (stoul (h.substr (i, 2), nullptr, 16)));
+
+    custom_message cm {stoull (argv[2]),
+                       stoull (argv[3]),
+                       static_cast<uint32_t> (stoul (argv[4])),
+                       stoull (argv[5]),
+                       argv[6],
+                       d.data (),
+                       d.size ()};
+
+    write_custom_message (w, cm);
   }
   else if (c == "lsg-error")
   {

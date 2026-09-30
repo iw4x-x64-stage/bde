@@ -15,3 +15,10 @@ $* connection 0123456789abcdef >'04d57bf36ae259d14800'
 : Test writing the LSG error message
 :
 $* lsg-error 704 >'0311b0000000'
+
+: custom
+: Test writing the custom push message
+:
+$* custom 20 7 1700000000 10 wroy 0102ff >>EOO
+02110a000080a20000000000000050070000000000000008207eaa2c500a00000000000000f04eee2d0f60a20100008000817f
+EOO
