@@ -290,6 +290,15 @@ namespace obe
       return true;
     };
 
+    // The loop load over the current status period (see status for
+    // details).
+    //
+    using std::chrono::nanoseconds;
+
+    nanoseconds loop_busy (0);
+    nanoseconds loop_max (0);
+    nanoseconds handler_max (0);
+
     status st;
     st.version = version;
     st.pid = static_cast<uint32_t> (getpid ());
@@ -310,7 +319,12 @@ namespace obe
         throw_generic_error (errno, "unable to wait for events");
       }
 
+      // Note that the handlers use the time when the batch started as the
+      // current time, which is precise enough for them and saves reading the
+      // clock more than once per event.
+      //
       steady_clock::time_point now (steady_clock::now ());
+      steady_clock::time_point t (now); // When the event started.
 
       for (int ei (0); ei != n; ++ei)
       {
@@ -340,7 +354,15 @@ namespace obe
               break; // Spurious wakeup.
 
             st.updated = system_clock::now ();
+            st.connections = static_cast<uint32_t> (slots.size () -
+                                                    vacant.size ());
+            st.loop_busy = loop_busy;
+            st.loop_max = loop_max;
+            st.handler_max = handler_max;
+
             publish_status (f, st);
+
+            loop_busy = loop_max = handler_max = nanoseconds (0);
 
             // Close the connections that went silent.
             //
@@ -482,10 +504,20 @@ namespace obe
             break;
           }
         }
+
+        steady_clock::time_point x (steady_clock::now ());
+        handler_max = max (handler_max, nanoseconds (x - t));
+        t = x;
       }
+
+      nanoseconds b (t - now);
+      loop_busy += b;
+      loop_max = max (loop_max, b);
     }
 
     st.pid = 0;
+    st.connections = 0;
+    st.loop_busy = st.loop_max = st.handler_max = nanoseconds (0);
     st.updated = system_clock::now ();
     publish_status (f, st);
   }

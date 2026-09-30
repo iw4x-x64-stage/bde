@@ -171,12 +171,29 @@ main ()
         assert (receive_data (a, keepalive) == received::closed);
       }
 
-      for (;; this_thread::sleep_for (milliseconds (10)))
+      // Test that the connections and loop load are published, holding a
+      // connection open until they are.
+      //
       {
-        optional<status> s (read_status (r));
+        auto_fd a (connect_to (port, milliseconds (5000)));
+        send_data (a, hello);
+        assert (receive_data (a, keepalive) == received::data);
 
-        if (s && s->pid != 0 && s->updated > s->started)
-          break;
+        for (;; this_thread::sleep_for (milliseconds (10)))
+        {
+          optional<status> s (read_status (r));
+
+          if (s                       &&
+              s->pid != 0             &&
+              s->updated > s->started &&
+              s->connections == 1     &&
+              s->loop_busy.count () != 0)
+          {
+            assert (s->handler_max <= s->loop_max);
+            assert (s->loop_max <= s->loop_busy);
+            break;
+          }
+        }
       }
 
       kill (getpid (), SIGTERM);
@@ -199,6 +216,7 @@ main ()
     assert (s);
     assert (s->version == "1.2.3");
     assert (s->pid == 0);
+    assert (s->connections == 0);
     assert (s->updated - s->started >= status_period);
   }
 
