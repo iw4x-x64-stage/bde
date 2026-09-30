@@ -194,7 +194,7 @@ main ()
 
     uint16_t bandwidth_port (socket_port (c.bandwidth));
 
-    thread t ([&r, port, http_port, bandwidth_port] ()
+    jthread t ([&r, port, http_port, bandwidth_port] ()
     {
       using chrono::milliseconds;
 

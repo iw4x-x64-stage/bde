@@ -110,7 +110,7 @@ try
     constexpr uint32_t n (200000);
     atomic<bool> done (false);
 
-    thread t ([&w, &done] ()
+    jthread t ([&w, &done] ()
     {
       status s;
       for (uint32_t i (1); i <= n; ++i)
