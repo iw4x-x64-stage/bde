@@ -1,7 +1,9 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-import libs = libobe%lib{obe}
+import libs  = libobe%lib{obe}
+import libs += libboost-beast%lib{boost_beast}
+import libs += libboost-json%lib{boost_json}
 
 ./: exe{obe}: libue{obe}: {hxx ixx txx cxx}{** -version -obe-options \
                                               -**.test...}           \

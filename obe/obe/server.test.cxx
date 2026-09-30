@@ -90,14 +90,73 @@ receive_data (const auto_fd& fd, const vector<uint8_t>& e)
   return received::data;
 }
 
+// Receive the HTTP response (or the interim response) in full, returning
+// it with its head, or nullopt if the connection is closed first.
+//
+static optional<string>
+receive_response (const auto_fd& fd)
+{
+  string r;
+  char b[4096];
+
+  auto more = [&fd, &r, &b] () -> bool
+  {
+    ssize_t n (recv (fd.get (), b, sizeof (b), 0));
+    assert (n != -1);
+
+    if (n == 0)
+      return false;
+
+    r.append (b, static_cast<size_t> (n));
+    return true;
+  };
+
+  size_t h;
+  while ((h = r.find ("\r\n\r\n")) == string::npos)
+  {
+    if (!more ())
+      return nullopt;
+  }
+
+  h += 4;
+
+  size_t n (0);
+  if (size_t i = r.find ("Content-Length: "); i != string::npos && i < h)
+    n = stoul (r.substr (i + 16));
+
+  while (r.size () < h + n)
+  {
+    if (!more ())
+      return nullopt;
+  }
+
+  assert (r.size () == h + n);
+  return r;
+}
+
+static void
+send_text (const auto_fd& fd, const string& s)
+{
+  send_data (fd, vector<uint8_t> (s.begin (), s.end ()));
+}
+
+static uint16_t
+local_port (const auto_fd& fd)
+{
+  sockaddr_in a;
+  socklen_t n (sizeof (a));
+  assert (getsockname (fd.get (), reinterpret_cast<sockaddr*> (&a), &n) == 0);
+  return ntohs (a.sin_port);
+}
+
 // The buffer space notice followed by a keepalive, and the keepalive echo.
 //
 static const vector<uint8_t> hello {0xb4, 0, 0, 0, 0xff, 0xff, 0, 0,
                                     0, 0, 0, 0};
 static const vector<uint8_t> keepalive {0, 0, 0, 0};
 
-// Run the server in this process, exercise its lobby connections, and then
-// ask it to stop the way the service manager would.
+// Run the server in this process, exercise its lobby and HTTP connections,
+// and then ask it to stop the way the service manager would.
 //
 int
 main ()
@@ -119,22 +178,80 @@ main ()
 
     server_config c;
     c.lobby = listen_socket ("127.0.0.1", 0);
+    c.http = listen_socket ("127.0.0.1", 0);
     c.max_connections = 2;
-    c.idle_timeout = chrono::seconds (1);
+    c.lobby_idle_timeout = chrono::seconds (1);
 
-    uint16_t port;
-    {
-      sockaddr_in a;
-      socklen_t n (sizeof (a));
-      assert (getsockname (c.lobby.get (),
-                           reinterpret_cast<sockaddr*> (&a),
-                           &n) == 0);
-      port = ntohs (a.sin_port);
-    }
+    uint16_t port (local_port (c.lobby));
+    uint16_t http_port (local_port (c.http));
 
-    thread t ([&r, port] ()
+    thread t ([&r, port, http_port] ()
     {
       using chrono::milliseconds;
+
+      // Test that the HTTP connection is kept alive between the requests.
+      //
+      {
+        auto_fd a (connect_to (http_port, milliseconds (5000)));
+
+        for (size_t i (0); i != 2; ++i)
+        {
+          send_text (a, "GET /nothing HTTP/1.1\r\nHost: obe\r\n\r\n");
+
+          optional<string> s (receive_response (a));
+          assert (s);
+          assert (s->starts_with ("HTTP/1.1 404 Not Found\r\n"));
+          assert (s->find ("\r\nContent-Length: 10\r\n") != string::npos);
+          assert (s->find ("\r\nDate: ") != string::npos);
+          assert (s->find ("Connection: close") == string::npos);
+          assert (s->ends_with ("\r\n\r\nnot found\n"));
+        }
+      }
+
+      // Test closing the HTTP connection when asked to.
+      //
+      {
+        auto_fd a (connect_to (http_port, milliseconds (5000)));
+
+        send_text (a,
+                   "GET / HTTP/1.1\r\nHost: obe\r\nConnection: close\r\n\r\n");
+
+        optional<string> s (receive_response (a));
+        assert (s);
+        assert (s->find ("\r\nConnection: close\r\n") != string::npos);
+        assert (!receive_response (a));
+      }
+
+      // Test telling the client that waits for it to send the body.
+      //
+      {
+        auto_fd a (connect_to (http_port, milliseconds (5000)));
+
+        send_text (a,
+                   "POST /nothing HTTP/1.1\r\nHost: obe\r\n"
+                   "Content-Length: 3\r\nExpect: 100-continue\r\n\r\n");
+
+        assert (receive_response (a) == "HTTP/1.1 100 Continue\r\n\r\n");
+
+        send_text (a, "abc");
+
+        optional<string> s (receive_response (a));
+        assert (s);
+        assert (s->starts_with ("HTTP/1.1 404 Not Found\r\n"));
+      }
+
+      // Test rejecting a malformed request and closing the connection.
+      //
+      {
+        auto_fd a (connect_to (http_port, milliseconds (5000)));
+
+        send_text (a, "BOGUS\r\n\r\n");
+
+        optional<string> s (receive_response (a));
+        assert (s);
+        assert (s->starts_with ("HTTP/1.1 400 Bad Request\r\n"));
+        assert (!receive_response (a));
+      }
 
       // Test that the connections beyond the maximum wait for others to
       // close.

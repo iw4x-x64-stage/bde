@@ -19,7 +19,9 @@
 #include <cstring>  // strerror(), memcpy()
 #include <iostream>
 
+#include <obe/http.hxx>
 #include <obe/connection.hxx>
+#include <obe/http-service.hxx>
 
 using namespace std;
 
@@ -27,14 +29,15 @@ namespace obe
 {
   // The event sources of the server. The source of an event is stored in
   // the top byte of the event data and, for a connection, its slot index
-  // and generation (see below) in the rest.
+  // and generation (see below) in the rest. For a listener, the index is
+  // the protocol of its connections.
   //
   enum class event_source: uint8_t
   {
     signal,    // Termination request.
     timer,     // Status publication and idle connection sweep.
-    listener,  // Incoming lobby connection.
-    connection // Lobby connection I/O.
+    listener,  // Incoming connection.
+    connection // Connection I/O.
   };
 
   static inline uint64_t
@@ -155,6 +158,7 @@ namespace obe
   struct connection_slot
   {
     connection c;
+    http_state http;
     uint32_t   generation = 0;
     bool       used = false;
     bool       writing = false; // Watching for writability.
@@ -165,7 +169,7 @@ namespace obe
   {
     LIBOBE_PRE (f.writable ());
     LIBOBE_PRE (version.size () <= status_version_size);
-    LIBOBE_PRE (cf.lobby);
+    LIBOBE_PRE (cf.lobby && cf.http);
     LIBOBE_PRE (cf.max_connections != 0 &&
                 cf.max_connections <= numeric_limits<uint32_t>::max ());
 
@@ -212,7 +216,18 @@ namespace obe
 
     watch (ep, sfd.get (), EPOLLIN, event_data (event_source::signal));
     watch (ep, tfd.get (), EPOLLIN, event_data (event_source::timer));
-    watch (ep, cf.lobby.get (), EPOLLIN, event_data (event_source::listener));
+    // The listeners and their protocols.
+    //
+    const pair<const auto_fd*, protocol> listeners[] {
+      {&cf.lobby, protocol::lobby},
+      {&cf.http,  protocol::http}};
+
+    for (const auto& l: listeners)
+      watch (ep,
+             l.first->get (),
+             EPOLLIN,
+             event_data (event_source::listener,
+                         static_cast<uint32_t> (l.second)));
 
     // The connection table, allocated upfront so that the slots stay put,
     // and its free slots (lowest last, so that they are reused first).
@@ -230,14 +245,16 @@ namespace obe
     //
     bool accepting (true);
 
-    auto set_accepting = [ep, &cf, &accepting] (bool v)
+    auto set_accepting = [ep, &listeners, &accepting] (bool v)
     {
       if (accepting != v)
       {
-        rewatch (ep,
-                 cf.lobby.get (),
-                 v ? static_cast<uint32_t> (EPOLLIN) : 0,
-                 event_data (event_source::listener));
+        for (const auto& l: listeners)
+          rewatch (ep,
+                   l.first->get (),
+                   v ? static_cast<uint32_t> (EPOLLIN) : 0,
+                   event_data (event_source::listener,
+                               static_cast<uint32_t> (l.second)));
 
         accepting = v;
       }
@@ -250,6 +267,7 @@ namespace obe
       // Closing the descriptor also removes it from the epoll set.
       //
       s.c = connection ();
+      s.http.parser.reset ();
       s.generation++;
       s.used = false;
       s.writing = false;
@@ -259,7 +277,8 @@ namespace obe
     };
 
     // Send what the connection has produced and watch for writability while
-    // there is more. Return false if the connection should be closed.
+    // there is more. Return false if the connection should be closed, which
+    // includes the closing connection with nothing more to send.
     //
     auto flush = [ep, &slots] (uint32_t i) -> bool
     {
@@ -276,6 +295,9 @@ namespace obe
       }
 
       bool w (sending (c));
+
+      if (c.closing && !w)
+        return false;
 
       if (w != s.writing)
       {
@@ -370,7 +392,10 @@ namespace obe
             {
               connection_slot& s (slots[i]);
 
-              if (s.used && now - s.c.active > cf.idle_timeout)
+              if (s.used &&
+                  now - s.c.active > (s.c.proto == protocol::lobby
+                                      ? cf.lobby_idle_timeout
+                                      : cf.http_idle_timeout))
                 disconnect (static_cast<uint32_t> (i));
             }
 
@@ -383,12 +408,15 @@ namespace obe
           }
         case event_source::listener:
           {
+            protocol p (static_cast<protocol> (e.data.u64 & 0xff));
+            const auto_fd& l (p == protocol::lobby ? cf.lobby : cf.http);
+
             while (!vacant.empty ())
             {
               sockaddr_storage a;
               socklen_t an (sizeof (a));
 
-              int fd (accept4 (cf.lobby.get (),
+              int fd (accept4 (l.get (),
                                reinterpret_cast<sockaddr*> (&a), &an,
                                SOCK_NONBLOCK | SOCK_CLOEXEC));
 
@@ -426,6 +454,7 @@ namespace obe
               s.used = true;
 
               connection& c (s.c);
+              c.proto = p;
               c.fd.reset (fd);
               c.peer = format_address (a);
               c.active = now;
@@ -481,16 +510,34 @@ namespace obe
                 break;
               case receive_result::data:
                 {
-                  try
+                  switch (c.proto)
                   {
-                    // The messages are not dispatched anywhere yet.
-                    //
-                    while (next_message (c)) ;
-                  }
-                  catch (const frame_error& x)
-                  {
-                    warn (c, x.what ());
-                    ok = false;
+                  case protocol::lobby:
+                    {
+                      try
+                      {
+                        // The messages are not dispatched anywhere yet.
+                        //
+                        while (next_message (c)) ;
+                      }
+                      catch (const frame_error& x)
+                      {
+                        warn (c, x.what ());
+                        ok = false;
+                      }
+
+                      break;
+                    }
+                  case protocol::http:
+                    {
+                      while (optional<http_request> r =
+                               next_request (c, s.http))
+                        append_response (c,
+                                         handle_request (*r),
+                                         r->keep_alive ());
+
+                      break;
+                    }
                   }
 
                   break;

@@ -23,9 +23,11 @@ namespace obe
 
   struct server_config
   {
-    // The socket listening for the lobby connections (see listen_socket()).
+    // The sockets listening for the lobby and HTTP connections (see
+    // listen_socket()).
     //
     auto_fd lobby;
+    auto_fd http;
 
     // The maximum number of connections to serve at once. The connections
     // beyond it wait (in the listening backlog) for others to close.
@@ -33,15 +35,18 @@ namespace obe
     size_t max_connections = 4096;
 
     // How long a connection may stay silent before we close it. The client
-    // sends a keepalive after 90 seconds of silence, so a live connection
-    // is never silent for longer than that.
+    // sends a keepalive after 90 seconds of silence, so a live lobby
+    // connection is never silent for longer than that. An HTTP connection is
+    // only kept around in case the client makes another request soon.
     //
-    std::chrono::seconds idle_timeout {180};
+    std::chrono::seconds lobby_idle_timeout {180};
+    std::chrono::seconds http_idle_timeout {60};
   };
 
   // Run the server until it receives SIGINT or SIGTERM.
   //
-  // The server serves the lobby connections in a single event loop and
+  // The server serves the lobby and HTTP connections in a single event loop
+  // and
   // publishes its status to the status file (which must be open for
   // publishing) when it starts, then every status period (see
   // status_period), and finally, when it stops, with the process id

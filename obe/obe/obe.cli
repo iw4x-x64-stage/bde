@@ -26,9 +26,12 @@ namespace obe
      uses. It runs until it receives \cb{SIGINT} or \cb{SIGTERM}.
 
      The clients connect to the lobby service on the lobby port (see
-     \cb{--lobby-port}). \cb{obe} serves them all in a single thread and
-     closes the connections that stay silent for longer than 3 minutes (the
-     clients send a keepalive every 90 seconds when idle).
+     \cb{--lobby-port}) and make HTTP requests (for example, to authenticate)
+     on the HTTP port (see \cb{--http-port}). \cb{obe} serves them all in a
+     single thread and closes the lobby connections that stay silent for
+     longer than 3 minutes (the clients send a keepalive every 90 seconds
+     when idle) and the HTTP connections that stay idle for longer than a
+     minute.
 
      While running, \cb{obe} publishes its operational status (its version,
      start time, and the number of players online) to the status file every
@@ -53,6 +56,13 @@ namespace obe
       "<port>",
       "The TCP port to listen on for the lobby connections, \cb{3074} by
        default."
+    }
+
+    std::uint16_t --http-port = 8443
+    {
+      "<port>",
+      "The TCP port to listen on for the HTTP connections, \cb{8443} by
+       default. Note that this is plain HTTP, as expected by IW4x."
     }
 
     std::size_t --max-connections = 4096

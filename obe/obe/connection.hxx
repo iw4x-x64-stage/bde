@@ -15,13 +15,21 @@ namespace obe
 {
   using std::chrono::steady_clock;
 
-  // A lobby connection.
+  enum class protocol: uint8_t
+  {
+    lobby, // Demonware lobby (see frame.hxx).
+    http   // HTTP/1.1 (see http.hxx).
+  };
+
+  // A client connection.
   //
   // This is plain data owned by the server loop, with the functions below
-  // doing the non-blocking I/O and framing (see frame.hxx for details).
+  // doing the non-blocking I/O and the lobby framing.
   //
   struct connection
   {
+    protocol proto = protocol::lobby;
+
     auto_fd fd;
     string  peer; // Address and port, for diagnostics.
 
@@ -33,6 +41,17 @@ namespace obe
     vector<uint8_t> out;
     size_t          out_begin = 0;
 
+    // Close the connection once the pending output is sent, ignoring
+    // anything received in the meantime.
+    //
+    bool closing = false;
+
+    // When the connection last received something.
+    //
+    steady_clock::time_point active;
+
+    // The rest is only used by the lobby connections.
+    //
     // True until the first frame (the buffer space notice) is received.
     //
     bool first = true;
@@ -44,10 +63,6 @@ namespace obe
     // The session key, once the client has authenticated.
     //
     optional<session_key> key;
-
-    // When the connection last received something.
-    //
-    steady_clock::time_point active;
   };
 
   // The data sent and not yet written above which we consider the client
@@ -68,7 +83,7 @@ namespace obe
   receive_result
   receive (connection&, steady_clock::time_point now);
 
-  // Return the next message received on the connection, echoing the
+  // Return the next message received on the lobby connection, echoing the
   // keepalives and recording the buffer space notice on the way, or nullopt
   // if there are no more complete messages.
   //
