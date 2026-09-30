@@ -1,0 +1,17 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: task
+: Test writing the task reply header
+:
+$* task 7 108 2 >'01d50100000000000000620300001802'
+
+: connection
+: Test writing the connection id message
+:
+$* connection 0123456789abcdef >'04d57bf36ae259d14800'
+
+: lsg-error
+: Test writing the LSG error message
+:
+$* lsg-error 704 >'0311b0000000'
