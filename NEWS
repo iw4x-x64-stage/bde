@@ -1,0 +1,5 @@
+Version 0.1.0
+
+  * First release, a C++ port of obe-rust (https://github.com/iw4x-x64/obe,
+    as of commit 0fe1756) limited to the Demonware services and tasks that
+    IW4x uses.

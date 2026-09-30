@@ -6,6 +6,7 @@ project: obe
 summary: obe C++ library
 license: AGPL-3.0-only ; GNU Affero General Public License v3.0 only.
 description-file: README.md
+changes-file: NEWS
 url: https://github.com/wroyca/obe
 email: wroy@proton.me
 #build-error-email: wroy@proton.me
