@@ -3,6 +3,4 @@
 
 ./: {*/ -build/} doc{README.md NEWS} legal{LICENSE.md AUTHORS LEGAL} manifest
 
-# Don't install tests.
-#
-tests/: install = false
+

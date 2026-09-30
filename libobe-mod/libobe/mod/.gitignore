@@ -1,3 +1,10 @@
-# Generated version header.
+# Generated files.
 #
 version.hxx
+module-options.?xx
+
+# Unit test executables and their testscript output directories (can be
+# symlinks).
+#
+*.test
+test-*.test

@@ -1,0 +1,43 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: unavailable
+:
+$* 100 >'{"online":false}'
+
+: online
+:
+$* 100 1.2.3 40 99 7 3 >>EOO
+{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3}
+EOO
+
+: stopped
+: Test reporting the server that has recorded its stop as offline
+:
+$* 100 1.2.3 40 99 0 0 >'{"online":false,"version":"1.2.3","updated":99}'
+
+: stale
+: Test reporting the server whose heartbeat has stopped as offline
+:
+$* 100 1.2.3 40 96 7 3 >'{"online":false,"version":"1.2.3","updated":96}'
+
+: timeout
+: Test reporting the server whose heartbeat is as old as allowed as online
+:
+$* 100 1.2.3 40 97 7 3 >>EOO
+{"online":true,"version":"1.2.3","started":40,"uptime":60,"players":3}
+EOO
+
+: clock-back
+: Test clamping the uptime if the clock has gone back since the start
+:
+$* 100 1.2.3 150 150 7 3 >>EOO
+{"online":true,"version":"1.2.3","started":150,"uptime":0,"players":3}
+EOO
+
+: escape
+: Test escaping the characters that cannot appear in a JSON string as is
+:
+$* 100 'a"b\c' 40 99 7 3 >>EOO
+{"online":true,"version":"a\"b\\c","started":40,"uptime":60,"players":3}
+EOO

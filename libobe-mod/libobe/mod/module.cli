@@ -1,0 +1,36 @@
+// Copyright (c) the IW4x authors (see the AUTHORS file).
+// SPDX-License-Identifier: AGPL-3.0-only
+
+include <libobe/types.hxx>;
+
+namespace obe
+{
+  // Web handler configuration options.
+  //
+  // Each option is specified in the Apache configuration as a directive
+  // named after the option and prefixed with obe- (for example,
+  // obe-verbosity).
+  //
+  namespace options
+  {
+    class handler
+    {
+      uint16_t verbosity = 0
+      {
+        "<level>",
+        "Trace verbosity level. Level 0 disables tracing, which is also the
+         default."
+      }
+    };
+
+    class status_report: handler
+    {
+      string status = "/run/obe/status"
+      {
+        "<file>",
+        "The status file that \cb{obe} publishes to (see its \cb{--status}
+         option), \cb{/run/obe/status} by default."
+      }
+    };
+  }
+}

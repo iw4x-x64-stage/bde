@@ -1,6 +1,0 @@
-# Copyright (c) the IW4x authors (see the AUTHORS file).
-# SPDX-License-Identifier: AGPL-3.0-only
-
-import libs = libobe-mod%lib{obe-mod}
-
-exe{driver}: {hxx ixx txx cxx}{**} $libs testscript{**}

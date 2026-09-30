@@ -16,3 +16,24 @@ email: wroy@proton.me
 build-error-email: wroy@proton.me
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
+requires: apache2 ; Including development files (httpd.h header, etc).
+depends: * cli ^1.2.0 ? ($config.libobe_mod.develop)
+depends: libobe == $
+depends: libobe-web == $
+
+# This package depends on platform-specific implementation libraries that
+# are not packaged and need to come from the system package manager.
+#
+builds: none ; Requires unpackaged software.
+
+debian-builds: sys
+debian-build-exclude: linux_debian_12-** ; libapreq2 not available
+debian-build-include: linux_debian*-**
+debian-build-include: linux_ubuntu*-**
+debian-build-exclude: **
+debian-build-config: sys:apache2-dev ?sys:libapr1 ?sys:libapreq2
+
+fedora-builds: sys
+fedora-build-include: linux_fedora*-**
+fedora-build-exclude: **
+fedora-build-config: sys:httpd-devel ?sys:libapr1 ?sys:libapreq2

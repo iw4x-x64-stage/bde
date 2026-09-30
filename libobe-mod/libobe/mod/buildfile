@@ -1,46 +1,73 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-intf_libs = # Interface dependencies.
-impl_libs = # Implementation dependencies.
-#import xxxx_libs += libhello%lib{hello}
+import libobe = libobe%lib{obe}
 
-lib{obe-mod}: {hxx ixx txx cxx}{** -version} hxx{version} $impl_libs $intf_libs
+import libs  = $libobe
+import libs += libobe-web%lib{obe-web}
+
+# The Apache module, mod_obe.
+#
+define mod: libs
+
+mod{*}:
+{
+  bin.lib.prefix = mod_
+  backlink = true        # Backlink in forwarded configurations.
+  install = libexec/
+}
+
+./: mod{obe}: {hxx ixx txx cxx}{** -version -module-options -**.test...} \
+              {hxx ixx cxx}{module-options} hxx{version}                 \
+              $libs
 
 hxx{version}: in{version} $src_root/manifest
 
-# Build options.
+# The module has no public interface, so neither its headers nor the
+# pkg-config files that are generated for every shared library are installed.
 #
-cxx.poptions =+ "-I$out_root" "-I$src_root"
+{hxx ixx txx}{*}: install = false
+{pc pcs}{*}: install = false
 
-obja{*}: cxx.poptions += -DLIBOBE_MOD_STATIC_BUILD
-objs{*}: cxx.poptions += -DLIBOBE_MOD_SHARED_BUILD
-
-# Export options.
+# Unit tests.
 #
-lib{obe-mod}:
+# Note that they are built from the sources they test rather than linked to
+# the module, which could not be loaded outside Apache.
+#
+exe{*.test}:
 {
-  cxx.export.poptions = "-I$out_root" "-I$src_root"
-  cxx.export.libs = $intf_libs
+  test = true
+  install = false
 }
 
-liba{obe-mod}: cxx.export.poptions += -DLIBOBE_MOD_STATIC
-libs{obe-mod}: cxx.export.poptions += -DLIBOBE_MOD_SHARED
+./: exe{status-report.test...}: cxx{status-report.test...}        \
+                                {hxx cxx}{status-report}          \
+                                testscript{status-report.test...} \
+                                $libobe
 
-# For pre-releases use the complete version to make sure they cannot
-# be used in place of another pre-release or the final version. See
-# the version module for details on the version.* variable values.
-#
-if $version.pre_release
-  lib{obe-mod}: bin.lib.version = "-$version.project_id"
-else
-  lib{obe-mod}: bin.lib.version = "-$version.major.$version.minor"
+cxx.poptions =+ "-I$out_root" "-I$src_root"
 
-# Install into the libobe/mod/ subdirectory of, say, /usr/include/
-# recreating subdirectories.
+# Generated options parser.
 #
-{hxx ixx txx}{*}:
+if $cli.build.configured
 {
-  install         = include/libobe/mod/
-  install.subdirs = true
+  cli.cxx{module-options}: cli{module}
+
+  # Set option prefix to the empty value to handle all unknown request
+  # parameters uniformly with a single catch block.
+  #
+  cli.options += --std c++11 -I $src_root --include-with-brackets \
+--include-prefix libobe/mod --guard-prefix LIBOBE_MOD --generate-specifier \
+--cli-namespace obe::cli --generate-file-scanner --option-length 46 \
+--generate-modifier --generate-description --option-prefix ""
+
+  # Include the generated cli files into the distribution and don't remove
+  # them when cleaning in src (so that clean results in a state identical to
+  # distributed).
+  #
+  cli.cxx{*}:
+  {
+    dist  = true
+    clean = ($src_root != $out_root)
+  }
 }
