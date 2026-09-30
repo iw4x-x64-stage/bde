@@ -1,0 +1,24 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: rfc
+: Test the vectors from RFC 4648, section 10
+:
+{{
+  $* <:''       >''                                             : empty
+  $* <:'f'      >'Zg=='                                         : one
+  $* <:'fo'     >'Zm8='                                         : two
+  $* <:'foo'    >'Zm9v'                                         : three
+  $* <:'foob'   >'Zm9vYg=='                                     : four
+  $* <:'fooba'  >'Zm9vYmE='                                     : five
+  $* <:'foobar' >'Zm9vYmFy'                                     : six
+}}
+
+: alphabet
+: Test the characters at the end of the alphabet
+:
+{{
+  $* <:'>?~' >'Pj9+'                                            : plus
+
+  $* ffffff >'////'                                             : slash
+}}
