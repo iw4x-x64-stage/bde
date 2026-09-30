@@ -26,6 +26,15 @@ namespace obe
     using runtime_error::runtime_error;
   };
 
+  // Thrown if the service fails to handle the request through no fault of
+  // the client (for example, the database fails), after the reply that says
+  // so is sent. The connection is fine and stays open.
+  //
+  struct service_failure: runtime_error
+  {
+    using runtime_error::runtime_error;
+  };
+
   // Handle the message received on the lobby connection, dispatching it to
   // its service and appending the replies to the connection output.
   //

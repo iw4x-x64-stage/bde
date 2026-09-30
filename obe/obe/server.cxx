@@ -170,7 +170,7 @@ namespace obe
   {
     LIBOBE_PRE (f.writable ());
     LIBOBE_PRE (version.size () <= status_version_size);
-    LIBOBE_PRE (cf.lobby && cf.http);
+    LIBOBE_PRE (cf.lobby && cf.http && cf.db);
     LIBOBE_PRE (cf.max_connections != 0 &&
                 cf.max_connections <= numeric_limits<uint32_t>::max ());
 
@@ -233,6 +233,8 @@ namespace obe
     // The state of the services, which the connections refer to.
     //
     service_state state;
+    state.db = cf.db.get ();
+    state.publisher_files = cf.publisher_files;
 
     // The connection table, allocated upfront so that the slots stay put,
     // and its free slots (lowest last, so that they are reused first).
@@ -555,6 +557,12 @@ namespace obe
                       {
                         warn (c, string ("malformed message: ") + x.what ());
                         ok = false;
+                      }
+                      catch (const service_failure& x)
+                      {
+                        // The client is told and the connection is fine.
+                        //
+                        warn (c, x.what ());
                       }
                       catch (const invalid_message& x)
                       {

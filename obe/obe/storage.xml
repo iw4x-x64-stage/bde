@@ -1,0 +1,22 @@
+<changelog xmlns="http://www.codesynthesis.com/xmlns/odb/changelog" database="sqlite" version="1">
+  <model version="1">
+    <table name="user_file" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="owner" type="INTEGER" null="false"/>
+      <column name="title" type="INTEGER" null="false"/>
+      <column name="name" type="TEXT" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="modified" type="INTEGER" null="false"/>
+      <column name="shared" type="INTEGER" null="false"/>
+      <column name="data" type="BLOB" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="user_file_owner_title_name_i" type="UNIQUE">
+        <column name="owner"/>
+        <column name="title"/>
+        <column name="name"/>
+      </index>
+    </table>
+  </model>
+</changelog>

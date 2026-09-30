@@ -13,8 +13,11 @@
 #include <libobe/status.hxx>
 #include <libobe/version.hxx>
 
+#include <odb/exception.hxx>
+
 #include <obe/version.hxx>
 #include <obe/server.hxx>
+#include <obe/database.hxx>
 #include <obe/obe-options.hxx>
 
 using namespace std;
@@ -92,6 +95,18 @@ namespace obe
     c.lobby = listen_socket (ops.address (), ops.lobby_port ());
     c.http = listen_socket (ops.address (), ops.http_port ());
     c.max_connections = ops.max_connections ();
+
+    try
+    {
+      c.db = open_database (ops.database ());
+    }
+    catch (const odb::exception& e)
+    {
+      throw runtime_error ("unable to open database " + ops.database () +
+                           ": " + e.what ());
+    }
+
+    c.publisher_files = ops.publisher_files ();
 
     path sf (ops.status ());
 

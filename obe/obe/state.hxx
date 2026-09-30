@@ -12,6 +12,7 @@
 
 #include <libobe/auth.hxx>
 
+#include <obe/database.hxx>
 #include <obe/connection.hxx>
 
 namespace obe
@@ -80,6 +81,12 @@ namespace obe
     uint64_t next_message_id = 1;
 
     matchmaking_state matchmaking;
+
+    // The storage service database and the directory with the publisher
+    // files (see storage-service.hxx).
+    //
+    database* db = nullptr;
+    path      publisher_files;
   };
 }
 

@@ -17,7 +17,10 @@ build-error-email: wroy@proton.me
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
 depends: * cli ^1.2.0 ? ($config.obe.develop)
+depends: * odb ^2.6.0 ? ($config.obe.develop)
 depends: libobe == $
 depends: libboost-beast ^1.87.0
 depends: libboost-json ^1.87.0
+depends: libodb ^2.6.0
+depends: libodb-sqlite ^2.6.0
 builds: default : &linux ; Uses Linux-specific interfaces (epoll, signalfd).

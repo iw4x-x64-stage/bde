@@ -7,6 +7,7 @@
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
+#include <libobe/auth.hxx>
 #include <libobe/frame.hxx>
 #include <libobe/crypto.hxx>
 #include <libobe/auto-fd.hxx>
@@ -33,6 +34,8 @@ namespace obe
     // When the next message may be sent (see messaging-service.hxx).
     //
     timestamp   message_time = timestamp ();
+
+    title_id    title = title_id::iw4;
   };
 
   // A client connection.

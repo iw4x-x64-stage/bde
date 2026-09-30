@@ -63,7 +63,9 @@ namespace obe
     c.session = lobby_session {st.next_connection_id++,
                                p->user_id,
                                p->username,
-                               p->key};
+                               p->key,
+                               timestamp (),
+                               p->title};
 
     // Make this connection the one that the user is reached through.
     //

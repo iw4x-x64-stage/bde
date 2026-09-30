@@ -10,6 +10,8 @@
 #include <libobe/status.hxx>
 #include <libobe/auto-fd.hxx>
 
+#include <obe/database.hxx>
+
 namespace obe
 {
   // Open a non-blocking socket listening on the (numeric) address and port.
@@ -28,6 +30,12 @@ namespace obe
     //
     auto_fd lobby;
     auto_fd http;
+
+    // The database (see open_database()) and the directory of the publisher
+    // files (see storage-service.hxx).
+    //
+    unique_ptr<database> db;
+    path                 publisher_files;
 
     // The maximum number of connections to serve at once. The connections
     // beyond it wait (in the listening backlog) for others to close.

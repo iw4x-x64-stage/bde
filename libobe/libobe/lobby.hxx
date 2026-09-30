@@ -50,7 +50,11 @@ namespace obe
     access_denied         = 101,
     service_not_available = 108,
     auth_bad_title        = 703,
-    auth_bad_account      = 704
+    auth_bad_account      = 704,
+    no_file               = 1000,
+    permission_denied     = 1001,
+    file_too_large        = 1002,
+    file_name_too_long    = 1003
   };
 
   // Write the task reply header: the type, followed in the bit mode by the

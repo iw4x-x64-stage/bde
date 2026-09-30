@@ -21,6 +21,7 @@
 #include <libobe/auto-fd.hxx>
 
 #include <obe/server.hxx>
+#include <obe/database.hxx>
 
 #undef NDEBUG
 #include <cassert>
@@ -166,6 +167,7 @@ main ()
 {
   path p (std::filesystem::temp_directory_path () /
           ("obe-server-" + to_string (getpid ())));
+  path db (p.string () + ".sqlite");
 
   // Block the termination signal before starting the thread that sends it,
   // so that it is received by the server rather than terminates us.
@@ -182,6 +184,7 @@ main ()
     server_config c;
     c.lobby = listen_socket ("127.0.0.1", 0);
     c.http = listen_socket ("127.0.0.1", 0);
+    c.db = open_database (db);
     c.max_connections = 2;
     c.lobby_idle_timeout = chrono::seconds (1);
 
@@ -408,4 +411,7 @@ main ()
   }
 
   std::filesystem::remove (p);
+
+  for (const char* s: {"", "-wal", "-shm"})
+    std::filesystem::remove (db.string () + s);
 }

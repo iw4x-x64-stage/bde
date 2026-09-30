@@ -209,7 +209,7 @@ main ()
     vector<vector<uint8_t>> s (sent (c, &k));
     assert (s.size () == 1 && is (s[0], id));
 
-    handle (st, c, request (service_id::storage), now);
+    handle (st, c, request (service_id::performance), now);
 
     s = sent (c, &k);
     assert (s.size () == 1);

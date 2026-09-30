@@ -1,6 +1,10 @@
 obe
 *.test
 
+# Pregenerated output directory (see buildfile).
+#
+!pregenerated/obe
+
 # Testscript output directory (can be symlink).
 #
 test-obe

@@ -75,6 +75,24 @@ namespace obe
        low."
     }
 
+    std::string --database = "/var/lib/obe/obe.sqlite"
+    {
+      "<file>",
+      "The SQLite database to keep the players' data (such as the files they
+       store) in, \cb{/var/lib/obe/obe.sqlite} by default. It is created if
+       it does not exist and its schema is migrated to the current version if
+       it is older."
+    }
+
+    std::string --publisher-files = "/var/lib/obe/publisher"
+    {
+      "<dir>",
+      "The directory with the publisher files, \cb{/var/lib/obe/publisher} by
+       default. These are the files that the storage service serves to
+       everyone (for example, the playlists), which are read from the
+       title's subdirectory (for example, \cb{2010/} for IW4)."
+    }
+
     std::string --status = "/run/obe/status"
     {
       "<file>",

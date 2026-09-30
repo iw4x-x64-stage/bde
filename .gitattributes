@@ -18,6 +18,11 @@
 #
 #*.png binary
 
+# Use `linguist-generated` attribute to mark or unmark paths to be ignored for
+# the repository's language statistics and hidden by default in diffs.
+#
+obe/obe/pregenerated/** linguist-generated=true
+
 # Files that carry no SPDX header (see the headers tool of toolchain).
 #
 .clangd -spdx
@@ -26,3 +31,5 @@ libobe-web/libobe/web/server/** -spdx
 libobe-mod/libobe/mod/module.?xx -spdx
 libobe-mod/libobe/mod/diagnostics.?xx -spdx
 libobe-mod/etc/*.conf -spdx
+obe/obe/storage.xml -spdx
+obe/obe/pregenerated/** -spdx
