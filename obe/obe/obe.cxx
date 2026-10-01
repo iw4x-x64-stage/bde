@@ -19,6 +19,7 @@
 #include <obe/server.hxx>
 #include <libobe/database.hxx>
 #include <obe/obe-options.hxx>
+#include <obe/administration.hxx>
 
 using namespace std;
 
@@ -55,6 +56,14 @@ namespace obe
     if (ops.help ())
     {
       print_usage (cout);
+      return 0;
+    }
+
+    // Administrators.
+    //
+    if (administration (ops))
+    {
+      administer (ops);
       return 0;
     }
 

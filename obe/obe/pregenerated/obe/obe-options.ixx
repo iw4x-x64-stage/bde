@@ -286,6 +286,60 @@ namespace obe
     return this->status_specified_;
   }
 
+  inline const std::string& options::
+  access () const
+  {
+    return this->access_;
+  }
+
+  inline bool options::
+  access_specified () const
+  {
+    return this->access_specified_;
+  }
+
+  inline const std::string& options::
+  admin_add () const
+  {
+    return this->admin_add_;
+  }
+
+  inline bool options::
+  admin_add_specified () const
+  {
+    return this->admin_add_specified_;
+  }
+
+  inline const std::string& options::
+  admin_password () const
+  {
+    return this->admin_password_;
+  }
+
+  inline bool options::
+  admin_password_specified () const
+  {
+    return this->admin_password_specified_;
+  }
+
+  inline const std::string& options::
+  admin_remove () const
+  {
+    return this->admin_remove_;
+  }
+
+  inline bool options::
+  admin_remove_specified () const
+  {
+    return this->admin_remove_specified_;
+  }
+
+  inline const bool& options::
+  admin_list () const
+  {
+    return this->admin_list_;
+  }
+
   inline const bool& options::
   version () const
   {

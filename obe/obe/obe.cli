@@ -18,7 +18,9 @@ namespace obe
 
      \c{\b{obe --help}\n
         \b{obe --version}\n
-        \b{obe} [<options>]}
+        \b{obe} [<options>]\n
+        \b{obe --admin-add}|\b{--admin-password}|\b{--admin-remove} <email> [\b{--access} <file>]\n
+        \b{obe --admin-list} [\b{--access} <file>]}
 
      \h|DESCRIPTION|
 
@@ -37,7 +39,37 @@ namespace obe
      start time, and the number of players online) to the status file every
      second (see \cb{--status}). This is the file that the Apache module
      reads to serve the status to the dashboard. When stopping, \cb{obe}
-     records that it has stopped in the status file."
+     records that it has stopped in the status file.
+
+     \h|ADMINISTRATORS|
+
+     The dashboard is only served to its administrators, who log in with
+     their email address and password. The administrators are kept in the
+     access database (see \cb{--access}), which the Apache module also uses
+     to keep their sessions. With one of the \cb{--admin-*} options,
+     \cb{obe} manages the administrators in this database and exits instead
+     of serving. For example:
+
+     \
+     sudo -u apache obe --admin-add alice@example.org
+     \
+
+     The database is created if it does not exist, readable and writable by
+     its owner only, and so the administrators should be managed as the user
+     the web server runs as (\cb{apache} above, which is \cb{www-data} on
+     Debian and Ubuntu).
+
+     The password of a new administrator (or the new password of an
+     existing one) is read from the terminal, twice and without echoing, or,
+     if the standard input is not a terminal, from its first line. It must
+     be between 10 and 256 characters long. The passwords are kept as
+     Argon2id hashes.
+
+     The failed logins are throttled: after 5 failures for an email address
+     (or 20 from a client IP address) within 15 minutes, the logins for it
+     are refused for the rest of those 15 minutes. A session lasts at most a
+     day and ends after an hour without use. Changing an administrator's
+     password or removing them ends their sessions."
   }
 
   class options
@@ -130,6 +162,44 @@ namespace obe
        created if it does not exist, and only one \cb{obe} process may
        publish to it at a time. The file is updated every second and so it
        should be on a memory-backed filesystem."
+    }
+
+    std::string --access = "/var/lib/obe/dashboard/access.sqlite"
+    {
+      "<file>",
+      "The SQLite database with the dashboard administrators and their
+       sessions, \cb{/var/lib/obe/dashboard/access.sqlite} by default. This
+       must be the database the Apache module uses (see its
+       \cb{obe-access} directive)."
+    }
+
+    std::string --admin-add
+    {
+      "<email>",
+      "Add the administrator with the email address and the password read
+       as described in ADMINISTRATORS, and exit. The addresses are compared
+       regardless of the (ASCII) case."
+    }
+
+    std::string --admin-password
+    {
+      "<email>",
+      "Change the administrator's password to the one read as described in
+       ADMINISTRATORS, end their sessions, and exit."
+    }
+
+    std::string --admin-remove
+    {
+      "<email>",
+      "Remove the administrator, end their sessions, and exit."
+    }
+
+    bool --admin-list
+    {
+      "List the administrators and exit. Each is printed on a line of its
+       own as their email address, when they were added, when their password
+       was last changed, when they last logged in (or \cb{-} if never), all
+       in UTC, and the number of their current sessions."
     }
 
     bool --version

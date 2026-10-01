@@ -63,3 +63,108 @@ $* --address 127.0.0.1 --lobby-port 0 --http-port 0 --bandwidth-port 0 \
    --database missing/db 2>>~%EOE% != 0
 %error: unable to open database missing/db: .+%
 EOE
+
+: admin
+:
+{{
+  # The access database. Note that the test that creates it also cleans it
+  # up, along with the files SQLite keeps next to it.
+  #
+  db = --access access.sqlite
+
+  t = '\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'
+
+  : add
+  :
+  {
+    $* $db --admin-add alice@example.org <'correct horse' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm 2>>EOE
+    info: added administrator alice@example.org
+    EOE
+
+    $* $db --admin-list >>~"%EOO%"
+    %alice@example.org $t $t - 0%
+    EOO
+  }
+
+  : add-existing
+  : Test refusing to add an administrator twice, regardless of the case
+  :
+  {
+    $* $db --admin-add alice@example.org <'correct horse' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm 2>-
+    $* $db --admin-add ALICE@example.org <'correct horse' 2>>EOE != 0
+    error: administrator ALICE@example.org already exists
+    EOE
+  }
+
+  : add-email
+  : Test refusing to add an administrator with an invalid email address
+  :
+  $* $db --admin-add alice <'correct horse' 2>>EOE != 0
+  error: invalid email address 'alice'
+  EOE
+
+  : add-password
+  : Test refusing a password that is too short, before creating the
+  : database
+  :
+  $* $db --admin-add alice@example.org <'horse' 2>>EOE != 0
+  error: password must be at least 10 characters long
+  EOE
+
+  : add-no-password
+  :
+  $* $db --admin-add alice@example.org <:'' 2>>EOE != 0
+  error: unable to read password
+  EOE
+
+  : password
+  :
+  {
+    $* $db --admin-add alice@example.org <'correct horse' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm 2>-
+
+    $* $db --admin-password alice@example.org <'battery staple' 2>>EOE
+    info: changed password of administrator alice@example.org
+    EOE
+
+    $* $db --admin-password bob@example.org <'battery staple' 2>>EOE != 0
+    error: no administrator bob@example.org
+    EOE
+  }
+
+  : remove
+  :
+  {
+    $* $db --admin-add alice@example.org <'correct horse' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm 2>-
+    $* $db --admin-add bob@example.org <'correct horse' 2>-
+
+    $* $db --admin-remove alice@example.org 2>>EOE
+    info: removed administrator alice@example.org
+    EOE
+
+    $* $db --admin-remove alice@example.org 2>>EOE != 0
+    error: no administrator alice@example.org
+    EOE
+
+    $* $db --admin-list >>~"%EOO%"
+    %bob@example.org $t $t - 0%
+    EOO
+  }
+
+  : list-empty
+  :
+  $* $db --admin-list &access.sqlite &?access.sqlite-wal &?access.sqlite-shm
+
+  : several
+  : Test refusing more than one action
+  :
+  $* $db --admin-list --admin-remove alice@example.org 2>>EOE != 0
+  error: more than one --admin-* option specified
+  EOE
+
+  : access-directory
+  : Test failing to create the database in a directory that does not exist
+  :
+  $* --access missing/access.sqlite --admin-list 2>>~%EOE% != 0
+  %error: unable to create missing/access.sqlite: .+%
+  EOE
+}}

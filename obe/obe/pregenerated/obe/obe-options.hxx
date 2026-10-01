@@ -382,6 +382,33 @@ namespace obe
     bool
     status_specified () const;
 
+    const std::string&
+    access () const;
+
+    bool
+    access_specified () const;
+
+    const std::string&
+    admin_add () const;
+
+    bool
+    admin_add_specified () const;
+
+    const std::string&
+    admin_password () const;
+
+    bool
+    admin_password_specified () const;
+
+    const std::string&
+    admin_remove () const;
+
+    bool
+    admin_remove_specified () const;
+
+    const bool&
+    admin_list () const;
+
     const bool&
     version () const;
 
@@ -429,6 +456,15 @@ namespace obe
     bool metrics_retention_specified_;
     std::string status_;
     bool status_specified_;
+    std::string access_;
+    bool access_specified_;
+    std::string admin_add_;
+    bool admin_add_specified_;
+    std::string admin_password_;
+    bool admin_password_specified_;
+    std::string admin_remove_;
+    bool admin_remove_specified_;
+    bool admin_list_;
     bool version_;
     bool help_;
   };

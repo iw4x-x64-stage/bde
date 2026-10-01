@@ -451,6 +451,15 @@ namespace obe
     metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
+    access_ ("/var/lib/obe/dashboard/access.sqlite"),
+    access_specified_ (false),
+    admin_add_ (),
+    admin_add_specified_ (false),
+    admin_password_ (),
+    admin_password_specified_ (false),
+    admin_remove_ (),
+    admin_remove_specified_ (false),
+    admin_list_ (),
     version_ (),
     help_ ()
   {
@@ -484,6 +493,15 @@ namespace obe
     metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
+    access_ ("/var/lib/obe/dashboard/access.sqlite"),
+    access_specified_ (false),
+    admin_add_ (),
+    admin_add_specified_ (false),
+    admin_password_ (),
+    admin_password_specified_ (false),
+    admin_remove_ (),
+    admin_remove_specified_ (false),
+    admin_list_ (),
     version_ (),
     help_ ()
   {
@@ -520,6 +538,15 @@ namespace obe
     metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
+    access_ ("/var/lib/obe/dashboard/access.sqlite"),
+    access_specified_ (false),
+    admin_add_ (),
+    admin_add_specified_ (false),
+    admin_password_ (),
+    admin_password_specified_ (false),
+    admin_remove_ (),
+    admin_remove_specified_ (false),
+    admin_list_ (),
     version_ (),
     help_ ()
   {
@@ -556,6 +583,15 @@ namespace obe
     metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
+    access_ ("/var/lib/obe/dashboard/access.sqlite"),
+    access_specified_ (false),
+    admin_add_ (),
+    admin_add_specified_ (false),
+    admin_password_ (),
+    admin_password_specified_ (false),
+    admin_remove_ (),
+    admin_remove_specified_ (false),
+    admin_list_ (),
     version_ (),
     help_ ()
   {
@@ -594,6 +630,15 @@ namespace obe
     metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
+    access_ ("/var/lib/obe/dashboard/access.sqlite"),
+    access_specified_ (false),
+    admin_add_ (),
+    admin_add_specified_ (false),
+    admin_password_ (),
+    admin_password_specified_ (false),
+    admin_remove_ (),
+    admin_remove_specified_ (false),
+    admin_list_ (),
     version_ (),
     help_ ()
   {
@@ -628,6 +673,15 @@ namespace obe
     metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
+    access_ ("/var/lib/obe/dashboard/access.sqlite"),
+    access_specified_ (false),
+    admin_add_ (),
+    admin_add_specified_ (false),
+    admin_password_ (),
+    admin_password_specified_ (false),
+    admin_remove_ (),
+    admin_remove_specified_ (false),
+    admin_list_ (),
     version_ (),
     help_ ()
   {
@@ -705,6 +759,35 @@ namespace obe
        << "                         memory-backed filesystem." << ::std::endl;
 
     os << std::endl
+       << "\033[1m--access\033[0m \033[4mfile\033[0m            The SQLite database with the dashboard administrators" << ::std::endl
+       << "                         and their sessions," << ::std::endl
+       << "                         \033[1m/var/lib/obe/dashboard/access.sqlite\033[0m by default. This" << ::std::endl
+       << "                         must be the database the Apache module uses (see its" << ::std::endl
+       << "                         \033[1mobe-access\033[0m directive)." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-add\033[0m \033[4memail\033[0m        Add the administrator with the email address and the" << ::std::endl
+       << "                         password read as described in ADMINISTRATORS, and" << ::std::endl
+       << "                         exit. The addresses are compared regardless of the" << ::std::endl
+       << "                         (ASCII) case." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-password\033[0m \033[4memail\033[0m   Change the administrator's password to the one read as" << ::std::endl
+       << "                         described in ADMINISTRATORS, end their sessions, and" << ::std::endl
+       << "                         exit." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-remove\033[0m \033[4memail\033[0m     Remove the administrator, end their sessions, and" << ::std::endl
+       << "                         exit." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-list\033[0m             List the administrators and exit. Each is printed on a" << ::std::endl
+       << "                         line of its own as their email address, when they were" << ::std::endl
+       << "                         added, when their password was last changed, when they" << ::std::endl
+       << "                         last logged in (or \033[1m-\033[0m if never), all in UTC, and the" << ::std::endl
+       << "                         number of their current sessions." << ::std::endl;
+
+    os << std::endl
        << "\033[1m--version\033[0m                Print version and exit." << ::std::endl;
 
     os << std::endl
@@ -758,6 +841,20 @@ namespace obe
       _cli_options_map_["--status"] =
       &::obe::cli::thunk< options, std::string, &options::status_,
         &options::status_specified_ >;
+      _cli_options_map_["--access"] =
+      &::obe::cli::thunk< options, std::string, &options::access_,
+        &options::access_specified_ >;
+      _cli_options_map_["--admin-add"] =
+      &::obe::cli::thunk< options, std::string, &options::admin_add_,
+        &options::admin_add_specified_ >;
+      _cli_options_map_["--admin-password"] =
+      &::obe::cli::thunk< options, std::string, &options::admin_password_,
+        &options::admin_password_specified_ >;
+      _cli_options_map_["--admin-remove"] =
+      &::obe::cli::thunk< options, std::string, &options::admin_remove_,
+        &options::admin_remove_specified_ >;
+      _cli_options_map_["--admin-list"] =
+      &::obe::cli::thunk< options, &options::admin_list_ >;
       _cli_options_map_["--version"] =
       &::obe::cli::thunk< options, &options::version_ >;
       _cli_options_map_["--help"] =
@@ -960,7 +1057,9 @@ print_usage (::std::ostream& os, ::obe::cli::usage_para p)
      << ::std::endl
      << "\033[1mobe --help\033[0m" << ::std::endl
      << "\033[1mobe --version\033[0m" << ::std::endl
-     << "\033[1mobe\033[0m [\033[4moptions\033[0m]\033[0m" << ::std::endl
+     << "\033[1mobe\033[0m [\033[4moptions\033[0m]" << ::std::endl
+     << "\033[1mobe --admin-add\033[0m|\033[1m--admin-password\033[0m|\033[1m--admin-remove\033[0m <email> [\033[1m--access\033[0m <file>]" << ::std::endl
+     << "\033[1mobe --admin-list\033[0m [\033[1m--access\033[0m <file>]\033[0m" << ::std::endl
      << ::std::endl
      << "\033[1mDESCRIPTION\033[0m" << ::std::endl
      << ::std::endl
@@ -978,7 +1077,32 @@ print_usage (::std::ostream& os, ::obe::cli::usage_para p)
      << "and the number of players online) to the status file every second (see" << ::std::endl
      << "\033[1m--status\033[0m). This is the file that the Apache module reads to serve the status to" << ::std::endl
      << "the dashboard. When stopping, \033[1mobe\033[0m records that it has stopped in the status" << ::std::endl
-     << "file." << ::std::endl;
+     << "file." << ::std::endl
+     << ::std::endl
+     << "\033[1mADMINISTRATORS\033[0m" << ::std::endl
+     << ::std::endl
+     << "The dashboard is only served to its administrators, who log in with their email" << ::std::endl
+     << "address and password. The administrators are kept in the access database (see" << ::std::endl
+     << "\033[1m--access\033[0m), which the Apache module also uses to keep their sessions. With one" << ::std::endl
+     << "of the \033[1m--admin-*\033[0m options, \033[1mobe\033[0m manages the administrators in this database and" << ::std::endl
+     << "exits instead of serving. For example:" << ::std::endl
+     << ::std::endl
+     << "sudo -u apache obe --admin-add alice@example.org" << ::std::endl
+     << ::std::endl
+     << "The database is created if it does not exist, readable and writable by its" << ::std::endl
+     << "owner only, and so the administrators should be managed as the user the web" << ::std::endl
+     << "server runs as (\033[1mapache\033[0m above, which is \033[1mwww-data\033[0m on Debian and Ubuntu)." << ::std::endl
+     << ::std::endl
+     << "The password of a new administrator (or the new password of an existing one) is" << ::std::endl
+     << "read from the terminal, twice and without echoing, or, if the standard input is" << ::std::endl
+     << "not a terminal, from its first line. It must be between 10 and 256 characters" << ::std::endl
+     << "long. The passwords are kept as Argon2id hashes." << ::std::endl
+     << ::std::endl
+     << "The failed logins are throttled: after 5 failures for an email address (or 20" << ::std::endl
+     << "from a client IP address) within 15 minutes, the logins for it are refused for" << ::std::endl
+     << "the rest of those 15 minutes. A session lasts at most a day and ends after an" << ::std::endl
+     << "hour without use. Changing an administrator's password or removing them ends" << ::std::endl
+     << "their sessions." << ::std::endl;
 
   p = ::obe::options::print_usage (os, ::obe::cli::usage_para::text);
 
