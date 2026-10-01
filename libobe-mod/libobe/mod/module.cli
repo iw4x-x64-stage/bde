@@ -32,5 +32,28 @@ namespace obe
          option), \cb{/run/obe/status} by default."
       }
     };
+
+    class api: handler
+    {
+      string database = "/var/lib/obe/obe.sqlite"
+      {
+        "<file>",
+        "The database that \cb{obe} keeps (see its \cb{--database} option),
+         \cb{/var/lib/obe/obe.sqlite} by default. It is only read, which
+         requires the read access to the database file as well as to the
+         \cb{-wal} and \cb{-shm} files next to it."
+      }
+    };
+
+    class dashboard: status_report, api
+    {
+      string root = "/obe/"
+      {
+        "<path>",
+        "The URL path that the dashboard is served under, \cb{/obe/} by
+         default. The status report is served as \cb{status} and the API as
+         \cb{api/} under it (see the \cb{api.hxx} file for details)."
+      }
+    };
   }
 }

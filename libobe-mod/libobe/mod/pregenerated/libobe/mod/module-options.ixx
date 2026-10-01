@@ -390,6 +390,72 @@ namespace obe
     {
       this->status_specified_ = x;
     }
+
+    // api
+    //
+
+    inline const string& api::
+    database () const
+    {
+      return this->database_;
+    }
+
+    inline string& api::
+    database ()
+    {
+      return this->database_;
+    }
+
+    inline void api::
+    database (const string& x)
+    {
+      this->database_ = x;
+    }
+
+    inline bool api::
+    database_specified () const
+    {
+      return this->database_specified_;
+    }
+
+    inline void api::
+    database_specified (bool x)
+    {
+      this->database_specified_ = x;
+    }
+
+    // dashboard
+    //
+
+    inline const string& dashboard::
+    root () const
+    {
+      return this->root_;
+    }
+
+    inline string& dashboard::
+    root ()
+    {
+      return this->root_;
+    }
+
+    inline void dashboard::
+    root (const string& x)
+    {
+      this->root_ = x;
+    }
+
+    inline bool dashboard::
+    root_specified () const
+    {
+      return this->root_specified_;
+    }
+
+    inline void dashboard::
+    root_specified (bool x)
+    {
+      this->root_specified_ = x;
+    }
   }
 }
 

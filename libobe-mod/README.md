@@ -1,9 +1,11 @@
-# libobe-mod - Status dashboard module for IW4x.
+# libobe-mod - Dashboard module for IW4x.
 
 The `libobe-mod` package provides `mod_obe`, the Apache 2.4 module that
-serves the operational status of the `obe` server (its version, uptime, and
-the number of players online) to the status dashboard, along with the
-dashboard itself. The module reads the status file that `obe` publishes.
+serves the `obe` server dashboard: the operational status of the server (its
+version, uptime, and load), the history of its metrics, and the players it
+has seen (with their friends, files, and recordings). The module reads the
+status file that `obe` publishes and, for reading only, the database that it
+keeps.
 
 Building `libobe-mod` requires the Apache 2.4, APR, and libapreq2
 development files, which come from the system package manager.
@@ -25,5 +27,8 @@ them being in the dynamic linker search path.
 
 The module is installed as `libexec/libobe-mod/mod_obe.so`, the dashboard
 into `share/libobe-mod/www/`, and a sample Apache configuration, which serves
-the dashboard at `/obe/` and the status report at `/obe/status`, as
-`share/libobe-mod/etc/obe-apache2.conf`.
+the dashboard at `/obe/`, the status report at `/obe/status`, and the API at
+`/obe/api/`, as `share/libobe-mod/etc/obe-apache2.conf`.
+
+Note that the API serves the player database without access control, so
+restrict the access to it in the Apache configuration if necessary.

@@ -20,6 +20,7 @@ requires: apache2 ; Including development files (httpd.h header, etc).
 depends: * cli ^1.2.0 ? ($config.libobe_mod.develop)
 depends: libobe == $
 depends: libobe-web == $
+depends: libboost-json ^1.87.0
 
 # This package depends on platform-specific implementation libraries that
 # are not packaged and need to come from the system package manager.

@@ -8,10 +8,10 @@
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
-#include <libobe/mod/mod-status-report.hxx>
+#include <libobe/mod/mod-root.hxx>
 
 // Note that the module is loaded with LoadModule obe_module and requests are
 // dispatched to it with SetHandler obe.
 //
-static obe::status_report mod;
+static obe::root mod;
 web::apache::service AP_MODULE_DECLARE_DATA obe_module ("obe", mod);

@@ -1173,6 +1173,462 @@ namespace obe
 
       return r;
     }
+
+    // api
+    //
+
+    api::
+    api ()
+    : database_ ("/var/lib/obe/obe.sqlite"),
+      database_specified_ (false)
+    {
+    }
+
+    api::
+    api (int& argc,
+         char** argv,
+         bool erase,
+         ::obe::cli::unknown_mode opt,
+         ::obe::cli::unknown_mode arg)
+    : database_ ("/var/lib/obe/obe.sqlite"),
+      database_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (argc, argv, erase);
+      _parse (s, opt, arg);
+    }
+
+    api::
+    api (int start,
+         int& argc,
+         char** argv,
+         bool erase,
+         ::obe::cli::unknown_mode opt,
+         ::obe::cli::unknown_mode arg)
+    : database_ ("/var/lib/obe/obe.sqlite"),
+      database_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (start, argc, argv, erase);
+      _parse (s, opt, arg);
+    }
+
+    api::
+    api (int& argc,
+         char** argv,
+         int& end,
+         bool erase,
+         ::obe::cli::unknown_mode opt,
+         ::obe::cli::unknown_mode arg)
+    : database_ ("/var/lib/obe/obe.sqlite"),
+      database_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (argc, argv, erase);
+      _parse (s, opt, arg);
+      end = s.end ();
+    }
+
+    api::
+    api (int start,
+         int& argc,
+         char** argv,
+         int& end,
+         bool erase,
+         ::obe::cli::unknown_mode opt,
+         ::obe::cli::unknown_mode arg)
+    : database_ ("/var/lib/obe/obe.sqlite"),
+      database_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (start, argc, argv, erase);
+      _parse (s, opt, arg);
+      end = s.end ();
+    }
+
+    api::
+    api (::obe::cli::scanner& s,
+         ::obe::cli::unknown_mode opt,
+         ::obe::cli::unknown_mode arg)
+    : database_ ("/var/lib/obe/obe.sqlite"),
+      database_specified_ (false)
+    {
+      _parse (s, opt, arg);
+    }
+
+    ::obe::cli::usage_para api::
+    print_usage (::std::ostream& os, ::obe::cli::usage_para p)
+    {
+      CLI_POTENTIALLY_UNUSED (os);
+
+      // handler base
+      //
+      p = ::obe::options::handler::print_usage (os, p);
+
+      if (p == ::obe::cli::usage_para::text)
+        os << ::std::endl;
+
+      os << "database <file>                                The database that obe keeps (see" << ::std::endl
+         << "                                               its --database option)," << ::std::endl
+         << "                                               /var/lib/obe/obe.sqlite by" << ::std::endl
+         << "                                               default." << ::std::endl;
+
+      p = ::obe::cli::usage_para::option;
+
+      return p;
+    }
+
+    struct _cli_api_desc_type: ::obe::cli::options
+    {
+      _cli_api_desc_type ()
+      {
+        ::obe::options::api::fill (*this);
+      }
+    };
+
+    void api::
+    fill (::obe::cli::options& os)
+    {
+      // handler base
+      //
+      ::obe::options::handler::fill (os);
+
+      // database
+      //
+      {
+        ::obe::cli::option_names a;
+        std::string dv ("/var/lib/obe/obe.sqlite");
+        ::obe::cli::option o ("database", a, false, dv);
+        os.push_back (o);
+      }
+    }
+
+    const ::obe::cli::options& api::
+    description ()
+    {
+      static _cli_api_desc_type _cli_api_desc_;
+      return _cli_api_desc_;
+    }
+
+    typedef
+    std::map<std::string, void (*) (api&, ::obe::cli::scanner&)>
+    _cli_api_map;
+
+    static _cli_api_map _cli_api_map_;
+
+    struct _cli_api_map_init
+    {
+      _cli_api_map_init ()
+      {
+        _cli_api_map_["database"] =
+        &::obe::cli::thunk< api, string, &api::database_,
+          &api::database_specified_ >;
+      }
+    };
+
+    static _cli_api_map_init _cli_api_map_init_;
+
+    bool api::
+    _parse (const char* o, ::obe::cli::scanner& s)
+    {
+      _cli_api_map::const_iterator i (_cli_api_map_.find (o));
+
+      if (i != _cli_api_map_.end ())
+      {
+        (*(i->second)) (*this, s);
+        return true;
+      }
+
+      // handler base
+      //
+      if (::obe::options::handler::_parse (o, s))
+        return true;
+
+      return false;
+    }
+
+    bool api::
+    _parse (::obe::cli::scanner& s,
+            ::obe::cli::unknown_mode,
+            ::obe::cli::unknown_mode arg_mode)
+    {
+      bool r = false;
+      bool opt = true;
+
+      while (s.more ())
+      {
+        const char* o = s.peek ();
+
+        if (std::strcmp (o, "--") == 0)
+        {
+          opt = false;
+          s.skip ();
+          r = true;
+          continue;
+        }
+
+        if (opt)
+        {
+          if (_parse (o, s))
+          {
+            r = true;
+            continue;
+          }
+        }
+
+        switch (arg_mode)
+        {
+          case ::obe::cli::unknown_mode::skip:
+          {
+            s.skip ();
+            r = true;
+            continue;
+          }
+          case ::obe::cli::unknown_mode::stop:
+          {
+            break;
+          }
+          case ::obe::cli::unknown_mode::fail:
+          {
+            throw ::obe::cli::unknown_argument (o);
+          }
+        }
+
+        break;
+      }
+
+      return r;
+    }
+
+    // dashboard
+    //
+
+    dashboard::
+    dashboard ()
+    : root_ ("/obe/"),
+      root_specified_ (false)
+    {
+    }
+
+    dashboard::
+    dashboard (int& argc,
+               char** argv,
+               bool erase,
+               ::obe::cli::unknown_mode opt,
+               ::obe::cli::unknown_mode arg)
+    : root_ ("/obe/"),
+      root_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (argc, argv, erase);
+      _parse (s, opt, arg);
+    }
+
+    dashboard::
+    dashboard (int start,
+               int& argc,
+               char** argv,
+               bool erase,
+               ::obe::cli::unknown_mode opt,
+               ::obe::cli::unknown_mode arg)
+    : root_ ("/obe/"),
+      root_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (start, argc, argv, erase);
+      _parse (s, opt, arg);
+    }
+
+    dashboard::
+    dashboard (int& argc,
+               char** argv,
+               int& end,
+               bool erase,
+               ::obe::cli::unknown_mode opt,
+               ::obe::cli::unknown_mode arg)
+    : root_ ("/obe/"),
+      root_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (argc, argv, erase);
+      _parse (s, opt, arg);
+      end = s.end ();
+    }
+
+    dashboard::
+    dashboard (int start,
+               int& argc,
+               char** argv,
+               int& end,
+               bool erase,
+               ::obe::cli::unknown_mode opt,
+               ::obe::cli::unknown_mode arg)
+    : root_ ("/obe/"),
+      root_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (start, argc, argv, erase);
+      _parse (s, opt, arg);
+      end = s.end ();
+    }
+
+    dashboard::
+    dashboard (::obe::cli::scanner& s,
+               ::obe::cli::unknown_mode opt,
+               ::obe::cli::unknown_mode arg)
+    : root_ ("/obe/"),
+      root_specified_ (false)
+    {
+      _parse (s, opt, arg);
+    }
+
+    ::obe::cli::usage_para dashboard::
+    print_usage (::std::ostream& os, ::obe::cli::usage_para p)
+    {
+      CLI_POTENTIALLY_UNUSED (os);
+
+      // status_report base
+      //
+      p = ::obe::options::status_report::print_usage (os, p);
+
+      // api base
+      //
+      p = ::obe::options::api::print_usage (os, p);
+
+      if (p == ::obe::cli::usage_para::text)
+        os << ::std::endl;
+
+      os << "root <path>                                    The URL path that the dashboard" << ::std::endl
+         << "                                               is served under, /obe/ by" << ::std::endl
+         << "                                               default." << ::std::endl;
+
+      p = ::obe::cli::usage_para::option;
+
+      return p;
+    }
+
+    struct _cli_dashboard_desc_type: ::obe::cli::options
+    {
+      _cli_dashboard_desc_type ()
+      {
+        ::obe::options::dashboard::fill (*this);
+      }
+    };
+
+    void dashboard::
+    fill (::obe::cli::options& os)
+    {
+      // status_report base
+      //
+      ::obe::options::status_report::fill (os);
+
+      // api base
+      //
+      ::obe::options::api::fill (os);
+
+      // root
+      //
+      {
+        ::obe::cli::option_names a;
+        std::string dv ("/obe/");
+        ::obe::cli::option o ("root", a, false, dv);
+        os.push_back (o);
+      }
+    }
+
+    const ::obe::cli::options& dashboard::
+    description ()
+    {
+      static _cli_dashboard_desc_type _cli_dashboard_desc_;
+      return _cli_dashboard_desc_;
+    }
+
+    typedef
+    std::map<std::string, void (*) (dashboard&, ::obe::cli::scanner&)>
+    _cli_dashboard_map;
+
+    static _cli_dashboard_map _cli_dashboard_map_;
+
+    struct _cli_dashboard_map_init
+    {
+      _cli_dashboard_map_init ()
+      {
+        _cli_dashboard_map_["root"] =
+        &::obe::cli::thunk< dashboard, string, &dashboard::root_,
+          &dashboard::root_specified_ >;
+      }
+    };
+
+    static _cli_dashboard_map_init _cli_dashboard_map_init_;
+
+    bool dashboard::
+    _parse (const char* o, ::obe::cli::scanner& s)
+    {
+      _cli_dashboard_map::const_iterator i (_cli_dashboard_map_.find (o));
+
+      if (i != _cli_dashboard_map_.end ())
+      {
+        (*(i->second)) (*this, s);
+        return true;
+      }
+
+      // status_report base
+      //
+      if (::obe::options::status_report::_parse (o, s))
+        return true;
+
+      // api base
+      //
+      if (::obe::options::api::_parse (o, s))
+        return true;
+
+      return false;
+    }
+
+    bool dashboard::
+    _parse (::obe::cli::scanner& s,
+            ::obe::cli::unknown_mode,
+            ::obe::cli::unknown_mode arg_mode)
+    {
+      bool r = false;
+      bool opt = true;
+
+      while (s.more ())
+      {
+        const char* o = s.peek ();
+
+        if (std::strcmp (o, "--") == 0)
+        {
+          opt = false;
+          s.skip ();
+          r = true;
+          continue;
+        }
+
+        if (opt)
+        {
+          if (_parse (o, s))
+          {
+            r = true;
+            continue;
+          }
+        }
+
+        switch (arg_mode)
+        {
+          case ::obe::cli::unknown_mode::skip:
+          {
+            s.skip ();
+            r = true;
+            continue;
+          }
+          case ::obe::cli::unknown_mode::stop:
+          {
+            break;
+          }
+          case ::obe::cli::unknown_mode::fail:
+          {
+            throw ::obe::cli::unknown_argument (o);
+          }
+        }
+
+        break;
+      }
+
+      return r;
+    }
   }
 }
 

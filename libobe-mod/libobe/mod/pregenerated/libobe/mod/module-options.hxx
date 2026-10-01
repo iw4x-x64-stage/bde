@@ -654,6 +654,181 @@ namespace obe
       string status_;
       bool status_specified_;
     };
+
+    class api: public ::obe::options::handler
+    {
+      public:
+      api ();
+
+      api (int& argc,
+           char** argv,
+           bool erase = false,
+           ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+           ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      api (int start,
+           int& argc,
+           char** argv,
+           bool erase = false,
+           ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+           ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      api (int& argc,
+           char** argv,
+           int& end,
+           bool erase = false,
+           ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+           ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      api (int start,
+           int& argc,
+           char** argv,
+           int& end,
+           bool erase = false,
+           ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+           ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      api (::obe::cli::scanner&,
+           ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+           ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      // Option accessors and modifiers.
+      //
+      const string&
+      database () const;
+
+      string&
+      database ();
+
+      void
+      database (const string&);
+
+      bool
+      database_specified () const;
+
+      void
+      database_specified (bool);
+
+      // Print usage information.
+      //
+      static ::obe::cli::usage_para
+      print_usage (::std::ostream&,
+                   ::obe::cli::usage_para = ::obe::cli::usage_para::none);
+
+      // Option description.
+      //
+      static const ::obe::cli::options&
+      description ();
+
+      // Implementation details.
+      //
+      protected:
+      friend struct _cli_api_desc_type;
+
+      static void
+      fill (::obe::cli::options&);
+
+      bool
+      _parse (const char*, ::obe::cli::scanner&);
+
+      private:
+      bool
+      _parse (::obe::cli::scanner&,
+              ::obe::cli::unknown_mode option,
+              ::obe::cli::unknown_mode argument);
+
+      public:
+      string database_;
+      bool database_specified_;
+    };
+
+    class dashboard: public ::obe::options::status_report,
+      public ::obe::options::api
+    {
+      public:
+      dashboard ();
+
+      dashboard (int& argc,
+                 char** argv,
+                 bool erase = false,
+                 ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+                 ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      dashboard (int start,
+                 int& argc,
+                 char** argv,
+                 bool erase = false,
+                 ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+                 ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      dashboard (int& argc,
+                 char** argv,
+                 int& end,
+                 bool erase = false,
+                 ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+                 ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      dashboard (int start,
+                 int& argc,
+                 char** argv,
+                 int& end,
+                 bool erase = false,
+                 ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+                 ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      dashboard (::obe::cli::scanner&,
+                 ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+                 ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      // Option accessors and modifiers.
+      //
+      const string&
+      root () const;
+
+      string&
+      root ();
+
+      void
+      root (const string&);
+
+      bool
+      root_specified () const;
+
+      void
+      root_specified (bool);
+
+      // Print usage information.
+      //
+      static ::obe::cli::usage_para
+      print_usage (::std::ostream&,
+                   ::obe::cli::usage_para = ::obe::cli::usage_para::none);
+
+      // Option description.
+      //
+      static const ::obe::cli::options&
+      description ();
+
+      // Implementation details.
+      //
+      protected:
+      friend struct _cli_dashboard_desc_type;
+
+      static void
+      fill (::obe::cli::options&);
+
+      bool
+      _parse (const char*, ::obe::cli::scanner&);
+
+      private:
+      bool
+      _parse (::obe::cli::scanner&,
+              ::obe::cli::unknown_mode option,
+              ::obe::cli::unknown_mode argument);
+
+      public:
+      string root_;
+      bool root_specified_;
+    };
   }
 }
 

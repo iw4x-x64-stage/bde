@@ -6,8 +6,11 @@ cli{*}: extension = cli
 
 import libobe = libobe%lib{obe}
 
+import json = libboost-json%lib{boost_json}
+
 import libs  = $libobe
 import libs += libobe-web%lib{obe-web}
+import libs += $json
 
 # The Apache module, mod_obe.
 #
@@ -51,6 +54,8 @@ exe{*.test}:
                                 {hxx cxx}{status-report}          \
                                 testscript{status-report.test...} \
                                 $libobe
+
+./: exe{api.test...}: cxx{api.test...} {hxx cxx}{api} $libobe $json
 
 cxx.poptions =+ "-I$out_root" "-I$src_root"
 
