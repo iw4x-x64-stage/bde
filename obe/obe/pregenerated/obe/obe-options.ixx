@@ -250,6 +250,30 @@ namespace obe
     return this->recordings_specified_;
   }
 
+  inline const std::uint32_t& options::
+  metrics_period () const
+  {
+    return this->metrics_period_;
+  }
+
+  inline bool options::
+  metrics_period_specified () const
+  {
+    return this->metrics_period_specified_;
+  }
+
+  inline const std::uint32_t& options::
+  metrics_retention () const
+  {
+    return this->metrics_retention_;
+  }
+
+  inline bool options::
+  metrics_retention_specified () const
+  {
+    return this->metrics_retention_specified_;
+  }
+
   inline const std::string& options::
   status () const
   {

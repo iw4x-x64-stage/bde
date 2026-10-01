@@ -364,6 +364,18 @@ namespace obe
     bool
     recordings_specified () const;
 
+    const std::uint32_t&
+    metrics_period () const;
+
+    bool
+    metrics_period_specified () const;
+
+    const std::uint32_t&
+    metrics_retention () const;
+
+    bool
+    metrics_retention_specified () const;
+
     const std::string&
     status () const;
 
@@ -411,6 +423,10 @@ namespace obe
     bool publisher_files_specified_;
     std::string recordings_;
     bool recordings_specified_;
+    std::uint32_t metrics_period_;
+    bool metrics_period_specified_;
+    std::uint32_t metrics_retention_;
+    bool metrics_retention_specified_;
     std::string status_;
     bool status_specified_;
     bool version_;

@@ -445,6 +445,10 @@ namespace obe
     publisher_files_specified_ (false),
     recordings_ ("/var/lib/obe/recordings"),
     recordings_specified_ (false),
+    metrics_period_ (60),
+    metrics_period_specified_ (false),
+    metrics_retention_ (90),
+    metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -474,6 +478,10 @@ namespace obe
     publisher_files_specified_ (false),
     recordings_ ("/var/lib/obe/recordings"),
     recordings_specified_ (false),
+    metrics_period_ (60),
+    metrics_period_specified_ (false),
+    metrics_retention_ (90),
+    metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -506,6 +514,10 @@ namespace obe
     publisher_files_specified_ (false),
     recordings_ ("/var/lib/obe/recordings"),
     recordings_specified_ (false),
+    metrics_period_ (60),
+    metrics_period_specified_ (false),
+    metrics_retention_ (90),
+    metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -538,6 +550,10 @@ namespace obe
     publisher_files_specified_ (false),
     recordings_ ("/var/lib/obe/recordings"),
     recordings_specified_ (false),
+    metrics_period_ (60),
+    metrics_period_specified_ (false),
+    metrics_retention_ (90),
+    metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -572,6 +588,10 @@ namespace obe
     publisher_files_specified_ (false),
     recordings_ ("/var/lib/obe/recordings"),
     recordings_specified_ (false),
+    metrics_period_ (60),
+    metrics_period_specified_ (false),
+    metrics_retention_ (90),
+    metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -602,6 +622,10 @@ namespace obe
     publisher_files_specified_ (false),
     recordings_ ("/var/lib/obe/recordings"),
     recordings_specified_ (false),
+    metrics_period_ (60),
+    metrics_period_specified_ (false),
+    metrics_retention_ (90),
+    metrics_retention_specified_ (false),
     status_ ("/run/obe/status"),
     status_specified_ (false),
     version_ (),
@@ -621,59 +645,70 @@ namespace obe
     os << "\033[1mOPTIONS\033[0m" << ::std::endl;
 
     os << std::endl
-       << "\033[1m--address\033[0m \033[4maddr\033[0m        The numeric IPv4 or IPv6 address to listen on, \033[1m0.0.0.0\033[0m" << ::std::endl
-       << "                      (all the IPv4 addresses) by default." << ::std::endl;
+       << "\033[1m--address\033[0m \033[4maddr\033[0m           The numeric IPv4 or IPv6 address to listen on," << ::std::endl
+       << "                         \033[1m0.0.0.0\033[0m (all the IPv4 addresses) by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--lobby-port\033[0m \033[4mport\033[0m     The TCP port to listen on for the lobby connections," << ::std::endl
-       << "                      \033[1m3074\033[0m by default." << ::std::endl;
+       << "\033[1m--lobby-port\033[0m \033[4mport\033[0m        The TCP port to listen on for the lobby connections," << ::std::endl
+       << "                         \033[1m3074\033[0m by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--http-port\033[0m \033[4mport\033[0m      The TCP port to listen on for the HTTP connections, \033[1m8443\033[0m" << ::std::endl
-       << "                      by default. Note that this is plain HTTP, as expected by" << ::std::endl
-       << "                      IW4x." << ::std::endl;
+       << "\033[1m--http-port\033[0m \033[4mport\033[0m         The TCP port to listen on for the HTTP connections," << ::std::endl
+       << "                         \033[1m8443\033[0m by default. Note that this is plain HTTP, as" << ::std::endl
+       << "                         expected by IW4x." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--bandwidth-port\033[0m \033[4mport\033[0m The UDP port to receive the bandwidth test datagrams on," << ::std::endl
-       << "                      \033[1m3076\033[0m by default." << ::std::endl;
+       << "\033[1m--bandwidth-port\033[0m \033[4mport\033[0m    The UDP port to receive the bandwidth test datagrams" << ::std::endl
+       << "                         on, \033[1m3076\033[0m by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--max-connections\033[0m \033[4mnum\033[0m The maximum number of connections to serve at once, \033[1m4096\033[0m" << ::std::endl
-       << "                      by default. The connections beyond it wait for others to" << ::std::endl
-       << "                      close. The soft limit on the number of open file" << ::std::endl
-       << "                      descriptors is raised to accommodate them, if necessary," << ::std::endl
-       << "                      which fails if the hard limit is too low." << ::std::endl;
+       << "\033[1m--max-connections\033[0m \033[4mnum\033[0m    The maximum number of connections to serve at once," << ::std::endl
+       << "                         \033[1m4096\033[0m by default. The connections beyond it wait for" << ::std::endl
+       << "                         others to close. The soft limit on the number of open" << ::std::endl
+       << "                         file descriptors is raised to accommodate them, if" << ::std::endl
+       << "                         necessary, which fails if the hard limit is too low." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--database\033[0m \033[4mfile\033[0m       The SQLite database to keep the players' data (such as" << ::std::endl
-       << "                      the files they store) in, \033[1m/var/lib/obe/obe.sqlite\033[0m by" << ::std::endl
-       << "                      default. It is created if it does not exist and its" << ::std::endl
-       << "                      schema is migrated to the current version if it is older." << ::std::endl;
+       << "\033[1m--database\033[0m \033[4mfile\033[0m          The SQLite database to keep the players' data (such as" << ::std::endl
+       << "                         the files they store) in, \033[1m/var/lib/obe/obe.sqlite\033[0m by" << ::std::endl
+       << "                         default. It is created if it does not exist and its" << ::std::endl
+       << "                         schema is migrated to the current version if it is" << ::std::endl
+       << "                         older." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--publisher-files\033[0m \033[4mdir\033[0m The directory with the publisher files," << ::std::endl
-       << "                      \033[1m/var/lib/obe/publisher\033[0m by default. These are the files" << ::std::endl
-       << "                      that the storage service serves to everyone (for example," << ::std::endl
-       << "                      the playlists), which are read from the title's" << ::std::endl
-       << "                      subdirectory (for example, \033[1m2010/\033[0m for IW4)." << ::std::endl;
+       << "\033[1m--publisher-files\033[0m \033[4mdir\033[0m    The directory with the publisher files," << ::std::endl
+       << "                         \033[1m/var/lib/obe/publisher\033[0m by default. These are the files" << ::std::endl
+       << "                         that the storage service serves to everyone (for" << ::std::endl
+       << "                         example, the playlists), which are read from the" << ::std::endl
+       << "                         title's subdirectory (for example, \033[1m2010/\033[0m for IW4)." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--recordings\033[0m \033[4mdir\033[0m      The directory to store the match recordings that the" << ::std::endl
-       << "                      clients upload in, \033[1m/var/lib/obe/recordings\033[0m by default. It" << ::std::endl
-       << "                      is created if it does not exist." << ::std::endl;
+       << "\033[1m--recordings\033[0m \033[4mdir\033[0m         The directory to store the match recordings that the" << ::std::endl
+       << "                         clients upload in, \033[1m/var/lib/obe/recordings\033[0m by default." << ::std::endl
+       << "                         It is created if it does not exist." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--status\033[0m \033[4mfile\033[0m         The status file to publish to, \033[1m/run/obe/status\033[0m by" << ::std::endl
-       << "                      default. It is created if it does not exist, and only one" << ::std::endl
-       << "                      \033[1mobe\033[0m process may publish to it at a time. The file is" << ::std::endl
-       << "                      updated every second and so it should be on a" << ::std::endl
-       << "                      memory-backed filesystem." << ::std::endl;
+       << "\033[1m--metrics-period\033[0m \033[4msec\033[0m     The period over which the server metrics are recorded" << ::std::endl
+       << "                         in the database for the dashboard to show their" << ::std::endl
+       << "                         history, in seconds, \033[1m60\033[0m (one minute) by default. It" << ::std::endl
+       << "                         must be between 10 and 86400 (one day)." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--version\033[0m             Print version and exit." << ::std::endl;
+       << "\033[1m--metrics-retention\033[0m \033[4mdays\033[0m How long the recorded server metrics are kept, in" << ::std::endl
+       << "                         days, \033[1m90\033[0m by default. Zero keeps them forever." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--help\033[0m                Print usage information and exit." << ::std::endl;
+       << "\033[1m--status\033[0m \033[4mfile\033[0m            The status file to publish to, \033[1m/run/obe/status\033[0m by" << ::std::endl
+       << "                         default. It is created if it does not exist, and only" << ::std::endl
+       << "                         one \033[1mobe\033[0m process may publish to it at a time. The file" << ::std::endl
+       << "                         is updated every second and so it should be on a" << ::std::endl
+       << "                         memory-backed filesystem." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--version\033[0m                Print version and exit." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--help\033[0m                   Print usage information and exit." << ::std::endl;
 
     p = ::obe::cli::usage_para::option;
 
@@ -714,6 +749,12 @@ namespace obe
       _cli_options_map_["--recordings"] =
       &::obe::cli::thunk< options, std::string, &options::recordings_,
         &options::recordings_specified_ >;
+      _cli_options_map_["--metrics-period"] =
+      &::obe::cli::thunk< options, std::uint32_t, &options::metrics_period_,
+        &options::metrics_period_specified_ >;
+      _cli_options_map_["--metrics-retention"] =
+      &::obe::cli::thunk< options, std::uint32_t, &options::metrics_retention_,
+        &options::metrics_retention_specified_ >;
       _cli_options_map_["--status"] =
       &::obe::cli::thunk< options, std::string, &options::status_,
         &options::status_specified_ >;

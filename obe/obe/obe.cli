@@ -108,6 +108,21 @@ namespace obe
        not exist."
     }
 
+    std::uint32_t --metrics-period = 60
+    {
+      "<sec>",
+      "The period over which the server metrics are recorded in the database
+       for the dashboard to show their history, in seconds, \cb{60} (one
+       minute) by default. It must be between 10 and 86400 (one day)."
+    }
+
+    std::uint32_t --metrics-retention = 90
+    {
+      "<days>",
+      "How long the recorded server metrics are kept, in days, \cb{90} by
+       default. Zero keeps them forever."
+    }
+
     std::string --status = "/run/obe/status"
     {
       "<file>",

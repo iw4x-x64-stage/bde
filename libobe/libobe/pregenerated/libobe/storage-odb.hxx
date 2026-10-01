@@ -400,6 +400,90 @@ namespace odb
     callback (database&, const object_type&, callback_event);
   };
 
+  // metric_sample
+  //
+  template <>
+  struct class_traits< ::obe::metric_sample >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::metric_sample >
+  {
+    public:
+    typedef ::obe::metric_sample object_type;
+    typedef ::obe::metric_sample* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::int64_t id_type;
+
+    static const bool auto_id = false;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
+  // playlist_sample
+  //
+  template <>
+  struct class_traits< ::obe::playlist_sample >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::playlist_sample >
+  {
+    public:
+    typedef ::obe::playlist_sample object_type;
+    typedef ::obe::playlist_sample* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::uint64_t id_type;
+
+    static const bool auto_id = true;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
   // friend_view
   //
   template <>
@@ -2409,6 +2493,533 @@ namespace odb
   {
   };
 
+  // metric_sample
+  //
+  template <typename A>
+  struct query_columns< ::obe::metric_sample, id_sqlite, A >
+  {
+    // time
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    time_type_;
+
+    static const time_type_ time;
+
+    // players
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    players_type_;
+
+    static const players_type_ players;
+
+    // connections
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    connections_type_;
+
+    static const connections_type_ connections;
+
+    // playing
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    playing_type_;
+
+    static const playing_type_ playing;
+
+    // sessions
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    sessions_type_;
+
+    static const sessions_type_ sessions;
+
+    // loop_busy
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    loop_busy_type_;
+
+    static const loop_busy_type_ loop_busy;
+
+    // loop_max
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    loop_max_type_;
+
+    static const loop_max_type_ loop_max;
+
+    // handler_max
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    handler_max_type_;
+
+    static const handler_max_type_ handler_max;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::time_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  time (A::table_name, "\"time\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::players_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  players (A::table_name, "\"players\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::connections_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  connections (A::table_name, "\"connections\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::playing_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  playing (A::table_name, "\"playing\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::sessions_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  sessions (A::table_name, "\"sessions\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::loop_busy_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  loop_busy (A::table_name, "\"loop_busy\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::loop_max_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  loop_max (A::table_name, "\"loop_max\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::metric_sample, id_sqlite, A >::handler_max_type_
+  query_columns< ::obe::metric_sample, id_sqlite, A >::
+  handler_max (A::table_name, "\"handler_max\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::metric_sample, id_sqlite, A >:
+    query_columns< ::obe::metric_sample, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::metric_sample, id_sqlite >:
+    public access::object_traits< ::obe::metric_sample >
+  {
+    public:
+    struct id_image_type
+    {
+      long long id_value;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // time
+      //
+      long long time_value;
+      bool time_null;
+
+      // players
+      //
+      long long players_value;
+      bool players_null;
+
+      // connections
+      //
+      long long connections_value;
+      bool connections_null;
+
+      // playing
+      //
+      long long playing_value;
+      bool playing_null;
+
+      // sessions
+      //
+      long long sessions_value;
+      bool sessions_null;
+
+      // loop_busy
+      //
+      long long loop_busy_value;
+      bool loop_busy_null;
+
+      // loop_max
+      //
+      long long loop_max_value;
+      bool loop_max_null;
+
+      // handler_max
+      //
+      long long handler_max_value;
+      bool handler_max_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 8UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, const object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::metric_sample, id_common >:
+    public access::object_traits_impl< ::obe::metric_sample, id_sqlite >
+  {
+  };
+
+  // playlist_sample
+  //
+  template <typename A>
+  struct query_columns< ::obe::playlist_sample, id_sqlite, A >
+  {
+    // id
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    id_type_;
+
+    static const id_type_ id;
+
+    // time
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    time_type_;
+
+    static const time_type_ time;
+
+    // playlist
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    playlist_type_;
+
+    static const playlist_type_ playlist;
+
+    // players
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    players_type_;
+
+    static const players_type_ players;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::playlist_sample, id_sqlite, A >::id_type_
+  query_columns< ::obe::playlist_sample, id_sqlite, A >::
+  id (A::table_name, "\"id\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::playlist_sample, id_sqlite, A >::time_type_
+  query_columns< ::obe::playlist_sample, id_sqlite, A >::
+  time (A::table_name, "\"time\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::playlist_sample, id_sqlite, A >::playlist_type_
+  query_columns< ::obe::playlist_sample, id_sqlite, A >::
+  playlist (A::table_name, "\"playlist\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::playlist_sample, id_sqlite, A >::players_type_
+  query_columns< ::obe::playlist_sample, id_sqlite, A >::
+  players (A::table_name, "\"players\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::playlist_sample, id_sqlite, A >:
+    query_columns< ::obe::playlist_sample, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::playlist_sample, id_sqlite >:
+    public access::object_traits< ::obe::playlist_sample >
+  {
+    public:
+    struct id_image_type
+    {
+      long long id_value;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // id
+      //
+      long long id_value;
+      bool id_null;
+
+      // time
+      //
+      long long time_value;
+      bool time_null;
+
+      // playlist
+      //
+      long long playlist_value;
+      bool playlist_null;
+
+      // players
+      //
+      long long players_value;
+      bool players_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const id_image_type&);
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 4UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::playlist_sample, id_common >:
+    public access::object_traits_impl< ::obe::playlist_sample, id_sqlite >
+  {
+  };
+
   // user_file_info
   //
   template <>
@@ -2762,6 +3373,10 @@ namespace odb
   // online_user
   //
   // recording
+  //
+  // metric_sample
+  //
+  // playlist_sample
   //
   // friend_view
   //

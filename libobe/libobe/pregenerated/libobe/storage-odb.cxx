@@ -6420,6 +6420,1581 @@ namespace odb
     return st.execute ();
   }
 
+  // metric_sample
+  //
+
+  struct access::object_traits_impl< ::obe::metric_sample, id_sqlite >::extra_statement_cache_type
+  {
+    extra_statement_cache_type (
+      sqlite::connection&,
+      image_type&,
+      id_image_type&,
+      sqlite::binding&,
+      sqlite::binding&)
+    {
+    }
+  };
+
+  access::object_traits_impl< ::obe::metric_sample, id_sqlite >::id_type
+  access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  id (const image_type& i)
+  {
+    sqlite::database* db (0);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    id_type id;
+    {
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        id,
+        i.time_value,
+        i.time_null);
+    }
+
+    return id;
+  }
+
+  bool access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  grow (image_type& i,
+        bool* t)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (t);
+
+    bool grew (false);
+
+    // time
+    //
+    t[0UL] = false;
+
+    // players
+    //
+    t[1UL] = false;
+
+    // connections
+    //
+    t[2UL] = false;
+
+    // playing
+    //
+    t[3UL] = false;
+
+    // sessions
+    //
+    t[4UL] = false;
+
+    // loop_busy
+    //
+    t[5UL] = false;
+
+    // loop_max
+    //
+    t[6UL] = false;
+
+    // handler_max
+    //
+    t[7UL] = false;
+
+    return grew;
+  }
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  bind (sqlite::bind* b,
+        image_type& i,
+        sqlite::statement_kind sk)
+  {
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    using namespace sqlite;
+
+    std::size_t n (0);
+
+    // time
+    //
+    if (sk != statement_update)
+    {
+      b[n].type = sqlite::bind::integer;
+      b[n].buffer = &i.time_value;
+      b[n].is_null = &i.time_null;
+      n++;
+    }
+
+    // players
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.players_value;
+    b[n].is_null = &i.players_null;
+    n++;
+
+    // connections
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.connections_value;
+    b[n].is_null = &i.connections_null;
+    n++;
+
+    // playing
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.playing_value;
+    b[n].is_null = &i.playing_null;
+    n++;
+
+    // sessions
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.sessions_value;
+    b[n].is_null = &i.sessions_null;
+    n++;
+
+    // loop_busy
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.loop_busy_value;
+    b[n].is_null = &i.loop_busy_null;
+    n++;
+
+    // loop_max
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.loop_max_value;
+    b[n].is_null = &i.loop_max_null;
+    n++;
+
+    // handler_max
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.handler_max_value;
+    b[n].is_null = &i.handler_max_null;
+    n++;
+  }
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  bind (sqlite::bind* b, id_image_type& i)
+  {
+    std::size_t n (0);
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.id_value;
+    b[n].is_null = &i.id_null;
+  }
+
+  bool access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  init (image_type& i,
+        const object_type& o,
+        sqlite::statement_kind sk)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    using namespace sqlite;
+
+    bool grew (false);
+
+    // time
+    //
+    if (sk == statement_insert)
+    {
+      ::int64_t const& v =
+        o.time;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.time_value,
+        is_null,
+        v);
+      i.time_null = is_null;
+    }
+
+    // players
+    //
+    {
+      ::uint32_t const& v =
+        o.players;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_image (
+        i.players_value,
+        is_null,
+        v);
+      i.players_null = is_null;
+    }
+
+    // connections
+    //
+    {
+      ::uint32_t const& v =
+        o.connections;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_image (
+        i.connections_value,
+        is_null,
+        v);
+      i.connections_null = is_null;
+    }
+
+    // playing
+    //
+    {
+      ::uint32_t const& v =
+        o.playing;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_image (
+        i.playing_value,
+        is_null,
+        v);
+      i.playing_null = is_null;
+    }
+
+    // sessions
+    //
+    {
+      ::uint32_t const& v =
+        o.sessions;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_image (
+        i.sessions_value,
+        is_null,
+        v);
+      i.sessions_null = is_null;
+    }
+
+    // loop_busy
+    //
+    {
+      ::int64_t const& v =
+        o.loop_busy;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.loop_busy_value,
+        is_null,
+        v);
+      i.loop_busy_null = is_null;
+    }
+
+    // loop_max
+    //
+    {
+      ::int64_t const& v =
+        o.loop_max;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.loop_max_value,
+        is_null,
+        v);
+      i.loop_max_null = is_null;
+    }
+
+    // handler_max
+    //
+    {
+      ::int64_t const& v =
+        o.handler_max;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.handler_max_value,
+        is_null,
+        v);
+      i.handler_max_null = is_null;
+    }
+
+    return grew;
+  }
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  init (object_type& o,
+        const image_type& i,
+        database* db)
+  {
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    // time
+    //
+    {
+      ::int64_t& v =
+        o.time;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.time_value,
+        i.time_null);
+    }
+
+    // players
+    //
+    {
+      ::uint32_t& v =
+        o.players;
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.players_value,
+        i.players_null);
+    }
+
+    // connections
+    //
+    {
+      ::uint32_t& v =
+        o.connections;
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.connections_value,
+        i.connections_null);
+    }
+
+    // playing
+    //
+    {
+      ::uint32_t& v =
+        o.playing;
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.playing_value,
+        i.playing_null);
+    }
+
+    // sessions
+    //
+    {
+      ::uint32_t& v =
+        o.sessions;
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.sessions_value,
+        i.sessions_null);
+    }
+
+    // loop_busy
+    //
+    {
+      ::int64_t& v =
+        o.loop_busy;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.loop_busy_value,
+        i.loop_busy_null);
+    }
+
+    // loop_max
+    //
+    {
+      ::int64_t& v =
+        o.loop_max;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.loop_max_value,
+        i.loop_max_null);
+    }
+
+    // handler_max
+    //
+    {
+      ::int64_t& v =
+        o.handler_max;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.handler_max_value,
+        i.handler_max_null);
+    }
+  }
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  init (id_image_type& i, const id_type& id)
+  {
+    {
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.id_value,
+        is_null,
+        id);
+      i.id_null = is_null;
+    }
+  }
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::persist_statement[] =
+  "INSERT INTO \"metric_sample\" "
+  "(\"time\", "
+  "\"players\", "
+  "\"connections\", "
+  "\"playing\", "
+  "\"sessions\", "
+  "\"loop_busy\", "
+  "\"loop_max\", "
+  "\"handler_max\") "
+  "VALUES "
+  "(?, ?, ?, ?, ?, ?, ?, ?)";
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::find_statement[] =
+  "SELECT "
+  "\"metric_sample\".\"time\", "
+  "\"metric_sample\".\"players\", "
+  "\"metric_sample\".\"connections\", "
+  "\"metric_sample\".\"playing\", "
+  "\"metric_sample\".\"sessions\", "
+  "\"metric_sample\".\"loop_busy\", "
+  "\"metric_sample\".\"loop_max\", "
+  "\"metric_sample\".\"handler_max\" "
+  "FROM \"metric_sample\" "
+  "WHERE \"metric_sample\".\"time\"=?";
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::update_statement[] =
+  "UPDATE \"metric_sample\" "
+  "SET "
+  "\"players\"=?, "
+  "\"connections\"=?, "
+  "\"playing\"=?, "
+  "\"sessions\"=?, "
+  "\"loop_busy\"=?, "
+  "\"loop_max\"=?, "
+  "\"handler_max\"=? "
+  "WHERE \"time\"=?";
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::erase_statement[] =
+  "DELETE FROM \"metric_sample\" "
+  "WHERE \"time\"=?";
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::query_statement[] =
+  "SELECT "
+  "\"metric_sample\".\"time\", "
+  "\"metric_sample\".\"players\", "
+  "\"metric_sample\".\"connections\", "
+  "\"metric_sample\".\"playing\", "
+  "\"metric_sample\".\"sessions\", "
+  "\"metric_sample\".\"loop_busy\", "
+  "\"metric_sample\".\"loop_max\", "
+  "\"metric_sample\".\"handler_max\" "
+  "FROM \"metric_sample\"";
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::erase_query_statement[] =
+  "DELETE FROM \"metric_sample\"";
+
+  const char access::object_traits_impl< ::obe::metric_sample, id_sqlite >::table_name[] =
+  "\"metric_sample\"";
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  persist (database& db, const object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    callback (db,
+              obj,
+              callback_event::pre_persist);
+
+    image_type& im (sts.image ());
+    binding& imb (sts.insert_image_binding ());
+
+    if (init (im, obj, statement_insert))
+      im.version++;
+
+    if (im.version != sts.insert_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_insert);
+      sts.insert_image_version (im.version);
+      imb.version++;
+    }
+
+    insert_statement& st (sts.persist_statement ());
+    if (!st.execute ())
+      throw object_already_persistent ();
+
+    callback (db,
+              obj,
+              callback_event::post_persist);
+  }
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  update (database& db, const object_type& obj)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+
+    using namespace sqlite;
+    using sqlite::update_statement;
+
+    callback (db, obj, callback_event::pre_update);
+
+    sqlite::transaction& tr (sqlite::transaction::current ());
+    sqlite::connection& conn (tr.connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    id_image_type& idi (sts.id_image ());
+    init (idi, id (obj));
+
+    image_type& im (sts.image ());
+    if (init (im, obj, statement_update))
+      im.version++;
+
+    bool u (false);
+    binding& imb (sts.update_image_binding ());
+    if (im.version != sts.update_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_update);
+      sts.update_image_version (im.version);
+      imb.version++;
+      u = true;
+    }
+
+    binding& idb (sts.id_image_binding ());
+    if (idi.version != sts.update_id_image_version () ||
+        idb.version == 0)
+    {
+      if (idi.version != sts.id_image_version () ||
+          idb.version == 0)
+      {
+        bind (idb.bind, idi);
+        sts.id_image_version (idi.version);
+        idb.version++;
+      }
+
+      sts.update_id_image_version (idi.version);
+
+      if (!u)
+        imb.version++;
+    }
+
+    update_statement& st (sts.update_statement ());
+    if (st.execute () == 0)
+      throw object_not_persistent ();
+
+    callback (db, obj, callback_event::post_update);
+    pointer_cache_traits::update (db, obj);
+  }
+
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  erase (database& db, const id_type& id)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    id_image_type& i (sts.id_image ());
+    init (i, id);
+
+    binding& idb (sts.id_image_binding ());
+    if (i.version != sts.id_image_version () || idb.version == 0)
+    {
+      bind (idb.bind, i);
+      sts.id_image_version (i.version);
+      idb.version++;
+    }
+
+    if (sts.erase_statement ().execute () != 1)
+      throw object_not_persistent ();
+
+    pointer_cache_traits::erase (db, id);
+  }
+
+  access::object_traits_impl< ::obe::metric_sample, id_sqlite >::pointer_type
+  access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  find (database& db, const id_type& id)
+  {
+    using namespace sqlite;
+
+    {
+      pointer_type p (pointer_cache_traits::find (db, id));
+
+      if (!pointer_traits::null_ptr (p))
+        return p;
+    }
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+
+    if (l.locked ())
+    {
+      if (!find_ (sts, &id))
+        return pointer_type ();
+    }
+
+    pointer_type p (
+      access::object_factory<object_type, pointer_type>::create ());
+    pointer_traits::guard pg (p);
+
+    pointer_cache_traits::insert_guard ig (
+      pointer_cache_traits::insert (db, id, p));
+
+    object_type& obj (pointer_traits::get_ref (p));
+
+    if (l.locked ())
+    {
+      select_statement& st (sts.find_statement ());
+      ODB_POTENTIALLY_UNUSED (st);
+
+      callback (db, obj, callback_event::pre_load);
+      init (obj, sts.image (), &db);
+      load_ (sts, obj, false);
+      sts.load_delayed (nullptr);
+      l.unlock ();
+      callback (db, obj, callback_event::post_load);
+      pointer_cache_traits::load (ig.position ());
+    }
+    else
+      sts.delay_load (id, obj, ig.position ());
+
+    ig.release ();
+    pg.release ();
+    return p;
+  }
+
+  bool access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  find (database& db, const id_type& id, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+    assert (l.locked ()) /* Must be a top-level call. */;
+
+    if (!find_ (sts, &id))
+      return false;
+
+    select_statement& st (sts.find_statement ());
+    ODB_POTENTIALLY_UNUSED (st);
+
+    reference_cache_traits::position_type pos (
+      reference_cache_traits::insert (db, id, obj));
+    reference_cache_traits::insert_guard ig (pos);
+
+    callback (db, obj, callback_event::pre_load);
+    init (obj, sts.image (), &db);
+    load_ (sts, obj, false);
+    sts.load_delayed (nullptr);
+    l.unlock ();
+    callback (db, obj, callback_event::post_load);
+    reference_cache_traits::load (pos);
+    ig.release ();
+    return true;
+  }
+
+  bool access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  reload (database& db, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+    assert (l.locked ()) /* Must be a top-level call. */;
+
+    const id_type& id (object_traits_impl::id (obj));
+    if (!find_ (sts, &id))
+      return false;
+
+    select_statement& st (sts.find_statement ());
+    ODB_POTENTIALLY_UNUSED (st);
+
+    callback (db, obj, callback_event::pre_load);
+    init (obj, sts.image (), &db);
+    load_ (sts, obj, true);
+    sts.load_delayed (nullptr);
+    l.unlock ();
+    callback (db, obj, callback_event::post_load);
+    return true;
+  }
+
+  bool access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  find_ (statements_type& sts,
+         const id_type* id)
+  {
+    using namespace sqlite;
+
+    id_image_type& i (sts.id_image ());
+    init (i, *id);
+
+    binding& idb (sts.id_image_binding ());
+    if (i.version != sts.id_image_version () || idb.version == 0)
+    {
+      bind (idb.bind, i);
+      sts.id_image_version (i.version);
+      idb.version++;
+    }
+
+    image_type& im (sts.image ());
+    binding& imb (sts.select_image_binding ());
+
+    if (im.version != sts.select_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_select);
+      sts.select_image_version (im.version);
+      imb.version++;
+    }
+
+    select_statement& st (sts.find_statement ());
+
+    st.execute ();
+    auto_result ar (st);
+    select_statement::result r (st.fetch ());
+
+    return r != select_statement::no_data;
+  }
+
+  result< access::object_traits_impl< ::obe::metric_sample, id_sqlite >::object_type >
+  access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    image_type& im (sts.image ());
+    binding& imb (sts.select_image_binding ());
+
+    if (im.version != sts.select_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_select);
+      sts.select_image_version (im.version);
+      imb.version++;
+    }
+
+    std::string text (query_statement);
+    if (!q.empty ())
+    {
+      text += " ";
+      text += q.clause ();
+    }
+
+    q.init_parameters ();
+    std::shared_ptr<select_statement> st (
+      std::make_shared<select_statement> (
+        conn,
+        text,
+        false,
+        true,
+        q.parameters_binding (),
+        imb));
+
+    st->execute ();
+
+    std::shared_ptr<odb::object_result_impl<object_type>> r (
+      std::make_shared<sqlite::object_result_impl<object_type>> (
+        q, std::move (st), sts, nullptr));
+
+    return result<object_type> (std::move (r));
+  }
+
+  unsigned long long access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  erase_query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+
+    std::string text (erase_query_statement);
+    if (!q.empty ())
+    {
+      text += ' ';
+      text += q.clause ();
+    }
+
+    q.init_parameters ();
+    delete_statement st (
+      conn,
+      text,
+      q.parameters_binding ());
+
+    return st.execute ();
+  }
+
+  // playlist_sample
+  //
+
+  struct access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::extra_statement_cache_type
+  {
+    extra_statement_cache_type (
+      sqlite::connection&,
+      image_type&,
+      id_image_type&,
+      sqlite::binding&,
+      sqlite::binding&)
+    {
+    }
+  };
+
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::id_type
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  id (const id_image_type& i)
+  {
+    sqlite::database* db (0);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    id_type id;
+    {
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_value (
+        id,
+        i.id_value,
+        i.id_null);
+    }
+
+    return id;
+  }
+
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::id_type
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  id (const image_type& i)
+  {
+    sqlite::database* db (0);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    id_type id;
+    {
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_value (
+        id,
+        i.id_value,
+        i.id_null);
+    }
+
+    return id;
+  }
+
+  bool access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  grow (image_type& i,
+        bool* t)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (t);
+
+    bool grew (false);
+
+    // id
+    //
+    t[0UL] = false;
+
+    // time
+    //
+    t[1UL] = false;
+
+    // playlist
+    //
+    t[2UL] = false;
+
+    // players
+    //
+    t[3UL] = false;
+
+    return grew;
+  }
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  bind (sqlite::bind* b,
+        image_type& i,
+        sqlite::statement_kind sk)
+  {
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    using namespace sqlite;
+
+    std::size_t n (0);
+
+    // id
+    //
+    if (sk != statement_update)
+    {
+      b[n].type = sqlite::bind::integer;
+      b[n].buffer = &i.id_value;
+      b[n].is_null = &i.id_null;
+      n++;
+    }
+
+    // time
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.time_value;
+    b[n].is_null = &i.time_null;
+    n++;
+
+    // playlist
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.playlist_value;
+    b[n].is_null = &i.playlist_null;
+    n++;
+
+    // players
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.players_value;
+    b[n].is_null = &i.players_null;
+    n++;
+  }
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  bind (sqlite::bind* b, id_image_type& i)
+  {
+    std::size_t n (0);
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.id_value;
+    b[n].is_null = &i.id_null;
+  }
+
+  bool access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  init (image_type& i,
+        const object_type& o,
+        sqlite::statement_kind sk)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    using namespace sqlite;
+
+    bool grew (false);
+
+    // id
+    //
+    if (sk == statement_insert)
+    {
+      ::uint64_t const& v =
+        o.id;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_image (
+        i.id_value,
+        is_null,
+        v);
+      i.id_null = is_null;
+    }
+
+    // time
+    //
+    {
+      ::int64_t const& v =
+        o.time;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.time_value,
+        is_null,
+        v);
+      i.time_null = is_null;
+    }
+
+    // playlist
+    //
+    {
+      ::uint32_t const& v =
+        o.playlist;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_image (
+        i.playlist_value,
+        is_null,
+        v);
+      i.playlist_null = is_null;
+    }
+
+    // players
+    //
+    {
+      ::uint32_t const& v =
+        o.players;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_image (
+        i.players_value,
+        is_null,
+        v);
+      i.players_null = is_null;
+    }
+
+    return grew;
+  }
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  init (object_type& o,
+        const image_type& i,
+        database* db)
+  {
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    // id
+    //
+    {
+      ::uint64_t& v =
+        o.id;
+
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.id_value,
+        i.id_null);
+    }
+
+    // time
+    //
+    {
+      ::int64_t& v =
+        o.time;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.time_value,
+        i.time_null);
+    }
+
+    // playlist
+    //
+    {
+      ::uint32_t& v =
+        o.playlist;
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.playlist_value,
+        i.playlist_null);
+    }
+
+    // players
+    //
+    {
+      ::uint32_t& v =
+        o.players;
+
+      sqlite::value_traits<
+          ::uint32_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.players_value,
+        i.players_null);
+    }
+  }
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  init (id_image_type& i, const id_type& id)
+  {
+    {
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_image (
+        i.id_value,
+        is_null,
+        id);
+      i.id_null = is_null;
+    }
+  }
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::persist_statement[] =
+  "INSERT INTO \"playlist_sample\" "
+  "(\"id\", "
+  "\"time\", "
+  "\"playlist\", "
+  "\"players\") "
+  "VALUES "
+  "(?, ?, ?, ?)";
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::find_statement[] =
+  "SELECT "
+  "\"playlist_sample\".\"id\", "
+  "\"playlist_sample\".\"time\", "
+  "\"playlist_sample\".\"playlist\", "
+  "\"playlist_sample\".\"players\" "
+  "FROM \"playlist_sample\" "
+  "WHERE \"playlist_sample\".\"id\"=?";
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::update_statement[] =
+  "UPDATE \"playlist_sample\" "
+  "SET "
+  "\"time\"=?, "
+  "\"playlist\"=?, "
+  "\"players\"=? "
+  "WHERE \"id\"=?";
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::erase_statement[] =
+  "DELETE FROM \"playlist_sample\" "
+  "WHERE \"id\"=?";
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::query_statement[] =
+  "SELECT "
+  "\"playlist_sample\".\"id\", "
+  "\"playlist_sample\".\"time\", "
+  "\"playlist_sample\".\"playlist\", "
+  "\"playlist_sample\".\"players\" "
+  "FROM \"playlist_sample\"";
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::erase_query_statement[] =
+  "DELETE FROM \"playlist_sample\"";
+
+  const char access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::table_name[] =
+  "\"playlist_sample\"";
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  persist (database& db, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    callback (db,
+              static_cast<const object_type&> (obj),
+              callback_event::pre_persist);
+
+    image_type& im (sts.image ());
+    binding& imb (sts.insert_image_binding ());
+
+    if (init (im, obj, statement_insert))
+      im.version++;
+
+    im.id_null = true;
+
+    if (im.version != sts.insert_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_insert);
+      sts.insert_image_version (im.version);
+      imb.version++;
+    }
+
+    {
+      id_image_type& i (sts.id_image ());
+      binding& b (sts.id_image_binding ());
+      if (i.version != sts.id_image_version () || b.version == 0)
+      {
+        bind (b.bind, i);
+        sts.id_image_version (i.version);
+        b.version++;
+      }
+    }
+
+    insert_statement& st (sts.persist_statement ());
+    if (!st.execute ())
+      throw object_already_persistent ();
+
+    obj.id = id (sts.id_image ());
+
+    callback (db,
+              static_cast<const object_type&> (obj),
+              callback_event::post_persist);
+  }
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  update (database& db, const object_type& obj)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+
+    using namespace sqlite;
+    using sqlite::update_statement;
+
+    callback (db, obj, callback_event::pre_update);
+
+    sqlite::transaction& tr (sqlite::transaction::current ());
+    sqlite::connection& conn (tr.connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    id_image_type& idi (sts.id_image ());
+    init (idi, id (obj));
+
+    image_type& im (sts.image ());
+    if (init (im, obj, statement_update))
+      im.version++;
+
+    bool u (false);
+    binding& imb (sts.update_image_binding ());
+    if (im.version != sts.update_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_update);
+      sts.update_image_version (im.version);
+      imb.version++;
+      u = true;
+    }
+
+    binding& idb (sts.id_image_binding ());
+    if (idi.version != sts.update_id_image_version () ||
+        idb.version == 0)
+    {
+      if (idi.version != sts.id_image_version () ||
+          idb.version == 0)
+      {
+        bind (idb.bind, idi);
+        sts.id_image_version (idi.version);
+        idb.version++;
+      }
+
+      sts.update_id_image_version (idi.version);
+
+      if (!u)
+        imb.version++;
+    }
+
+    update_statement& st (sts.update_statement ());
+    if (st.execute () == 0)
+      throw object_not_persistent ();
+
+    callback (db, obj, callback_event::post_update);
+    pointer_cache_traits::update (db, obj);
+  }
+
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  erase (database& db, const id_type& id)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    id_image_type& i (sts.id_image ());
+    init (i, id);
+
+    binding& idb (sts.id_image_binding ());
+    if (i.version != sts.id_image_version () || idb.version == 0)
+    {
+      bind (idb.bind, i);
+      sts.id_image_version (i.version);
+      idb.version++;
+    }
+
+    if (sts.erase_statement ().execute () != 1)
+      throw object_not_persistent ();
+
+    pointer_cache_traits::erase (db, id);
+  }
+
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::pointer_type
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  find (database& db, const id_type& id)
+  {
+    using namespace sqlite;
+
+    {
+      pointer_type p (pointer_cache_traits::find (db, id));
+
+      if (!pointer_traits::null_ptr (p))
+        return p;
+    }
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+
+    if (l.locked ())
+    {
+      if (!find_ (sts, &id))
+        return pointer_type ();
+    }
+
+    pointer_type p (
+      access::object_factory<object_type, pointer_type>::create ());
+    pointer_traits::guard pg (p);
+
+    pointer_cache_traits::insert_guard ig (
+      pointer_cache_traits::insert (db, id, p));
+
+    object_type& obj (pointer_traits::get_ref (p));
+
+    if (l.locked ())
+    {
+      select_statement& st (sts.find_statement ());
+      ODB_POTENTIALLY_UNUSED (st);
+
+      callback (db, obj, callback_event::pre_load);
+      init (obj, sts.image (), &db);
+      load_ (sts, obj, false);
+      sts.load_delayed (nullptr);
+      l.unlock ();
+      callback (db, obj, callback_event::post_load);
+      pointer_cache_traits::load (ig.position ());
+    }
+    else
+      sts.delay_load (id, obj, ig.position ());
+
+    ig.release ();
+    pg.release ();
+    return p;
+  }
+
+  bool access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  find (database& db, const id_type& id, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+    assert (l.locked ()) /* Must be a top-level call. */;
+
+    if (!find_ (sts, &id))
+      return false;
+
+    select_statement& st (sts.find_statement ());
+    ODB_POTENTIALLY_UNUSED (st);
+
+    reference_cache_traits::position_type pos (
+      reference_cache_traits::insert (db, id, obj));
+    reference_cache_traits::insert_guard ig (pos);
+
+    callback (db, obj, callback_event::pre_load);
+    init (obj, sts.image (), &db);
+    load_ (sts, obj, false);
+    sts.load_delayed (nullptr);
+    l.unlock ();
+    callback (db, obj, callback_event::post_load);
+    reference_cache_traits::load (pos);
+    ig.release ();
+    return true;
+  }
+
+  bool access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  reload (database& db, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+    assert (l.locked ()) /* Must be a top-level call. */;
+
+    const id_type& id (object_traits_impl::id (obj));
+    if (!find_ (sts, &id))
+      return false;
+
+    select_statement& st (sts.find_statement ());
+    ODB_POTENTIALLY_UNUSED (st);
+
+    callback (db, obj, callback_event::pre_load);
+    init (obj, sts.image (), &db);
+    load_ (sts, obj, true);
+    sts.load_delayed (nullptr);
+    l.unlock ();
+    callback (db, obj, callback_event::post_load);
+    return true;
+  }
+
+  bool access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  find_ (statements_type& sts,
+         const id_type* id)
+  {
+    using namespace sqlite;
+
+    id_image_type& i (sts.id_image ());
+    init (i, *id);
+
+    binding& idb (sts.id_image_binding ());
+    if (i.version != sts.id_image_version () || idb.version == 0)
+    {
+      bind (idb.bind, i);
+      sts.id_image_version (i.version);
+      idb.version++;
+    }
+
+    image_type& im (sts.image ());
+    binding& imb (sts.select_image_binding ());
+
+    if (im.version != sts.select_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_select);
+      sts.select_image_version (im.version);
+      imb.version++;
+    }
+
+    select_statement& st (sts.find_statement ());
+
+    st.execute ();
+    auto_result ar (st);
+    select_statement::result r (st.fetch ());
+
+    return r != select_statement::no_data;
+  }
+
+  result< access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::object_type >
+  access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    image_type& im (sts.image ());
+    binding& imb (sts.select_image_binding ());
+
+    if (im.version != sts.select_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_select);
+      sts.select_image_version (im.version);
+      imb.version++;
+    }
+
+    std::string text (query_statement);
+    if (!q.empty ())
+    {
+      text += " ";
+      text += q.clause ();
+    }
+
+    q.init_parameters ();
+    std::shared_ptr<select_statement> st (
+      std::make_shared<select_statement> (
+        conn,
+        text,
+        false,
+        true,
+        q.parameters_binding (),
+        imb));
+
+    st->execute ();
+
+    std::shared_ptr<odb::object_result_impl<object_type>> r (
+      std::make_shared<sqlite::object_result_impl<object_type>> (
+        q, std::move (st), sts, nullptr));
+
+    return result<object_type> (std::move (r));
+  }
+
+  unsigned long long access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  erase_query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+
+    std::string text (erase_query_statement);
+    if (!q.empty ())
+    {
+      text += ' ';
+      text += q.clause ();
+    }
+
+    q.init_parameters ();
+    delete_statement st (
+      conn,
+      text,
+      q.parameters_binding ());
+
+    return st.execute ();
+  }
+
   // friend_view
   //
 
@@ -6559,11 +8134,11 @@ namespace odb
     r += "FROM \"friendship\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:199:5
+    // From storage.hxx:237:5
     r += query_columns::friendship::friend_id == query_columns::known_user::user_id;
 
     r += " LEFT JOIN \"friendship\" AS \"back\" ON";
-    // From storage.hxx:200:5
+    // From storage.hxx:238:5
     r += query_columns::back::user_id == query_columns::friendship::friend_id && query_columns::back::friend_id == query_columns::friendship::user_id;
 
     if (!q.empty ())
@@ -6725,7 +8300,7 @@ namespace odb
     r += "FROM \"friend_request\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:218:5
+    // From storage.hxx:256:5
     r += query_columns::friend_request::to_id == query_columns::known_user::user_id;
 
     if (!q.empty ())
@@ -6887,7 +8462,7 @@ namespace odb
     r += "FROM \"friend_request\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:229:5
+    // From storage.hxx:267:5
     r += query_columns::friend_request::from_id == query_columns::known_user::user_id;
 
     if (!q.empty ())
@@ -7084,7 +8659,7 @@ namespace odb
     r += "FROM \"invite\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:242:5
+    // From storage.hxx:280:5
     r += query_columns::invite::from_id == query_columns::known_user::user_id;
 
     if (!q.empty ())
@@ -7158,6 +8733,8 @@ namespace odb
         }
         case 2:
         {
+          db.execute ("DROP TABLE IF EXISTS \"playlist_sample\"");
+          db.execute ("DROP TABLE IF EXISTS \"metric_sample\"");
           db.execute ("DROP TABLE IF EXISTS \"recording\"");
           db.execute ("DROP TABLE IF EXISTS \"online_user\"");
           db.execute ("DROP TABLE IF EXISTS \"invite\"");
@@ -7258,6 +8835,22 @@ namespace odb
                       "  ON \"recording\" (\"user_id\")");
           db.execute ("CREATE INDEX \"recording_created_at_i\"\n"
                       "  ON \"recording\" (\"created_at\")");
+          db.execute ("CREATE TABLE \"metric_sample\" (\n"
+                      "  \"time\" INTEGER NOT NULL PRIMARY KEY,\n"
+                      "  \"players\" INTEGER NOT NULL,\n"
+                      "  \"connections\" INTEGER NOT NULL,\n"
+                      "  \"playing\" INTEGER NOT NULL,\n"
+                      "  \"sessions\" INTEGER NOT NULL,\n"
+                      "  \"loop_busy\" INTEGER NOT NULL,\n"
+                      "  \"loop_max\" INTEGER NOT NULL,\n"
+                      "  \"handler_max\" INTEGER NOT NULL)");
+          db.execute ("CREATE TABLE \"playlist_sample\" (\n"
+                      "  \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n"
+                      "  \"time\" INTEGER NOT NULL,\n"
+                      "  \"playlist\" INTEGER NOT NULL,\n"
+                      "  \"players\" INTEGER NOT NULL)");
+          db.execute ("CREATE INDEX \"playlist_sample_time_i\"\n"
+                      "  ON \"playlist_sample\" (\"time\")");
           return true;
         }
         case 2:

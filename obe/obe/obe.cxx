@@ -63,6 +63,10 @@ namespace obe
       throw runtime_error ("invalid --max-connections value " +
                            to_string (ops.max_connections ()));
 
+    if (ops.metrics_period () < 10 || ops.metrics_period () > 86400)
+      throw runtime_error ("invalid --metrics-period value " +
+                           to_string (ops.metrics_period ()));
+
     // Make sure we can have a descriptor for each connection (plus a few of
     // our own), raising the soft limit if necessary.
     //
@@ -109,6 +113,8 @@ namespace obe
 
     c.publisher_files = ops.publisher_files ();
     c.recordings = ops.recordings ();
+    c.metrics_period = std::chrono::seconds (ops.metrics_period ());
+    c.metrics_retention = std::chrono::days (ops.metrics_retention ());
 
     path sf (ops.status ());
 

@@ -114,5 +114,30 @@
         <column name="created_at"/>
       </index>
     </table>
+    <table name="metric_sample" kind="object">
+      <column name="time" type="INTEGER" null="false"/>
+      <column name="players" type="INTEGER" null="false"/>
+      <column name="connections" type="INTEGER" null="false"/>
+      <column name="playing" type="INTEGER" null="false"/>
+      <column name="sessions" type="INTEGER" null="false"/>
+      <column name="loop_busy" type="INTEGER" null="false"/>
+      <column name="loop_max" type="INTEGER" null="false"/>
+      <column name="handler_max" type="INTEGER" null="false"/>
+      <primary-key>
+        <column name="time"/>
+      </primary-key>
+    </table>
+    <table name="playlist_sample" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="time" type="INTEGER" null="false"/>
+      <column name="playlist" type="INTEGER" null="false"/>
+      <column name="players" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="playlist_sample_time_i">
+        <column name="time"/>
+      </index>
+    </table>
   </model>
 </changelog>

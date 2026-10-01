@@ -22,11 +22,13 @@
 #include <odb/exception.hxx>
 
 #include <obe/http.hxx>
+#include <obe/metrics.hxx>
 #include <obe/presence.hxx>
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
 #include <obe/lobby-service.hxx>
 #include <obe/social-service.hxx>
+#include <obe/matchmaking-service.hxx>
 
 using namespace std;
 
@@ -316,6 +318,10 @@ namespace obe
     // Nobody is online yet, whatever a previous run left recorded.
     //
     forget_online (*state.db);
+
+    // The metrics history (see metrics.hxx).
+    //
+    metrics_recorder recorder (cf.metrics_period, cf.metrics_retention);
 
     // Make the social state revisions of this run differ from those of the
     // previous ones (see social_state::epoch for details), leaving plenty of
@@ -607,6 +613,35 @@ namespace obe
 
             publish_status (f, st);
 
+            // Sample the metrics for their history.
+            //
+            {
+              population p (count_population (state.matchmaking));
+
+              metrics m;
+              m.players = st.players;
+              m.connections = st.connections;
+              m.playing = static_cast<uint32_t> (p.players);
+              m.sessions =
+                static_cast<uint32_t> (state.matchmaking.sessions.size ());
+              m.loop_busy = loop_busy;
+              m.loop_max = loop_max;
+              m.handler_max = handler_max;
+
+              for (const auto& l: p.playlists)
+                m.playlists[l.first] = static_cast<uint32_t> (l.second);
+
+              try
+              {
+                recorder.sample (*state.db, m, st.updated);
+              }
+              catch (const odb::exception& e)
+              {
+                cerr << "warning: unable to record metrics: " << e.what ()
+                     << endl;
+              }
+            }
+
             loop_busy = loop_max = handler_max = nanoseconds (0);
 
             // Close the connections that went silent.
@@ -879,7 +914,7 @@ namespace obe
       loop_max = max (loop_max, b);
     }
 
-    // And nobody is online anymore.
+    // And nobody is online anymore, which is the last of the metrics.
     //
     try
     {
@@ -888,6 +923,15 @@ namespace obe
     catch (const odb::exception& e)
     {
       cerr << "warning: unable to forget online users: " << e.what () << endl;
+    }
+
+    try
+    {
+      recorder.flush (*state.db);
+    }
+    catch (const odb::exception& e)
+    {
+      cerr << "warning: unable to record metrics: " << e.what () << endl;
     }
 
     st.pid = 0;

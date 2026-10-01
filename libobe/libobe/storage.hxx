@@ -192,6 +192,44 @@ namespace obe
     #pragma db index("recording_created_at_i") member(created_at)
   };
 
+  // The server metrics over a period (see obe/metrics.hxx), which starts at
+  // the time (Unix) that identifies it. The players and connections are the
+  // most there were at any time, the event loop busy time is the average per
+  // second, and the longest batch and event are the longest of all.
+  //
+  #pragma db object table("metric_sample")
+  struct metric_sample
+  {
+    #pragma db id
+    std::int64_t time;
+
+    std::uint32_t players;
+    std::uint32_t connections;
+    std::uint32_t playing;      // In the advertised sessions.
+    std::uint32_t sessions;     // Advertised.
+
+    // Microseconds.
+    //
+    std::int64_t loop_busy;
+    std::int64_t loop_max;
+    std::int64_t handler_max;
+  };
+
+  // The most players there were in a playlist over a metrics period.
+  //
+  #pragma db object table("playlist_sample")
+  struct playlist_sample
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::int64_t  time;
+    std::uint32_t playlist;
+    std::uint32_t players;
+
+    #pragma db index("playlist_sample_time_i") member(time)
+  };
+
   // A user's friend, with their name (if known) and whether they have
   // befriended the user back.
   //

@@ -250,6 +250,64 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (e);
   }
 
+  // metric_sample
+  //
+
+  inline
+  access::object_traits< ::obe::metric_sample >::id_type
+  access::object_traits< ::obe::metric_sample >::
+  id (const object_type& o)
+  {
+    return o.time;
+  }
+
+  inline
+  void access::object_traits< ::obe::metric_sample >::
+  callback (database& db, object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  inline
+  void access::object_traits< ::obe::metric_sample >::
+  callback (database& db, const object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // playlist_sample
+  //
+
+  inline
+  access::object_traits< ::obe::playlist_sample >::id_type
+  access::object_traits< ::obe::playlist_sample >::
+  id (const object_type& o)
+  {
+    return o.id;
+  }
+
+  inline
+  void access::object_traits< ::obe::playlist_sample >::
+  callback (database& db, object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  inline
+  void access::object_traits< ::obe::playlist_sample >::
+  callback (database& db, const object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
   // friend_view
   //
 
@@ -474,6 +532,50 @@ namespace odb
 
   inline
   void access::object_traits_impl< ::obe::recording, id_sqlite >::
+  load_ (statements_type& sts,
+         object_type& obj,
+         bool)
+  {
+    ODB_POTENTIALLY_UNUSED (sts);
+    ODB_POTENTIALLY_UNUSED (obj);
+  }
+
+  // metric_sample
+  //
+
+  inline
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  erase (database& db, const object_type& obj)
+  {
+    callback (db, obj, callback_event::pre_erase);
+    erase (db, id (obj));
+    callback (db, obj, callback_event::post_erase);
+  }
+
+  inline
+  void access::object_traits_impl< ::obe::metric_sample, id_sqlite >::
+  load_ (statements_type& sts,
+         object_type& obj,
+         bool)
+  {
+    ODB_POTENTIALLY_UNUSED (sts);
+    ODB_POTENTIALLY_UNUSED (obj);
+  }
+
+  // playlist_sample
+  //
+
+  inline
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
+  erase (database& db, const object_type& obj)
+  {
+    callback (db, obj, callback_event::pre_erase);
+    erase (db, id (obj));
+    callback (db, obj, callback_event::post_erase);
+  }
+
+  inline
+  void access::object_traits_impl< ::obe::playlist_sample, id_sqlite >::
   load_ (statements_type& sts,
          object_type& obj,
          bool)

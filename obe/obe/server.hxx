@@ -54,6 +54,11 @@ namespace obe
     path                 publisher_files;
     path                 recordings;
 
+    // The metrics history period and retention (see metrics.hxx).
+    //
+    std::chrono::seconds metrics_period {60};
+    std::chrono::seconds metrics_retention {std::chrono::days (90)};
+
     // The maximum number of connections to serve at once. The connections
     // beyond it wait (in the listening backlog) for others to close.
     //
