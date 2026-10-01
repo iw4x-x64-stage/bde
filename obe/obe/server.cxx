@@ -19,6 +19,8 @@
 #include <cstring>  // strerror(), memcpy()
 #include <iostream>
 
+#include <odb/exception.hxx>
+
 #include <obe/http.hxx>
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
@@ -433,8 +435,24 @@ namespace obe
         if (!r)
           break;
 
-        optional<http_response> p (
-          handle_request (state, c, *r, system_clock::now ()));
+        // Note that a database failure fails the request but not the
+        // server.
+        //
+        optional<http_response> p;
+        try
+        {
+          p = handle_request (state, c, *r, system_clock::now ());
+        }
+        catch (const odb::exception& e)
+        {
+          warn (c, string ("database failure: ") + e.what ());
+
+          http_response x;
+          x.status = http::status::internal_server_error;
+          x.content_type = "text/plain";
+          x.body = "database failure\n";
+          p = move (x);
+        }
 
         if (p)
         {
@@ -774,6 +792,16 @@ namespace obe
                         //
                         warn (c, x.what ());
                         ok = c.closing;
+                      }
+                      catch (const odb::exception& x)
+                      {
+                        // The services that can tell the client handle
+                        // their database failures (see service_failure),
+                        // so this one leaves the session in an unknown
+                        // state.
+                        //
+                        warn (c, string ("database failure: ") + x.what ());
+                        ok = false;
                       }
 
                       break;

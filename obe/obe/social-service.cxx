@@ -4,6 +4,7 @@
 #include <obe/social-service.hxx>
 
 #include <charconv>  // from_chars()
+#include <iostream>
 #include <algorithm> // sort(), unique(), min()
 
 #include <boost/json/parse.hpp>
@@ -11,6 +12,7 @@
 #include <boost/json/serialize.hpp>
 
 #include <odb/database.hxx>
+#include <odb/exception.hxx>
 #include <odb/transaction.hxx>
 
 #include <libobe/storage-odb.hxx>
@@ -1169,7 +1171,18 @@ namespace obe
       for (uint64_t u: gone)
       {
         s.seen.erase (u);
-        bump_watchers_of (st, u);
+
+        // If the database fails, the watchers only learn of it with the
+        // next change.
+        //
+        try
+        {
+          bump_watchers_of (st, u);
+        }
+        catch (const odb::exception& e)
+        {
+          cerr << "warning: database failure: " << e.what () << endl;
+        }
       }
     }
 
@@ -1191,9 +1204,19 @@ namespace obe
       // Note that answering touches the user, which may bump (but not
       // unblock) others.
       //
-      touch (st, x.user, now);
+      http_response r;
+      try
+      {
+        touch (st, x.user, now);
+        r = social_response (st, x.user, now);
+      }
+      catch (const odb::exception& e)
+      {
+        cerr << "warning: database failure: " << e.what () << endl;
+        r = result (http::status::internal_server_error, "database failure");
+      }
 
-      append_response (*x.c, social_response (st, x.user, now), x.keep_alive);
+      append_response (*x.c, r, x.keep_alive);
       x.c->waiting = false;
       st.woken.push_back (x.c);
     }

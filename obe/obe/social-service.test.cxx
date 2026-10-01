@@ -8,6 +8,8 @@
 #include <boost/json/value.hpp>
 #include <boost/json/serialize.hpp>
 
+#include <odb/transaction.hxx>
+
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
@@ -390,4 +392,31 @@ main ()
           http::status::not_found);
   assert (call (st, http::verb::get, "/titles/1/invites").status ==
           http::status::method_not_allowed);
+
+  // Test that a database failure fails the deferred response rather than
+  // the server.
+  //
+  {
+    http_request rq (http::verb::get,
+                     "/iw4x/social/1?since=" +
+                     to_string (social_revision (st.social, 1)) + "&wait=5",
+                     11);
+
+    connection c;
+    assert (!handle_social (st, c, rq, "/iw4x/social/1", now));
+
+    {
+      odb::transaction t (db->begin ());
+      db->execute ("DROP TABLE friendship");
+      t.commit ();
+    }
+
+    answer_social_waiters (st,
+                           steady_clock::now () + std::chrono::seconds (10));
+
+    assert (!c.waiting && st.social.waiters.empty ());
+
+    string o (c.out.begin (), c.out.end ());
+    assert (o.starts_with ("HTTP/1.1 500 "));
+  }
 }
