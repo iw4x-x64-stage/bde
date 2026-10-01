@@ -65,13 +65,14 @@ parse_seed (const string& s)
 //        argv[0] encrypt <key> <seed> <data>
 //        argv[0] decrypt <key> <seed> <data>
 //        argv[0] hmac <key> <data>
+//        argv[0] sha256 <data>
 //        argv[0] random <size>
 //        argv[0] seal <key> <nonce> <ad> <data>
 //        argv[0] open <key> <nonce> <ad> <data> <tag>
 //
 // Print in hex the IV derived from the seed, the data encrypted or
 // decrypted with the key and the IV derived from the seed, the HMAC of the
-// data, the specified number of random bytes, the data sealed with the key
+// data, the SHA-256 digest of the data, the specified number of random bytes, the data sealed with the key
 // and nonce (followed by the tag on the next line), or the data opened with
 // the key, nonce, and tag. The key, nonce, additional data, data, and tag
 // are specified in hex and the seed in decimal.
@@ -116,6 +117,14 @@ try
     char b[9];
     snprintf (b, sizeof (b), "%08x", message_hmac (d.data (), d.size (), k));
     cout << b << endl;
+  }
+  else if (c == "sha256")
+  {
+    assert (argc == 3);
+
+    vector<uint8_t> d (parse_hex (argv[2]));
+    sha256_digest h (sha256 (d.data (), d.size ()));
+    cout << format_hex (h.data (), h.size ()) << endl;
   }
   else if (c == "random")
   {

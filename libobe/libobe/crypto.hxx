@@ -25,6 +25,13 @@ namespace obe
   LIBOBE_SYMEXPORT void
   random_bytes (uint8_t*, size_t);
 
+  // Return the SHA-256 digest of the data.
+  //
+  using sha256_digest = array<uint8_t, 32>;
+
+  LIBOBE_SYMEXPORT sha256_digest
+  sha256 (const uint8_t*, size_t);
+
   // Message encryption.
   //
   // After the handshake, lobby messages are encrypted with 3DES in the CBC

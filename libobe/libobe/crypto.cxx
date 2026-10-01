@@ -47,6 +47,21 @@ namespace obe
       throw_crypto_error ("unable to generate random bytes");
   }
 
+  sha256_digest
+  sha256 (const uint8_t* d, size_t n)
+  {
+    LIBOBE_PRE (d != nullptr || n == 0);
+
+    sha256_digest r;
+    unsigned int rn;
+
+    if (EVP_Digest (d, n, r.data (), &rn, EVP_sha256 (), nullptr) != 1)
+      throw_crypto_error ("unable to calculate SHA-256 digest");
+
+    LIBOBE_ASSERT (rn == r.size ());
+    return r;
+  }
+
   uint32_t
   random_iv_seed ()
   {

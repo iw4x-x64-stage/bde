@@ -40,6 +40,14 @@ $* decrypt $k 12345678 $c >"$(p)2829000000000000"
   $* hmac $k "$(p)2829" >'fbb13307' : long
 }}
 
+: sha256
+: Test calculating the digest with the FIPS 180-2 test vectors
+:
+{{
+  $* sha256 '' >'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' : empty
+  $* sha256 616263 >'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' : abc
+}}
+
 : random
 : Test generating random bytes of the requested size
 :
