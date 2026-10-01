@@ -1,0 +1,186 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: parse
+:
+{{
+  : valid
+  : Test parsing the common forms, lower-casing only the domain
+  :
+  $* <<EOI >>EOO
+  parse alice@example.org
+  parse Alice.Smith@Example.ORG
+  parse alice+obe@mail.example.co.uk
+  parse o'brien_1!#$%&*=?^`{|}~-@example.org
+  parse alice@xn--bcher-kva.example
+  parse alice@123.example
+  EOI
+  alice@example.org
+  Alice.Smith@example.org
+  alice+obe@mail.example.co.uk
+  o'brien_1!#$%&*=?^`{|}~-@example.org
+  alice@xn--bcher-kva.example
+  alice@123.example
+  EOO
+
+  : invalid
+  : Test rejecting the addresses that are malformed or unusual
+  :
+  $* <<EOI >>EOO
+  parse alice
+  parse @example.org
+  parse alice@
+  parse alice@@example.org
+  parse alice@b@example.org
+  parse .alice@example.org
+  parse alice.@example.org
+  parse al..ice@example.org
+  parse "alice"@example.org
+  parse al(ice)@example.org
+  parse alice@localhost
+  parse alice@[192.0.2.1]
+  parse alice@192.0.2.1
+  parse alice@-example.org
+  parse alice@example-.org
+  parse alice@example..org
+  parse alice@exa_mple.org
+  parse alice@exämple.org
+  parse alicé@example.org
+  EOI
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  EOO
+
+  : length
+  : Test the limits on the local part (64) and the address (254)
+  :
+  {
+    a = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    d = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    c = ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+    $* <"parse $a@example.org" >"$a@example.org"
+    $* <"parse $(a)a@example.org" >'invalid'
+    $* <"parse $a@$d.$d.$c" >"$a@$d.$d.$c"
+    $* <"parse $a@$d.$d.$(c)c" >'invalid'
+  }
+}}
+
+: domain
+:
+{{
+  : disposable
+  : Test matching the domain and its subdomains, regardless of the case
+  :
+  {
+    cat <<EOI >=domains
+    # The disposable domains.
+
+    mailinator.com
+    Temp-Mail.org.
+    EOI
+
+    $* domains <<EOI >>EOO
+    domain mailinator.com
+    domain MAILINATOR.com
+    domain eu.mailinator.com
+    domain temp-mail.org
+    domain notmailinator.com
+    domain mailinator.com.example
+    domain example.org
+    EOI
+    disposable-domain
+    disposable-domain
+    disposable-domain
+    disposable-domain
+    deliverable
+    deliverable
+    deliverable
+    EOO
+  }
+
+  : allowed
+  : Test never refusing the allowed domains
+  :
+  {
+    cat <<EOI >=domains
+    example.org
+    EOI
+    cat <<EOI >=hosts
+    mx.example.net
+    EOI
+    cat <<EOI >=allowed
+    corp.example.org
+    EOI
+
+    $* domains hosts allowed <<EOI >>EOO
+    domain example.org
+    domain corp.example.org
+    domain eu.corp.example.org
+    hosts corp.example.org mx.example.net
+    EOI
+    disposable-domain
+    deliverable
+    deliverable
+    deliverable
+    EOO
+  }
+
+  : invalid
+  : Test rejecting the file with an invalid domain
+  :
+  {
+    cat <<EOI >=domains
+    example.org
+
+    exa..mple.org
+    EOI
+
+    $* domains <'' 2>"error: domains:3: invalid domain 'exa..mple.org'" != 0
+  }
+}}
+
+: hosts
+:
+{
+  cat <<EOI >=domains
+  mailinator.com
+  EOI
+  cat <<EOI >=hosts
+  in.mail.tm
+  generator.email
+  EOI
+
+  $* domains hosts <<EOI >>EOO
+  hosts example.org mx.example.org
+  hosts example.org mx1.example.org in.mail.tm
+  hosts example.org MX.Generator.Email.
+  hosts example.org
+  hosts example.org .
+  hosts mailinator.com mx.example.org
+  EOI
+  deliverable
+  disposable-host
+  disposable-host
+  undeliverable
+  undeliverable
+  disposable-domain
+  EOO
+}
