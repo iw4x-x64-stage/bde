@@ -95,6 +95,112 @@ namespace obe
     #pragma db index("known_user_first_seen_i") member(first_seen)
   };
 
+  // A player account (see account.hxx), which owns the user id it is given
+  // when it is created, with the email address and the username (both
+  // compared regardless of the ASCII case) and the password hash (in the
+  // PHC string format, see password.hxx). The times are Unix.
+  //
+  #pragma db object table("account")
+  struct account
+  {
+    #pragma db id
+    std::uint64_t user_id;
+
+    #pragma db type("TEXT COLLATE NOCASE")
+    std::string email;
+
+    #pragma db type("TEXT COLLATE NOCASE")
+    std::string username;
+
+    std::string password;
+
+    std::int64_t created;
+    std::int64_t password_changed;
+    std::int64_t last_login; // 0 if never.
+
+    #pragma db index("account_email_i") unique member(email)
+    #pragma db index("account_username_i") unique member(username)
+  };
+
+  // A session of an account on a device, which the client keeps signed in
+  // with its token, identified by the SHA-256 hash of the token (in hex).
+  //
+  #pragma db object table("account_session")
+  struct account_session
+  {
+    #pragma db id
+    std::string token_hash;
+
+    std::uint64_t user_id;
+
+    std::int64_t created;
+    std::int64_t used;
+    std::int64_t expires;
+
+    // The client's IP address and user agent when signing in.
+    //
+    std::string address;
+    std::string agent;
+
+    #pragma db index("account_session_user_i") member(user_id)
+    #pragma db index("account_session_expires_i") member(expires)
+  };
+
+  // A code sent to an email address to prove that it is theirs: for a
+  // sign-up, which also holds the username and password hash of the account
+  // to create once the code is entered, or for a password reset. The code is
+  // identified by its SHA-256 hash (in hex).
+  //
+  #pragma db object table("email_code")
+  struct email_code
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::uint8_t purpose; // See code_purpose in account.hxx.
+
+    #pragma db type("TEXT COLLATE NOCASE")
+    std::string email;
+
+    std::string code_hash;
+
+    // For a sign-up (the username compared regardless of the case, as the
+    // account's).
+    //
+    #pragma db type("TEXT COLLATE NOCASE")
+    std::string username;
+
+    std::string password;
+
+    std::int64_t  created;
+    std::int64_t  expires;
+    std::uint32_t attempts; // Wrong codes entered.
+
+    #pragma db index("email_code_email_purpose_i") \
+      unique members(email, purpose)
+    #pragma db index("email_code_expires_i") member(expires)
+  };
+
+  // A mail waiting to be handed over for delivery (see obe/mail.hxx), to be
+  // tried again at the time (Unix) if the previous attempt failed.
+  //
+  #pragma db object table("outgoing_mail")
+  struct outgoing_mail
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::string recipient;
+    std::string subject;
+    std::string body;
+
+    std::int64_t  created;
+    std::uint32_t attempts;
+    std::int64_t  next_attempt;
+
+    #pragma db index("outgoing_mail_next_attempt_i") member(next_attempt)
+  };
+
   // A friendship, which is recorded both ways once a request is accepted.
   //
   #pragma db object table("friendship")

@@ -148,6 +148,174 @@ namespace odb
     callback (database&, const object_type&, callback_event);
   };
 
+  // account
+  //
+  template <>
+  struct class_traits< ::obe::account >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::account >
+  {
+    public:
+    typedef ::obe::account object_type;
+    typedef ::obe::account* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::uint64_t id_type;
+
+    static const bool auto_id = false;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
+  // account_session
+  //
+  template <>
+  struct class_traits< ::obe::account_session >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::account_session >
+  {
+    public:
+    typedef ::obe::account_session object_type;
+    typedef ::obe::account_session* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::std::string id_type;
+
+    static const bool auto_id = false;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
+  // email_code
+  //
+  template <>
+  struct class_traits< ::obe::email_code >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::email_code >
+  {
+    public:
+    typedef ::obe::email_code object_type;
+    typedef ::obe::email_code* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::uint64_t id_type;
+
+    static const bool auto_id = true;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
+  // outgoing_mail
+  //
+  template <>
+  struct class_traits< ::obe::outgoing_mail >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::outgoing_mail >
+  {
+    public:
+    typedef ::obe::outgoing_mail object_type;
+    typedef ::obe::outgoing_mail* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::uint64_t id_type;
+
+    static const bool auto_id = true;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
   // friendship
   //
   template <>
@@ -1212,6 +1380,1206 @@ namespace odb
   template <>
   class access::object_traits_impl< ::obe::known_user, id_common >:
     public access::object_traits_impl< ::obe::known_user, id_sqlite >
+  {
+  };
+
+  // account
+  //
+  template <typename A>
+  struct query_columns< ::obe::account, id_sqlite, A >
+  {
+    // user_id
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    user_id_type_;
+
+    static const user_id_type_ user_id;
+
+    // email
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    email_type_;
+
+    static const email_type_ email;
+
+    // username
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    username_type_;
+
+    static const username_type_ username;
+
+    // password
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    password_type_;
+
+    static const password_type_ password;
+
+    // created
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    created_type_;
+
+    static const created_type_ created;
+
+    // password_changed
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    password_changed_type_;
+
+    static const password_changed_type_ password_changed;
+
+    // last_login
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    last_login_type_;
+
+    static const last_login_type_ last_login;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::user_id_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  user_id (A::table_name, "\"user_id\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::email_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  email (A::table_name, "\"email\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::username_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  username (A::table_name, "\"username\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::password_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  password (A::table_name, "\"password\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::created_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  created (A::table_name, "\"created\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::password_changed_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  password_changed (A::table_name, "\"password_changed\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account, id_sqlite, A >::last_login_type_
+  query_columns< ::obe::account, id_sqlite, A >::
+  last_login (A::table_name, "\"last_login\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::account, id_sqlite, A >:
+    query_columns< ::obe::account, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::account, id_sqlite >:
+    public access::object_traits< ::obe::account >
+  {
+    public:
+    struct id_image_type
+    {
+      long long id_value;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // user_id
+      //
+      long long user_id_value;
+      bool user_id_null;
+
+      // email
+      //
+      details::buffer email_value;
+      std::size_t email_size;
+      bool email_null;
+
+      // username
+      //
+      details::buffer username_value;
+      std::size_t username_size;
+      bool username_null;
+
+      // password
+      //
+      details::buffer password_value;
+      std::size_t password_size;
+      bool password_null;
+
+      // created
+      //
+      long long created_value;
+      bool created_null;
+
+      // password_changed
+      //
+      long long password_changed_value;
+      bool password_changed_null;
+
+      // last_login
+      //
+      long long last_login_value;
+      bool last_login_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 7UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, const object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::account, id_common >:
+    public access::object_traits_impl< ::obe::account, id_sqlite >
+  {
+  };
+
+  // account_session
+  //
+  template <typename A>
+  struct query_columns< ::obe::account_session, id_sqlite, A >
+  {
+    // token_hash
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    token_hash_type_;
+
+    static const token_hash_type_ token_hash;
+
+    // user_id
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    user_id_type_;
+
+    static const user_id_type_ user_id;
+
+    // created
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    created_type_;
+
+    static const created_type_ created;
+
+    // used
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    used_type_;
+
+    static const used_type_ used;
+
+    // expires
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    expires_type_;
+
+    static const expires_type_ expires;
+
+    // address
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    address_type_;
+
+    static const address_type_ address;
+
+    // agent
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    agent_type_;
+
+    static const agent_type_ agent;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::token_hash_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  token_hash (A::table_name, "\"token_hash\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::user_id_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  user_id (A::table_name, "\"user_id\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::created_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  created (A::table_name, "\"created\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::used_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  used (A::table_name, "\"used\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::expires_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  expires (A::table_name, "\"expires\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::address_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  address (A::table_name, "\"address\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::account_session, id_sqlite, A >::agent_type_
+  query_columns< ::obe::account_session, id_sqlite, A >::
+  agent (A::table_name, "\"agent\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::account_session, id_sqlite, A >:
+    query_columns< ::obe::account_session, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::account_session, id_sqlite >:
+    public access::object_traits< ::obe::account_session >
+  {
+    public:
+    struct id_image_type
+    {
+      details::buffer id_value;
+      std::size_t id_size;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // token_hash
+      //
+      details::buffer token_hash_value;
+      std::size_t token_hash_size;
+      bool token_hash_null;
+
+      // user_id
+      //
+      long long user_id_value;
+      bool user_id_null;
+
+      // created
+      //
+      long long created_value;
+      bool created_null;
+
+      // used
+      //
+      long long used_value;
+      bool used_null;
+
+      // expires
+      //
+      long long expires_value;
+      bool expires_null;
+
+      // address
+      //
+      details::buffer address_value;
+      std::size_t address_size;
+      bool address_null;
+
+      // agent
+      //
+      details::buffer agent_value;
+      std::size_t agent_size;
+      bool agent_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 7UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, const object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::account_session, id_common >:
+    public access::object_traits_impl< ::obe::account_session, id_sqlite >
+  {
+  };
+
+  // email_code
+  //
+  template <typename A>
+  struct query_columns< ::obe::email_code, id_sqlite, A >
+  {
+    // id
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    id_type_;
+
+    static const id_type_ id;
+
+    // purpose
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint8_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    purpose_type_;
+
+    static const purpose_type_ purpose;
+
+    // email
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    email_type_;
+
+    static const email_type_ email;
+
+    // code_hash
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    code_hash_type_;
+
+    static const code_hash_type_ code_hash;
+
+    // username
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    username_type_;
+
+    static const username_type_ username;
+
+    // password
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    password_type_;
+
+    static const password_type_ password;
+
+    // created
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    created_type_;
+
+    static const created_type_ created;
+
+    // expires
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    expires_type_;
+
+    static const expires_type_ expires;
+
+    // attempts
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    attempts_type_;
+
+    static const attempts_type_ attempts;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::id_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  id (A::table_name, "\"id\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::purpose_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  purpose (A::table_name, "\"purpose\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::email_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  email (A::table_name, "\"email\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::code_hash_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  code_hash (A::table_name, "\"code_hash\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::username_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  username (A::table_name, "\"username\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::password_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  password (A::table_name, "\"password\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::created_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  created (A::table_name, "\"created\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::expires_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  expires (A::table_name, "\"expires\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::email_code, id_sqlite, A >::attempts_type_
+  query_columns< ::obe::email_code, id_sqlite, A >::
+  attempts (A::table_name, "\"attempts\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::email_code, id_sqlite, A >:
+    query_columns< ::obe::email_code, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::email_code, id_sqlite >:
+    public access::object_traits< ::obe::email_code >
+  {
+    public:
+    struct id_image_type
+    {
+      long long id_value;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // id
+      //
+      long long id_value;
+      bool id_null;
+
+      // purpose
+      //
+      long long purpose_value;
+      bool purpose_null;
+
+      // email
+      //
+      details::buffer email_value;
+      std::size_t email_size;
+      bool email_null;
+
+      // code_hash
+      //
+      details::buffer code_hash_value;
+      std::size_t code_hash_size;
+      bool code_hash_null;
+
+      // username
+      //
+      details::buffer username_value;
+      std::size_t username_size;
+      bool username_null;
+
+      // password
+      //
+      details::buffer password_value;
+      std::size_t password_size;
+      bool password_null;
+
+      // created
+      //
+      long long created_value;
+      bool created_null;
+
+      // expires
+      //
+      long long expires_value;
+      bool expires_null;
+
+      // attempts
+      //
+      long long attempts_value;
+      bool attempts_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const id_image_type&);
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 9UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::email_code, id_common >:
+    public access::object_traits_impl< ::obe::email_code, id_sqlite >
+  {
+  };
+
+  // outgoing_mail
+  //
+  template <typename A>
+  struct query_columns< ::obe::outgoing_mail, id_sqlite, A >
+  {
+    // id
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    id_type_;
+
+    static const id_type_ id;
+
+    // recipient
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    recipient_type_;
+
+    static const recipient_type_ recipient;
+
+    // subject
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    subject_type_;
+
+    static const subject_type_ subject;
+
+    // body
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    body_type_;
+
+    static const body_type_ body;
+
+    // created
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    created_type_;
+
+    static const created_type_ created;
+
+    // attempts
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint32_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    attempts_type_;
+
+    static const attempts_type_ attempts;
+
+    // next_attempt
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    next_attempt_type_;
+
+    static const next_attempt_type_ next_attempt;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::id_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  id (A::table_name, "\"id\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::recipient_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  recipient (A::table_name, "\"recipient\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::subject_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  subject (A::table_name, "\"subject\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::body_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  body (A::table_name, "\"body\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::created_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  created (A::table_name, "\"created\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::attempts_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  attempts (A::table_name, "\"attempts\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::outgoing_mail, id_sqlite, A >::next_attempt_type_
+  query_columns< ::obe::outgoing_mail, id_sqlite, A >::
+  next_attempt (A::table_name, "\"next_attempt\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::outgoing_mail, id_sqlite, A >:
+    query_columns< ::obe::outgoing_mail, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::outgoing_mail, id_sqlite >:
+    public access::object_traits< ::obe::outgoing_mail >
+  {
+    public:
+    struct id_image_type
+    {
+      long long id_value;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // id
+      //
+      long long id_value;
+      bool id_null;
+
+      // recipient
+      //
+      details::buffer recipient_value;
+      std::size_t recipient_size;
+      bool recipient_null;
+
+      // subject
+      //
+      details::buffer subject_value;
+      std::size_t subject_size;
+      bool subject_null;
+
+      // body
+      //
+      details::buffer body_value;
+      std::size_t body_size;
+      bool body_null;
+
+      // created
+      //
+      long long created_value;
+      bool created_null;
+
+      // attempts
+      //
+      long long attempts_value;
+      bool attempts_null;
+
+      // next_attempt
+      //
+      long long next_attempt_value;
+      bool next_attempt_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const id_image_type&);
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 7UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::outgoing_mail, id_common >:
+    public access::object_traits_impl< ::obe::outgoing_mail, id_sqlite >
   {
   };
 
@@ -3858,6 +5226,14 @@ namespace odb
   };
 
   // known_user
+  //
+  // account
+  //
+  // account_session
+  //
+  // email_code
+  //
+  // outgoing_mail
   //
   // friendship
   //

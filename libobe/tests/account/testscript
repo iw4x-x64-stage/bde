@@ -1,0 +1,413 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The default policy applies: the codes last 15 minutes (900 seconds) and
+# allow 5 wrong attempts, and the sessions last a year (31536000) and time
+# out after 90 days (7776000) idle.
+
+: username
+:
+{{
+  : valid
+  :
+  $* <<EOI >>EOO
+  username bob
+  username Alice_99
+  username x.y-z
+  username 123456789012345
+  EOI
+  ok
+  ok
+  ok
+  ok
+  EOO
+
+  : invalid
+  :
+  $* <<EOI >>EOO
+  username ab
+  username 1234567890123456
+  username _alice
+  username al ice
+  username alïce
+  username Admin
+  username IW4x-1A2B3C4D
+  EOI
+  username must be at least 3 characters long
+  username must be at most 15 characters long
+  username must start with a letter or digit
+  username may only contain letters, digits, '_', '-', and '.'
+  username may only contain letters, digits, '_', '-', and '.'
+  username is reserved
+  username is reserved
+  EOO
+}}
+
+: code
+:
+$* <'code' >~'/[0-9]{6}/'
+
+: signup
+:
+{{
+  : confirm
+  : Test creating the account once the code is entered
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 200
+  auth 1 300
+  EOI
+  pending
+  accepted Alice 31536200
+  Alice
+  EOO
+
+  : replace
+  : Test replacing the address's sign-up with the next one
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 111111 100
+  signup alice@example.org Alicia secret 222222 110
+  confirm alice@example.org 111111 120
+  confirm alice@example.org 222222 130
+  EOI
+  pending
+  pending
+  invalid
+  accepted Alicia 31536130
+  EOO
+
+  : registered
+  : Test refusing to sign up an address that has an account, regardless of
+  : the case
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  signup ALICE@example.org Other secret 654321 200
+  EOI
+  pending
+  accepted Alice 31536100
+  email-registered
+  EOO
+
+  : username-account
+  : Test refusing the username of an account, regardless of the case
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  signup bob@example.org ALICE secret 654321 200
+  EOI
+  pending
+  accepted Alice 31536100
+  username-taken
+  EOO
+
+  : username-pending
+  : Test refusing the username of another address's pending sign-up, until
+  : it ends
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  signup Alice@example.org Alice secret 123456 110
+  signup bob@example.org alice secret 654321 120
+  signup bob@example.org alice secret 654321 1010
+  EOI
+  pending
+  pending
+  username-taken
+  pending
+  EOO
+
+  : conflict
+  : Test refusing to create the account whose username has been taken
+  : since
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 111111 100
+  signup bob@example.org Alice secret 222222 1001
+  confirm bob@example.org 222222 1002
+  confirm alice@example.org 111111 1003
+  EOI
+  pending
+  pending
+  accepted Alice 31537002
+  none
+  EOO
+
+  : attempts
+  : Test voiding the code after 5 wrong ones
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 000000 101
+  confirm alice@example.org 000001 102
+  confirm alice@example.org 000002 103
+  confirm alice@example.org 000003 104
+  confirm alice@example.org 000004 105
+  confirm alice@example.org 123456 106
+  EOI
+  pending
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  none
+  EOO
+
+  : expired
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 1000
+  EOI
+  pending
+  none
+  EOO
+
+  : unknown
+  :
+  $* <'confirm alice@example.org 123456 100' >'none'
+}}
+
+: signin
+:
+{{
+  : email
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  signin ALICE@example.org secret 200
+  auth 2 300
+  EOI
+  pending
+  accepted Alice 31536100
+  signed-in Alice 31536200
+  Alice
+  EOO
+
+  : username
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  signin alice secret 200
+  EOI
+  pending
+  accepted Alice 31536100
+  signed-in Alice 31536200
+  EOO
+
+  : invalid
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  signin alice Secret 200
+  signin bob secret 200
+  signin bob@example.org secret 200
+  EOI
+  pending
+  accepted Alice 31536100
+  invalid
+  invalid
+  invalid
+  EOO
+
+  : pending
+  : Test refusing to sign in before the code is entered
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  signin alice secret 200
+  EOI
+  pending
+  invalid
+  EOO
+}}
+
+: sessions
+:
+{{
+  : signout
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  signin alice secret 200
+  signout 1
+  signout 1
+  auth 1 300
+  auth 2 300
+  EOI
+  pending
+  accepted Alice 31536100
+  signed-in Alice 31536200
+  ended
+  none
+  none
+  Alice
+  EOO
+
+  : idle
+  : Test ending the session unused for 90 days, which the use (recorded
+  : once a day) postpones
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  auth 1 7776099
+  auth 1 15552098
+  auth 1 23328098
+  EOI
+  pending
+  accepted Alice 31536100
+  Alice
+  Alice
+  none
+  EOO
+
+  : lifetime
+  : Test ending the session a year after the sign-in, even if in use
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  auth 1 7000000
+  auth 1 14000000
+  auth 1 21000000
+  auth 1 28000000
+  auth 1 31536099
+  auth 1 31536100
+  EOI
+  pending
+  accepted Alice 31536100
+  Alice
+  Alice
+  Alice
+  Alice
+  Alice
+  none
+  EOO
+
+  : prune
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  prune 31536100
+  auth 1 200
+  EOI
+  pending
+  accepted Alice 31536100
+  none
+  EOO
+}}
+
+: reset
+:
+{{
+  : password
+  : Test resetting the password, which ends the sessions
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  reset alice@example.org 654321 200
+  check-reset alice@example.org 654321 210
+  do-reset alice@example.org 654321 changed 220
+  auth 1 300
+  auth 2 300
+  signin alice secret 300
+  signin alice changed 300
+  check-reset alice@example.org 654321 310
+  EOI
+  pending
+  accepted Alice 31536100
+  started
+  accepted
+  accepted Alice
+  none
+  Alice
+  invalid
+  signed-in Alice 31536300
+  none
+  EOO
+
+  : unknown
+  :
+  $* <'reset bob@example.org 654321 200' >'unknown'
+
+  : wrong
+  : Test counting the wrong reset codes as attempts
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  confirm alice@example.org 123456 100
+  reset alice@example.org 654321 200
+  check-reset alice@example.org 000000 201
+  check-reset alice@example.org 000001 202
+  check-reset alice@example.org 000002 203
+  check-reset alice@example.org 000003 204
+  do-reset alice@example.org 000004 changed 205
+  do-reset alice@example.org 654321 changed 206
+  signin alice secret 300
+  EOI
+  pending
+  accepted Alice 31536100
+  started
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  none
+  signed-in Alice 31536300
+  EOO
+
+  : signup-code
+  : Test not accepting the sign-up code for a reset and vice versa
+  :
+  $* <<EOI >>EOO
+  signup alice@example.org Alice secret 123456 100
+  check-reset alice@example.org 123456 110
+  confirm alice@example.org 123456 120
+  reset alice@example.org 654321 200
+  confirm alice@example.org 654321 210
+  EOI
+  pending
+  none
+  accepted Alice 31536120
+  started
+  none
+  EOO
+}}
+
+: change
+: Test changing the password, which ends the other sessions
+:
+$* <<EOI >>EOO
+signup alice@example.org Alice secret 123456 100
+confirm alice@example.org 123456 100
+signin alice secret 200
+change 2 wrong changed 300
+change 2 secret changed 300
+auth 1 400
+auth 2 400
+signin alice secret 400
+signin alice changed 400
+EOI
+pending
+accepted Alice 31536100
+signed-in Alice 31536200
+invalid
+changed
+none
+Alice
+invalid
+signed-in Alice 31536400
+EOO

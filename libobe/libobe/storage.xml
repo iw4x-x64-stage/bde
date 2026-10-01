@@ -36,6 +36,78 @@
         <column name="first_seen"/>
       </index>
     </table>
+    <table name="account" kind="object">
+      <column name="user_id" type="INTEGER" null="false"/>
+      <column name="email" type="TEXT COLLATE NOCASE" null="false"/>
+      <column name="username" type="TEXT COLLATE NOCASE" null="false"/>
+      <column name="password" type="TEXT" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="password_changed" type="INTEGER" null="false"/>
+      <column name="last_login" type="INTEGER" null="false"/>
+      <primary-key>
+        <column name="user_id"/>
+      </primary-key>
+      <index name="account_email_i" type="UNIQUE">
+        <column name="email"/>
+      </index>
+      <index name="account_username_i" type="UNIQUE">
+        <column name="username"/>
+      </index>
+    </table>
+    <table name="account_session" kind="object">
+      <column name="token_hash" type="TEXT" null="false"/>
+      <column name="user_id" type="INTEGER" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="used" type="INTEGER" null="false"/>
+      <column name="expires" type="INTEGER" null="false"/>
+      <column name="address" type="TEXT" null="false"/>
+      <column name="agent" type="TEXT" null="false"/>
+      <primary-key>
+        <column name="token_hash"/>
+      </primary-key>
+      <index name="account_session_user_i">
+        <column name="user_id"/>
+      </index>
+      <index name="account_session_expires_i">
+        <column name="expires"/>
+      </index>
+    </table>
+    <table name="email_code" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="purpose" type="INTEGER" null="false"/>
+      <column name="email" type="TEXT COLLATE NOCASE" null="false"/>
+      <column name="code_hash" type="TEXT" null="false"/>
+      <column name="username" type="TEXT COLLATE NOCASE" null="false"/>
+      <column name="password" type="TEXT" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="expires" type="INTEGER" null="false"/>
+      <column name="attempts" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="email_code_email_purpose_i" type="UNIQUE">
+        <column name="email"/>
+        <column name="purpose"/>
+      </index>
+      <index name="email_code_expires_i">
+        <column name="expires"/>
+      </index>
+    </table>
+    <table name="outgoing_mail" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="recipient" type="TEXT" null="false"/>
+      <column name="subject" type="TEXT" null="false"/>
+      <column name="body" type="TEXT" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="attempts" type="INTEGER" null="false"/>
+      <column name="next_attempt" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="outgoing_mail_next_attempt_i">
+        <column name="next_attempt"/>
+      </index>
+    </table>
     <table name="friendship" kind="object">
       <column name="id" type="INTEGER" null="false"/>
       <column name="user_id" type="INTEGER" null="false"/>
