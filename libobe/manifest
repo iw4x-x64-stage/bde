@@ -17,6 +17,6 @@ build-error-email: wroy@proton.me
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
 depends: * odb ^2.6.0 ? ($config.libobe.develop)
-depends: libcrypto ^3.0.0
+depends: libcrypto ^3.2.0 ; Argon2id (see password.hxx).
 depends: libodb ^2.6.0
 depends: libodb-sqlite ^2.6.0

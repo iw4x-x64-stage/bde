@@ -1,0 +1,157 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+s = 736f6d6573616c74 # somesalt
+
+# The hash of 'password' with the salt above.
+#
+h = '$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4'
+
+: hash
+: Test hashing with the Argon2id test vectors of the reference
+: implementation (phc-winner-argon2, src/test.c)
+:
+{{
+  : memory
+  :
+  $* hash password $s 256 2 1 >>EOO
+  $argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4
+  EOO
+
+  : lanes
+  :
+  $* hash password $s 256 2 2 >>EOO
+  $argon2id$v=19$m=256,t=2,p=2$c29tZXNhbHQ$bQk8UB/VmZZF4Oo79iDXuL5/0ttZwg2f/5U52iv1cDc
+  EOO
+
+  : passes
+  :
+  $* hash password $s 65536 1 1 >>EOO
+  $argon2id$v=19$m=65536,t=1,p=1$c29tZXNhbHQ$9qWtwbpyPd3vm1rB1GThgPzZ3/ydHL92zKL+15XZypg
+  EOO
+}}
+
+: random
+: Test hashing with a random salt and the default cost
+:
+$* random 'correct horse battery' >>~%EOO%
+%\$argon2id\$v=19\$m=19456,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}%
+EOO
+
+: verify
+:
+{{
+  $* verify password  "$h" >'match'                           : match
+  $* verify Password  "$h" >'mismatch'                        : case
+  $* verify password1 "$h" >'mismatch'                        : longer
+  $* verify ''        "$h" >'mismatch'                        : empty
+
+  : invalid
+  : Test rejecting the hashes that are malformed or outside the limits
+  :
+  {{
+    e = 'error: invalid password hash'
+
+    $* verify password '' 2>"$e" != 0                         : empty
+
+    : algorithm
+    :
+    $* verify password '$argon2i$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : version
+    :
+    $* verify password '$argon2id$v=16$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : order
+    :
+    $* verify password '$argon2id$v=19$t=2,m=256,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : leading-zero
+    :
+    $* verify password '$argon2id$v=19$m=0256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : memory
+    : Test rejecting more than 1 GiB of memory
+    :
+    $* verify password '$argon2id$v=19$m=1048577,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : memory-lanes
+    : Test rejecting less than 8 KiB of memory per lane
+    :
+    $* verify password '$argon2id$v=19$m=8,t=2,p=2$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : passes
+    :
+    $* verify password '$argon2id$v=19$m=256,t=0,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : salt
+    : Test rejecting a salt shorter than 8 bytes
+    :
+    $* verify password '$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbA$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : padding
+    :
+    $* verify password '$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ=$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4' 2>"$e" != 0
+
+    : hash
+    : Test rejecting a hash shorter than 16 bytes
+    :
+    $* verify password '$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR' 2>"$e" != 0
+
+    : trailing
+    :
+    $* verify password "$h\$" 2>"$e" != 0
+  }}
+}}
+
+: rehash
+:
+{{
+  : default
+  : Test remaking the hash with a cost below the default
+  :
+  $* rehash "$h" >'rehash'
+
+  : current
+  : Test keeping the hash with the cost and the salt and hash sizes
+  :
+  $* rehash '$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$jjmntFqZbTef2nHTmfdCmZmSc7Eoa+Zw83hv1JJR8Ss' 256 2 1 >'current'
+
+  : salt
+  : Test remaking the hash with a salt shorter than the current one
+  :
+  $* rehash "$h" 256 2 1 >'rehash'
+
+  : memory
+  :
+  $* rehash "$h" 512 2 1 >'rehash'
+}}
+
+: problem
+:
+{{
+  $* problem 'correct horse' >:''                             : acceptable
+
+  : short
+  :
+  $* problem 'horse' >'password must be at least 10 characters long'
+
+  : unicode
+  : Test counting the characters rather than the bytes
+  :
+  $* problem 'éééééé' >'password must be at least 10 characters long'
+
+  : long
+  :
+  : long
+  :
+  {
+    p = [string] ''
+    for i: $integer_sequence(0, 257)
+    {
+      p += x
+    }
+
+    $* problem "$p" >'password must be at most 256 characters long'
+  }
+}}
