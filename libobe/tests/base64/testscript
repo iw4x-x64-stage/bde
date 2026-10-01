@@ -22,3 +22,79 @@
 
   $* ffffff >'////'                                             : slash
 }}
+
+: unpadded
+: Test encoding without the padding
+:
+{{
+  $* --unpadded <:'f'      >'Zg'                                : one
+  $* --unpadded <:'fo'     >'Zm8'                               : two
+  $* --unpadded <:'foo'    >'Zm9v'                              : three
+}}
+
+: decode
+:
+{{
+  : rfc
+  : Test decoding the vectors from RFC 4648, section 10
+  :
+  {{
+    $* --decode <:''         >''                                : empty
+    $* --decode <:'Zg=='     >'66'                              : one
+    $* --decode <:'Zm8='     >'666f'                            : two
+    $* --decode <:'Zm9v'     >'666f6f'                          : three
+    $* --decode <:'Zm9vYmFy' >'666f6f626172'                    : six
+  }}
+
+  : alphabet
+  : Test decoding the characters at the end of the alphabet
+  :
+  $* --decode <:'Pj9+////' >'3e3f7effffff'
+
+  : unpadded
+  :
+  {{
+    $* --unpadded --decode <:'Zg'  >'66'                        : one
+    $* --unpadded --decode <:'Zm8' >'666f'                      : two
+  }}
+
+  : invalid
+  : Test rejecting the encodings that are not the canonical one
+  :
+  {{
+    : character
+    :
+    $* --decode <:'Zm9*' 2>'error: invalid base64' != 0
+
+    : whitespace
+    :
+    $* --decode <:'Zm9v Zm9v' 2>'error: invalid base64' != 0
+
+    : length
+    : Test rejecting the padded encoding that is not a whole number of groups
+    :
+    $* --decode <:'Zm8' 2>'error: invalid base64' != 0
+
+    : single
+    : Test rejecting the group of one character, which has no whole byte
+    :
+    $* --unpadded --decode <:'Zm9vY' 2>'error: invalid base64' != 0
+
+    : excess-padding
+    :
+    $* --decode <:'Zg=====' 2>'error: invalid base64' != 0
+
+    : inner-padding
+    :
+    $* --decode <:'Zg==Zm9v' 2>'error: invalid base64' != 0
+
+    : unexpected-padding
+    :
+    $* --unpadded --decode <:'Zg==' 2>'error: invalid base64' != 0
+
+    : trailing-bits
+    : Test rejecting the non-zero bits beyond the data
+    :
+    $* --decode <:'Zh==' 2>'error: invalid base64' != 0
+  }}
+}}

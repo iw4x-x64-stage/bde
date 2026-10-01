@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include <string>
+#include <cstdio>   // snprintf()
+#include <cstring>  // strcmp()
 #include <iterator> // istreambuf_iterator
 #include <iostream>
 
@@ -16,25 +18,42 @@
 using namespace std;
 using namespace obe;
 
-// Usage: argv[0] [<data>]
+// Usage: argv[0] [--unpadded] [<data>]
+//        argv[0] [--unpadded] --decode
 //
-// Print the data specified in hex or, if unspecified, read from stdin
-// encoded in base64.
+// In the first form, print the data specified in hex or, if unspecified,
+// read from stdin encoded in base64. In the second form, read the base64
+// data from stdin and print it decoded in hex, failing if it is invalid.
+// The --unpadded option selects the encoding without the padding.
 //
 int
 main (int argc, char* argv[])
 {
-  assert (argc <= 2);
+  bool pad (true);
+  bool decode (false);
+
+  int i (1);
+  for (; i != argc; ++i)
+  {
+    if (strcmp (argv[i], "--unpadded") == 0)
+      pad = false;
+    else if (strcmp (argv[i], "--decode") == 0)
+      decode = true;
+    else
+      break;
+  }
+
+  assert (argc - i <= 1 && !(decode && i != argc));
 
   string s;
 
-  if (argc == 2)
+  if (i != argc)
   {
-    string h (argv[1]);
+    string h (argv[i]);
     assert (h.size () % 2 == 0);
 
-    for (size_t i (0); i != h.size (); i += 2)
-      s += static_cast<char> (stoul (h.substr (i, 2), nullptr, 16));
+    for (size_t j (0); j != h.size (); j += 2)
+      s += static_cast<char> (stoul (h.substr (j, 2), nullptr, 16));
   }
   else
   {
@@ -42,7 +61,29 @@ main (int argc, char* argv[])
     s.assign (istreambuf_iterator<char> (cin), istreambuf_iterator<char> ());
   }
 
+  if (decode)
+  {
+    optional<vector<uint8_t>> d (base64_decode (s, pad));
+
+    if (!d)
+    {
+      cerr << "error: invalid base64" << endl;
+      return 1;
+    }
+
+    for (uint8_t b: *d)
+    {
+      char x[3];
+      snprintf (x, sizeof (x), "%02x", b);
+      cout << x;
+    }
+
+    cout << endl;
+    return 0;
+  }
+
   cout << base64_encode (reinterpret_cast<const uint8_t*> (s.data ()),
-                         s.size ())
+                         s.size (),
+                         pad)
        << endl;
 }
