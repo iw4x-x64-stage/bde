@@ -33,6 +33,10 @@ available under their own licenses:
   IBM Plex (https://github.com/IBM/plex), the fonts: the SIL Open Font
   License, Version 1.1, which accompanies them in vendor/ibm-plex/LICENSE.txt.
 
+  QR Code Generator (https://github.com/kazuhikoarase/qrcode-generator), the
+  QR code library: the MIT license, which accompanies it in
+  vendor/qrcode-generator/LICENSE.
+
 -------------------------------------------------------------------------------
 
 MIT License
