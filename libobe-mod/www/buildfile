@@ -2,8 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The dashboard, served by Apache as static files next to the status report
-# (see etc/obe-apache2.conf).
+# (see etc/obe-apache2.conf), along with the third-party styles, fonts, and
+# scripts it uses (see vendor/README.md).
 #
-./: html{index} css{obe} js{obe}
+./: file{** -buildfile}
 
-{html css js}{*}: install = data/www/
+# Install into the www/ subdirectory of, say, /usr/share/libobe-mod/
+# recreating subdirectories.
+#
+*:
+{
+  install         = data/www/
+  install.subdirs = true
+}

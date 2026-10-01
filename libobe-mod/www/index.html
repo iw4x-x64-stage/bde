@@ -3,65 +3,156 @@
 <!-- Copyright (c) the IW4x authors (see the AUTHORS file). -->
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 
+<!-- The status dashboard, built with the PocketBase superuser UI styles and
+     components (see vendor/README.md). The metric rows and the chart are
+     filled in by obe.js. -->
+
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>obe status</title>
+  <title>Status - obe</title>
+
+  <link rel="stylesheet" href="vendor/pocketbase/fonts.css">
+  <link rel="stylesheet" href="vendor/remixicon/remixicon.css">
+  <link rel="stylesheet" href="vendor/pocketbase/vars.css">
+  <link rel="stylesheet" href="vendor/pocketbase/animations.css">
+  <link rel="stylesheet" href="vendor/pocketbase/base.css">
+  <link rel="stylesheet" href="vendor/pocketbase/tooltip.css">
+  <link rel="stylesheet" href="vendor/pocketbase/list.css">
+  <link rel="stylesheet" href="vendor/pocketbase/grid.css">
+  <link rel="stylesheet" href="vendor/pocketbase/table.css">
+  <link rel="stylesheet" href="vendor/pocketbase/form.css">
+  <link rel="stylesheet" href="vendor/pocketbase/dropdown.css">
+  <link rel="stylesheet" href="vendor/pocketbase/layout.css">
+  <link rel="stylesheet" href="vendor/pocketbase/logs.css">
+  <link rel="stylesheet" href="vendor/uplot/uplot.css">
   <link rel="stylesheet" href="obe.css">
-  <script src="obe.js" defer></script>
+
+  <!-- Note that obe.js is loaded synchronously so that it applies the color
+       scheme before the page is first shown. -->
+
+  <script src="vendor/uplot/uplot.iife.js" defer></script>
+  <script src="obe.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>obe</h1>
-      <p class="summary">Demonware emulator for IW4x</p>
-      <p id="state" class="state" data-state="unknown" role="status"
-         aria-live="polite">Connecting&hellip;</p>
+  <main class="app">
+    <header class="app-header accent-surface">
+      <a class="logo" href="./" aria-label="obe">
+        <span class="logo-txt" aria-hidden="true">obe</span>
+      </a>
+
+      <nav class="app-main-nav">
+        <a class="header-link active" href="./" aria-current="page">
+          <i class="ri-pulse-line" aria-hidden="true"></i>
+          <span class="txt">Status</span>
+        </a>
+      </nav>
+
+      <div class="flex-fill app-header-separator"></div>
+
+      <button type="button" class="header-link color-scheme-picker"
+              popovertarget="color-scheme-dropdown"
+              aria-label="Color scheme" data-tooltip="Color scheme"
+              data-tooltip-position="bottom-right">
+        <i id="color-scheme-icon" class="ri-sun-line" aria-hidden="true"></i>
+      </button>
+
+      <div id="color-scheme-dropdown"
+           class="dropdown sm nowrap color-scheme-dropdown" popover="auto">
+        <button type="button" class="dropdown-item" data-scheme="light">
+          <i class="ri-sun-line" aria-hidden="true"></i>
+          <span class="txt">Light</span>
+        </button>
+        <button type="button" class="dropdown-item" data-scheme="dark">
+          <i class="ri-moon-line" aria-hidden="true"></i>
+          <span class="txt">Dark</span>
+        </button>
+        <button type="button" class="dropdown-item" data-scheme="">
+          <i class="ri-subtract-line" aria-hidden="true"></i>
+          <span class="txt">Auto</span>
+        </button>
+      </div>
     </header>
 
-    <dl class="tiles">
-      <div class="tile">
-        <dt>Players online</dt>
-        <dd id="players">&ndash;</dd>
-      </div>
-      <div class="tile">
-        <dt>Uptime</dt>
-        <dd id="uptime">&ndash;</dd>
-      </div>
-      <div class="tile">
-        <dt>Version</dt>
-        <dd id="version" class="version">&ndash;</dd>
-      </div>
-    </dl>
+    <div class="logs-chart-container accent-surface">
+      <div id="chart" class="logs-chart ready nonempty-list" role="img"
+           aria-label="The selected metric over time"></div>
+    </div>
 
-    <section class="load" aria-labelledby="load-title">
-      <h2 id="load-title">Load over the last second</h2>
+    <div class="page page-status">
+      <div class="page-content full-height">
+        <header class="page-header">
+          <nav class="breadcrumbs">
+            <div class="breadcrumb-item">Status</div>
+          </nav>
 
-      <dl class="tiles">
-        <div class="tile">
-          <dt>Connections</dt>
-          <dd id="connections">&ndash;</dd>
-        </div>
-        <div class="tile">
-          <dt>Event loop busy</dt>
-          <dd id="loop-busy">&ndash;</dd>
-        </div>
-        <div class="tile">
-          <dt>Longest event batch</dt>
-          <dd id="loop-max">&ndash;</dd>
-        </div>
-        <div class="tile">
-          <dt>Longest event</dt>
-          <dd id="handler-max">&ndash;</dd>
-        </div>
-      </dl>
-    </section>
+          <div class="inline-flex gap-sm">
+            <button type="button" id="refresh"
+                    class="btn transparent secondary circle rotate-btn"
+                    aria-label="Refresh" data-tooltip="Refresh"
+                    data-tooltip-position="right">
+              <i class="ri-refresh-line" aria-hidden="true"></i>
+            </button>
+          </div>
 
-    <footer>
-      <p id="updated">&nbsp;</p>
-    </footer>
+          <div class="meta m-l-auto inline-flex gap-sm">
+            <span id="updated" class="txt-sm txt-hint"></span>
+            <span id="state" class="label state-label" data-state="unknown"
+                  role="status" aria-live="polite">Connecting</span>
+          </div>
+        </header>
+
+        <div id="alert" class="alert m-b-sm" role="alert" hidden></div>
+
+        <div class="page-table-wrapper">
+          <table class="status-table">
+            <thead>
+              <tr>
+                <th class="col-metric">
+                  <div class="inline-flex gap-5">
+                    <i class="ri-dashboard-3-line" aria-hidden="true"></i>
+                    <span>Metric</span>
+                  </div>
+                </th>
+                <th class="col-value">
+                  <div class="inline-flex gap-5">
+                    <i class="ri-pulse-line" aria-hidden="true"></i>
+                    <span>Current</span>
+                  </div>
+                </th>
+                <th class="col-value">
+                  <div class="inline-flex gap-5">
+                    <i class="ri-arrow-up-line" aria-hidden="true"></i>
+                    <span>Peak</span>
+                  </div>
+                </th>
+                <th class="col-value">
+                  <div class="inline-flex gap-5">
+                    <i class="ri-equalizer-line" aria-hidden="true"></i>
+                    <span>Average</span>
+                  </div>
+                </th>
+                <th class="col-meta"></th>
+              </tr>
+            </thead>
+            <tbody id="metrics"></tbody>
+          </table>
+        </div>
+
+        <footer class="page-footer">
+          <span id="since"></span>
+          <div class="credits">
+            <a class="credit-item" href="https://github.com/iw4x-x64/obe"
+               target="_blank" rel="noopener noreferrer">
+              <i class="ri-github-line" aria-hidden="true"></i>
+              <span id="version" class="txt">obe</span>
+            </a>
+          </div>
+        </footer>
+      </div>
+    </div>
   </main>
 </body>
 </html>

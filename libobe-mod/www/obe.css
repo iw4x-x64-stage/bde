@@ -1,143 +1,138 @@
 /* Copyright (c) the IW4x authors (see the AUTHORS file). */
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
-:root {
-  color-scheme: light dark;
+/* The dashboard styles over the PocketBase ones (see vendor/README.md),
+   following their conventions. */
 
-  --bg:        #f6f6f7;
-  --surface:   #ffffff;
-  --text:      #1d1d21;
-  --muted:     #5f5f6b;
-  --border:    #e2e2e6;
-  --online:    #1a7f37;
-  --offline:   #b42318;
-  --unknown:   #5f5f6b;
+/* The accent, which PocketBase lets its users choose: its primary color
+   (dark) rather than the default blue. Everything on the accent surface
+   (the header and the chart) is derived from it. */
+
+:root {
+  --accentColor: #25272d;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg:      #222226;
-    --surface: #2c2c31;
-    --text:    #ececf0;
-    --muted:   #a4a4ae;
-    --border:  #3a3a40;
-    --online:  #4ac26b;
-    --offline: #ff7b72;
-    --unknown: #a4a4ae;
+/* The logo, as a wordmark in place of an image. */
+
+.app-header .logo {
+  padding: 0 5px;
+  min-height: 26px;
+}
+
+.logo-txt {
+  font-weight: bold;
+  font-size: var(--lgFontSize);
+  letter-spacing: 0.02em;
+  color: var(--accentTxtColor);
+}
+
+/* The page, laid out like the logs page with the chart above it. */
+
+.page-status {
+  .page-content {
+    padding-top: 0;
+  }
+  .page-header {
+    margin: 10px 0;
   }
 }
 
-* {
-  box-sizing: border-box;
+/* The server state, labeled like the log levels. */
+
+.state-label {
+  min-width: 80px;
+  font-size: 0.8em;
+  font-weight: bold;
+  justify-content: center;
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 6px;
+    background: var(--surfaceAlt5Color);
+  }
+  &[data-state="online"]::before {
+    background: var(--successColor);
+  }
+  &[data-state="unavailable"]::before {
+    background: var(--warningColor);
+  }
+  &[data-state="offline"]::before {
+    background: var(--dangerColor);
+  }
 }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+/* The metrics, one per row, the selected one charted. */
+
+.status-table {
+  .col-metric {
+    min-width: 220px;
+    .inline-flex > i {
+      color: var(--surfaceTxtHintColor);
+    }
+    .content-secondary {
+      margin-top: 2px;
+      color: var(--surfaceTxtHintColor);
+      font-size: var(--smFontSize);
+      line-height: var(--smLineHeight);
+    }
+  }
+  td.col-metric > .inline-flex {
+    align-items: flex-start;
+    > i {
+      margin-top: 2px;
+    }
+  }
+  .col-value {
+    width: 1%;
+    min-width: 130px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .missing-value {
+    color: var(--surfaceTxtHintColor);
+  }
 }
 
-main {
-  max-width: 56rem;
-  margin: 0 auto;
-  padding: 3rem 1rem;
-}
-
-header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 1rem;
-  margin-bottom: 2rem;
-}
-
-h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 650;
-}
-
-.summary {
-  grid-column: 1;
-  margin: 0;
-  color: var(--muted);
-}
-
-.state {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  margin: 0;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
-.state::before {
-  content: "";
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.5rem;
-  border-radius: 50%;
-  background: currentColor;
-  vertical-align: 0.1em;
-}
-
-.state[data-state="online"]  { color: var(--online); }
-.state[data-state="offline"] { color: var(--offline); }
-.state[data-state="unknown"] { color: var(--unknown); }
-
-h2 {
-  margin: 2rem 0 1rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
-  margin: 0;
-}
-
-/* Fit the four load tiles into a row where the three above fit. */
-
-.load .tiles {
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-}
-
-.tile {
-  padding: 1.25rem 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-}
-
-.tile dt {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.tile dd {
-  margin: 0.25rem 0 0;
-  font-size: 2rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.tile dd.version {
-  font-size: 1rem;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  overflow-wrap: anywhere;
-}
-
-footer {
-  margin-top: 1.5rem;
-  color: var(--muted);
-  font-size: 0.875rem;
+@media (max-width: 600px) {
+  .page-table-wrapper .status-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    thead {
+      display: none;
+    }
+    tbody {
+      tr {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 10px 0;
+        border-top: 1px solid var(--surfaceAlt2Color);
+      }
+      td {
+        display: block;
+        height: auto;
+        min-height: 0;
+        padding: 3px var(--spacing);
+        border: 0;
+        background: none !important;
+        &.col-metric {
+          width: 100%;
+          min-width: 0;
+        }
+        &.col-value {
+          width: auto;
+          min-width: 0;
+          padding-right: 0;
+          &::before {
+            content: attr(data-label) ": ";
+            color: var(--surfaceTxtHintColor);
+          }
+        }
+        &.col-meta {
+          display: none;
+        }
+      }
+    }
+  }
 }
