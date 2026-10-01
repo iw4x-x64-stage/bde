@@ -1,0 +1,38 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+: encode
+: Test the vectors from RFC 4648, section 10, without the padding
+:
+{{
+  $* <:''       >''                                             : empty
+  $* <:'f'      >'MY'                                           : one
+  $* <:'fo'     >'MZXQ'                                         : two
+  $* <:'foo'    >'MZXW6'                                        : three
+  $* <:'foob'   >'MZXW6YQ'                                      : four
+  $* <:'fooba'  >'MZXW6YTB'                                     : five
+  $* <:'foobar' >'MZXW6YTBOI'                                   : six
+}}
+
+: decode
+:
+{{
+  $* --decode <:''           >''                                : empty
+  $* --decode <:'MY'         >'66'                              : one
+  $* --decode <:'MZXW6YQ'    >'666f6f62'                        : four
+  $* --decode <:'MZXW6YTBOI' >'666f6f626172'                    : six
+  $* --decode <:'mzxw6ytboi' >'666f6f626172'                    : lower
+
+  : invalid
+  :
+  {{
+    $* --decode <:'MZXW6YTB0I' 2>'error: invalid base32' != 0  : character
+    $* --decode <:'MZX'        2>'error: invalid base32' != 0  : length
+    $* --decode <:'MY======'   2>'error: invalid base32' != 0  : padding
+
+    : trailing-bits
+    : Test rejecting the non-zero bits beyond the data
+    :
+    $* --decode <:'MZ' 2>'error: invalid base32' != 0
+  }}
+}}
