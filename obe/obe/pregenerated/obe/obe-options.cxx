@@ -457,6 +457,8 @@ namespace obe
     admin_add_specified_ (false),
     admin_password_ (),
     admin_password_specified_ (false),
+    admin_totp_reset_ (),
+    admin_totp_reset_specified_ (false),
     admin_remove_ (),
     admin_remove_specified_ (false),
     admin_list_ (),
@@ -499,6 +501,8 @@ namespace obe
     admin_add_specified_ (false),
     admin_password_ (),
     admin_password_specified_ (false),
+    admin_totp_reset_ (),
+    admin_totp_reset_specified_ (false),
     admin_remove_ (),
     admin_remove_specified_ (false),
     admin_list_ (),
@@ -544,6 +548,8 @@ namespace obe
     admin_add_specified_ (false),
     admin_password_ (),
     admin_password_specified_ (false),
+    admin_totp_reset_ (),
+    admin_totp_reset_specified_ (false),
     admin_remove_ (),
     admin_remove_specified_ (false),
     admin_list_ (),
@@ -589,6 +595,8 @@ namespace obe
     admin_add_specified_ (false),
     admin_password_ (),
     admin_password_specified_ (false),
+    admin_totp_reset_ (),
+    admin_totp_reset_specified_ (false),
     admin_remove_ (),
     admin_remove_specified_ (false),
     admin_list_ (),
@@ -636,6 +644,8 @@ namespace obe
     admin_add_specified_ (false),
     admin_password_ (),
     admin_password_specified_ (false),
+    admin_totp_reset_ (),
+    admin_totp_reset_specified_ (false),
     admin_remove_ (),
     admin_remove_specified_ (false),
     admin_list_ (),
@@ -679,6 +689,8 @@ namespace obe
     admin_add_specified_ (false),
     admin_password_ (),
     admin_password_specified_ (false),
+    admin_totp_reset_ (),
+    admin_totp_reset_specified_ (false),
     admin_remove_ (),
     admin_remove_specified_ (false),
     admin_list_ (),
@@ -777,6 +789,12 @@ namespace obe
        << "                         exit." << ::std::endl;
 
     os << std::endl
+       << "\033[1m--admin-totp-reset\033[0m \033[4memail\033[0m Reset the administrator's second factor (their" << ::std::endl
+       << "                         authenticator app key and recovery codes), end their" << ::std::endl
+       << "                         sessions, and exit. They set up their authenticator" << ::std::endl
+       << "                         app again when they next log in." << ::std::endl;
+
+    os << std::endl
        << "\033[1m--admin-remove\033[0m \033[4memail\033[0m     Remove the administrator, end their sessions, and" << ::std::endl
        << "                         exit." << ::std::endl;
 
@@ -784,8 +802,10 @@ namespace obe
        << "\033[1m--admin-list\033[0m             List the administrators and exit. Each is printed on a" << ::std::endl
        << "                         line of its own as their email address, when they were" << ::std::endl
        << "                         added, when their password was last changed, when they" << ::std::endl
-       << "                         last logged in (or \033[1m-\033[0m if never), all in UTC, and the" << ::std::endl
-       << "                         number of their current sessions." << ::std::endl;
+       << "                         last logged in (or \033[1m-\033[0m if never), all in UTC, the number" << ::std::endl
+       << "                         of their current sessions, whether they have set up" << ::std::endl
+       << "                         their authenticator app (\033[1mtotp\033[0m or \033[1m-\033[0m), and the number of" << ::std::endl
+       << "                         their unused recovery codes." << ::std::endl;
 
     os << std::endl
        << "\033[1m--version\033[0m                Print version and exit." << ::std::endl;
@@ -850,6 +870,9 @@ namespace obe
       _cli_options_map_["--admin-password"] =
       &::obe::cli::thunk< options, std::string, &options::admin_password_,
         &options::admin_password_specified_ >;
+      _cli_options_map_["--admin-totp-reset"] =
+      &::obe::cli::thunk< options, std::string, &options::admin_totp_reset_,
+        &options::admin_totp_reset_specified_ >;
       _cli_options_map_["--admin-remove"] =
       &::obe::cli::thunk< options, std::string, &options::admin_remove_,
         &options::admin_remove_specified_ >;
@@ -1058,8 +1081,9 @@ print_usage (::std::ostream& os, ::obe::cli::usage_para p)
      << "\033[1mobe --help\033[0m" << ::std::endl
      << "\033[1mobe --version\033[0m" << ::std::endl
      << "\033[1mobe\033[0m [\033[4moptions\033[0m]" << ::std::endl
-     << "\033[1mobe --admin-add\033[0m|\033[1m--admin-password\033[0m|\033[1m--admin-remove\033[0m <email> [\033[1m--access\033[0m <file>]" << ::std::endl
-     << "\033[1mobe --admin-list\033[0m [\033[1m--access\033[0m <file>]\033[0m" << ::std::endl
+     << "\033[1mobe --admin-add\033[0m|\033[1m--admin-password\033[0m \033[4memail\033[0m [\033[4moptions\033[0m]" << ::std::endl
+     << "\033[1mobe --admin-totp-reset\033[0m|\033[1m--admin-remove\033[0m \033[4memail\033[0m [\033[4moptions\033[0m]" << ::std::endl
+     << "\033[1mobe --admin-list\033[0m [\033[4moptions\033[0m]\033[0m" << ::std::endl
      << ::std::endl
      << "\033[1mDESCRIPTION\033[0m" << ::std::endl
      << ::std::endl
@@ -1081,8 +1105,10 @@ print_usage (::std::ostream& os, ::obe::cli::usage_para p)
      << ::std::endl
      << "\033[1mADMINISTRATORS\033[0m" << ::std::endl
      << ::std::endl
-     << "The dashboard is only served to its administrators, who log in with their email" << ::std::endl
-     << "address and password. The administrators are kept in the access database (see" << ::std::endl
+     << "The dashboard is only served to its administrators, who log in with two" << ::std::endl
+     << "factors: their email address and password, and then a code from their" << ::std::endl
+     << "authenticator app (a time-based one-time password, TOTP) or one of their" << ::std::endl
+     << "recovery codes. The administrators are kept in the access database (see" << ::std::endl
      << "\033[1m--access\033[0m), which the Apache module also uses to keep their sessions. With one" << ::std::endl
      << "of the \033[1m--admin-*\033[0m options, \033[1mobe\033[0m manages the administrators in this database and" << ::std::endl
      << "exits instead of serving. For example:" << ::std::endl
@@ -1098,11 +1124,18 @@ print_usage (::std::ostream& os, ::obe::cli::usage_para p)
      << "not a terminal, from its first line. It must be between 10 and 256 characters" << ::std::endl
      << "long. The passwords are kept as Argon2id hashes." << ::std::endl
      << ::std::endl
+     << "A new administrator sets up their authenticator app when they first log in to" << ::std::endl
+     << "the dashboard, by scanning the QR code it shows, and is then given 10 recovery" << ::std::endl
+     << "codes, each of which can be used once in place of a code from the app. If they" << ::std::endl
+     << "lose both, their second factor is reset (see \033[1m--admin-totp-reset\033[0m) and they set" << ::std::endl
+     << "it up again when they next log in." << ::std::endl
+     << ::std::endl
      << "The failed logins are throttled: after 5 failures for an email address (or 20" << ::std::endl
      << "from a client IP address) within 15 minutes, the logins for it are refused for" << ::std::endl
-     << "the rest of those 15 minutes. A session lasts at most a day and ends after an" << ::std::endl
-     << "hour without use. Changing an administrator's password or removing them ends" << ::std::endl
-     << "their sessions." << ::std::endl;
+     << "the rest of those 15 minutes, where the wrong passwords and the wrong codes" << ::std::endl
+     << "both count. A session lasts at most a day and ends after an hour without use." << ::std::endl
+     << "Changing an administrator's password, resetting their second factor, or" << ::std::endl
+     << "removing them ends their sessions." << ::std::endl;
 
   p = ::obe::options::print_usage (os, ::obe::cli::usage_para::text);
 

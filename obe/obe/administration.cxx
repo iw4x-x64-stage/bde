@@ -25,6 +25,7 @@ namespace obe
   {
     size_t n ((o.admin_add_specified () ? 1 : 0) +
               (o.admin_password_specified () ? 1 : 0) +
+              (o.admin_totp_reset_specified () ? 1 : 0) +
               (o.admin_remove_specified () ? 1 : 0) +
               (o.admin_list () ? 1 : 0));
 
@@ -123,10 +124,11 @@ namespace obe
     // Check the email address and read the password before opening the
     // database, not to create it in vain.
     //
-    const string& email (o.admin_add_specified ()      ? o.admin_add ()      :
-                         o.admin_password_specified () ? o.admin_password () :
-                         o.admin_remove_specified ()   ? o.admin_remove ()   :
-                         string ());
+    string email;
+    if      (o.admin_add_specified ())        email = o.admin_add ();
+    else if (o.admin_password_specified ())   email = o.admin_password ();
+    else if (o.admin_totp_reset_specified ()) email = o.admin_totp_reset ();
+    else if (o.admin_remove_specified ())     email = o.admin_remove ();
 
     if (o.admin_add_specified ())
     {
@@ -165,6 +167,14 @@ namespace obe
 
         cerr << "info: changed password of administrator " << email << endl;
       }
+      else if (o.admin_totp_reset_specified ())
+      {
+        if (!reset_administrator_totp (*db, email))
+          throw runtime_error ("no administrator " + email);
+
+        cerr << "info: reset second factor of administrator " << email
+             << endl;
+      }
       else if (o.admin_remove_specified ())
       {
         if (!remove_administrator (*db, email))
@@ -179,7 +189,9 @@ namespace obe
                << format_time (a.created) << ' '
                << format_time (a.password_changed) << ' '
                << (a.last_login != 0 ? format_time (a.last_login) : "-")
-               << ' ' << a.sessions << endl;
+               << ' ' << a.sessions
+               << ' ' << (a.totp ? "totp" : "-")
+               << ' ' << a.recovery_codes << endl;
       }
     }
     catch (const odb::exception& e)

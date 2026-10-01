@@ -401,6 +401,12 @@ namespace obe
     admin_password_specified () const;
 
     const std::string&
+    admin_totp_reset () const;
+
+    bool
+    admin_totp_reset_specified () const;
+
+    const std::string&
     admin_remove () const;
 
     bool
@@ -462,6 +468,8 @@ namespace obe
     bool admin_add_specified_;
     std::string admin_password_;
     bool admin_password_specified_;
+    std::string admin_totp_reset_;
+    bool admin_totp_reset_specified_;
     std::string admin_remove_;
     bool admin_remove_specified_;
     bool admin_list_;

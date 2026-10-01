@@ -82,7 +82,7 @@ EOE
     EOE
 
     $* $db --admin-list >>~"%EOO%"
-    %alice@example.org $t $t - 0%
+    %alice@example.org $t $t - 0 - 0%
     EOO
   }
 
@@ -131,6 +131,20 @@ EOE
     EOE
   }
 
+  : totp-reset
+  :
+  {
+    $* $db --admin-add alice@example.org <'correct horse' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm 2>-
+
+    $* $db --admin-totp-reset alice@example.org 2>>EOE
+    info: reset second factor of administrator alice@example.org
+    EOE
+
+    $* $db --admin-totp-reset bob@example.org 2>>EOE != 0
+    error: no administrator bob@example.org
+    EOE
+  }
+
   : remove
   :
   {
@@ -146,7 +160,7 @@ EOE
     EOE
 
     $* $db --admin-list >>~"%EOO%"
-    %bob@example.org $t $t - 0%
+    %bob@example.org $t $t - 0 - 0%
     EOO
   }
 

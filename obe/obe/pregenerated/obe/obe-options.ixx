@@ -323,6 +323,18 @@ namespace obe
   }
 
   inline const std::string& options::
+  admin_totp_reset () const
+  {
+    return this->admin_totp_reset_;
+  }
+
+  inline bool options::
+  admin_totp_reset_specified () const
+  {
+    return this->admin_totp_reset_specified_;
+  }
+
+  inline const std::string& options::
   admin_remove () const
   {
     return this->admin_remove_;

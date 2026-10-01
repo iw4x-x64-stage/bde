@@ -19,8 +19,9 @@ namespace obe
      \c{\b{obe --help}\n
         \b{obe --version}\n
         \b{obe} [<options>]\n
-        \b{obe --admin-add}|\b{--admin-password}|\b{--admin-remove} <email> [\b{--access} <file>]\n
-        \b{obe --admin-list} [\b{--access} <file>]}
+        \b{obe --admin-add}|\b{--admin-password} \i{email} [<options>]\n
+        \b{obe --admin-totp-reset}|\b{--admin-remove} \i{email} [<options>]\n
+        \b{obe --admin-list} [<options>]}
 
      \h|DESCRIPTION|
 
@@ -44,7 +45,9 @@ namespace obe
      \h|ADMINISTRATORS|
 
      The dashboard is only served to its administrators, who log in with
-     their email address and password. The administrators are kept in the
+     two factors: their email address and password, and then a code from
+     their authenticator app (a time-based one-time password, TOTP) or one
+     of their recovery codes. The administrators are kept in the
      access database (see \cb{--access}), which the Apache module also uses
      to keep their sessions. With one of the \cb{--admin-*} options,
      \cb{obe} manages the administrators in this database and exits instead
@@ -65,11 +68,19 @@ namespace obe
      be between 10 and 256 characters long. The passwords are kept as
      Argon2id hashes.
 
+     A new administrator sets up their authenticator app when they first log
+     in to the dashboard, by scanning the QR code it shows, and is then
+     given 10 recovery codes, each of which can be used once in place of a
+     code from the app. If they lose both, their second factor is reset
+     (see \cb{--admin-totp-reset}) and they set it up again when they next
+     log in.
+
      The failed logins are throttled: after 5 failures for an email address
      (or 20 from a client IP address) within 15 minutes, the logins for it
-     are refused for the rest of those 15 minutes. A session lasts at most a
-     day and ends after an hour without use. Changing an administrator's
-     password or removing them ends their sessions."
+     are refused for the rest of those 15 minutes, where the wrong passwords
+     and the wrong codes both count. A session lasts at most a day and ends
+     after an hour without use. Changing an administrator's password,
+     resetting their second factor, or removing them ends their sessions."
   }
 
   class options
@@ -188,6 +199,14 @@ namespace obe
        ADMINISTRATORS, end their sessions, and exit."
     }
 
+    std::string --admin-totp-reset
+    {
+      "<email>",
+      "Reset the administrator's second factor (their authenticator app
+       key and recovery codes), end their sessions, and exit. They set up
+       their authenticator app again when they next log in."
+    }
+
     std::string --admin-remove
     {
       "<email>",
@@ -199,7 +218,9 @@ namespace obe
       "List the administrators and exit. Each is printed on a line of its
        own as their email address, when they were added, when their password
        was last changed, when they last logged in (or \cb{-} if never), all
-       in UTC, and the number of their current sessions."
+       in UTC, the number of their current sessions, whether they have set
+       up their authenticator app (\cb{totp} or \cb{-}), and the number of
+       their unused recovery codes."
     }
 
     bool --version
