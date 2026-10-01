@@ -13,7 +13,7 @@
 
 #include <obe/http.hxx>
 #include <obe/state.hxx>
-#include <obe/database.hxx>
+#include <libobe/database.hxx>
 #include <obe/connection.hxx>
 #include <obe/auth-service.hxx>
 #include <obe/social-service.hxx>

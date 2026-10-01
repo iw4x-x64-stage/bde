@@ -11,8 +11,8 @@
 #include <libobe/buffer.hxx>
 
 #include <obe/state.hxx>
-#include <obe/storage.hxx>
-#include <obe/database.hxx>
+#include <libobe/storage.hxx>
+#include <libobe/database.hxx>
 #include <obe/connection.hxx>
 
 namespace obe

@@ -1,36 +1,22 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
-define xml: file
-xml{*}: extension = xml
-
 define cli: file
 cli{*}: extension = cli
-
-import odb_libs  = libodb%lib{odb}
-import odb_libs += libodb-sqlite%lib{odb-sqlite}
 
 import libs  = libobe%lib{obe}
 import libs += libboost-beast%lib{boost_beast}
 import libs += libboost-json%lib{boost_json}
 import libs += libzstd%lib{zstd}
-import libs += $odb_libs
-
-# The persistent classes (see storage.hxx) with their ODB changelogs.
-#
-schemas = storage
 
 # The command line interface (see obe.cli).
 #
 options = obe-options
 
 ./: exe{obe}: libue{obe}: {hxx ixx txx cxx}{** -version -*-options   \
-                                              -*-odb                 \
                                               -**.test...            \
                                               -pregenerated/**}      \
                           hxx{version} $libs
-
-./: xml{$schemas}
 
 exe{obe}: testscript
 
@@ -58,9 +44,8 @@ cxx.poptions =+ "-I$out_root" "-I$src_root"
 ## Pregenerated files
 #
 # In the development build ($develop == true) we generate the options parser
-# with the CLI compiler and the persistent classes code with the ODB compiler
-# (see below) and also copy the results to pregenerated/. In the consumption
-# build we skip the generation (so as not to require CLI and ODB) and use
+# with the CLI compiler and also copy the result to pregenerated/. In the
+# consumption build we skip the generation (so as not to require CLI) and use
 # the files from pregenerated/ instead.
 #
 libue{obe}: pregenerated/{hxx ixx cxx}{**}: include = (!$develop)
@@ -142,81 +127,3 @@ if $develop
   cp --no-cleanup $c $dc
 }}
 
-## ODB
-#
-# Note that the ODB compiler also maintains the changelog next to the
-# persistent classes, which is how the database schema is migrated from one
-# version to the next and so must be kept in the version control as well.
-#
-libue{obe}: {hxx ixx cxx}{$schemas-odb}: include = $develop
-
-if $develop
-  import! [metadata] odb = odb%exe{odb}
-
-for f: $schemas
-{
-  # The libraries whose headers the ODB compiler needs, as a utility library
-  # for cxx.lib_poptions() to get their options from.
-  #
-  [rule_hint=cxx] libue{$f-meta}: $odb_libs
-
-  exe{obe}: libue{$f-meta}
-
-  <{hxx ixx cxx}{$f-odb}>: hxx{$f} libue{$f-meta} $odb
-  {
-    # In the development build, distribute the result of this generation
-    # but map it to pregenerated/ in the distribution.
-    #
-    dist = ($develop                                           \
-            ? $relative([dir_path] "pregenerated/obe/", $directory($f)) \
-            : false)
-  }
-}
-
-<{hxx ixx cxx}{~'/(.+)-odb/'}>: hxx{~'/\1/'} libue{~'/.+-meta/'} $odb
-%
-if $develop
-{{
-  pops = $cxx.lib_poptions($<[1])
-
-  depdb hash $pops
-
-  h = $path($>[0])
-  i = $path($>[1])
-  c = $path($>[2])
-
-  d = $directory($h)
-  p = $string($leaf($d, $out_root))
-
-  options = --std c++17 --database sqlite -I $src_root              \
-            --include-with-brackets --include-prefix $p             \
-            --guard-prefix $regex.replace($ucase($p), '[/\\]', '_') \
-            --generate-schema --schema-format embedded              \
-            --generate-query                                        \
-            --changelog-dir $src_base                               \
-            --output-dir $d
-
-  $odb $options $pops $path($<[0])
-
-  # If the result differs from the pregenerated version, copy it over.
-  #
-  d = [dir_path] $src_base/pregenerated/$p
-
-  dh = $d/$leaf($h)
-  di = $d/$leaf($i)
-  dc = $d/$leaf($c)
-
-  # Note that diff fails if there is no pregenerated version yet and that
-  # cp removes what it copies when the recipe is done unless told not to.
-  #
-  if diff $dh $h >- 2>- && \
-     diff $di $i >- 2>- && \
-     diff $dc $c >- 2>-
-  {
-    exit
-  }
-
-  cp --no-cleanup $h $dh
-  cp --no-cleanup $i $di
-  cp --no-cleanup $c $dc
-}}

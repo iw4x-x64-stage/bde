@@ -4,7 +4,7 @@ version: 0.1.0-a.0.z
 type: lib
 language: c++
 project: obe
-summary: Demonware protocol library for IW4x projects.
+summary: Demonware protocol and persistent data library for IW4x projects.
 license: AGPL-3.0-only ; GNU Affero General Public License v3.0 only.
 topics: development, Demonware, bitdemon protocol
 description-file: README.md
@@ -16,4 +16,7 @@ email: wroy@proton.me
 build-error-email: wroy@proton.me
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
+depends: * odb ^2.6.0 ? ($config.libobe.develop)
 depends: libcrypto ^3.0.0
+depends: libodb ^2.6.0
+depends: libodb-sqlite ^2.6.0

@@ -10,7 +10,7 @@
 #include <libobe/status.hxx>
 #include <libobe/auto-fd.hxx>
 
-#include <obe/database.hxx>
+#include <libobe/database.hxx>
 
 namespace obe
 {

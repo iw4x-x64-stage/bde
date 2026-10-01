@@ -1,6 +1,10 @@
 # Copyright (c) the IW4x authors (see the AUTHORS file).
 # SPDX-License-Identifier: AGPL-3.0-only
 
+config [bool] config.libobe.develop ?= false
+
+develop = $config.libobe.develop
+
 # Suppress warnings coming from external libraries.
 #
 cxx.internal.scope = current

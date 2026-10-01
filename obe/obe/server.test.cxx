@@ -21,7 +21,7 @@
 #include <libobe/auto-fd.hxx>
 
 #include <obe/server.hxx>
-#include <obe/database.hxx>
+#include <libobe/database.hxx>
 
 #undef NDEBUG
 #include <cassert>

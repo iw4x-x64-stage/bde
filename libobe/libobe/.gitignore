@@ -1,3 +1,7 @@
 # Generated version header.
 #
 version.hxx
+
+# Generated persistent classes code (see buildfile).
+#
+/storage-odb.?xx

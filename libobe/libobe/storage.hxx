@@ -1,8 +1,8 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef OBE_STORAGE_HXX
-#define OBE_STORAGE_HXX
+#ifndef LIBOBE_STORAGE_HXX
+#define LIBOBE_STORAGE_HXX
 
 #include <string>
 #include <vector>
@@ -24,7 +24,7 @@
 
 namespace obe
 {
-  // A file a user stores (see storage-service.hxx).
+  // A file a user stores (see obe/storage-service.hxx).
   //
   // The file is identified by its owner, title, and name, and storing a file
   // under the same name overwrites it.
@@ -71,7 +71,7 @@ namespace obe
     std::uint64_t size;
   };
 
-  // The social graph (see social-service.hxx).
+  // The social graph (see obe/social-service.hxx).
   //
   // A user the auth service has seen, with the name they last used.
   //
@@ -213,4 +213,4 @@ namespace obe
   };
 }
 
-#endif // OBE_STORAGE_HXX
+#endif // LIBOBE_STORAGE_HXX

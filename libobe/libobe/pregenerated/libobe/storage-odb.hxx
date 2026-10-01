@@ -4,8 +4,14 @@
 // compiler for C++.
 //
 
-#ifndef OBE_STORAGE_ODB_HXX
-#define OBE_STORAGE_ODB_HXX
+#ifndef LIBOBE_STORAGE_ODB_HXX
+#define LIBOBE_STORAGE_ODB_HXX
+
+// Begin prologue.
+//
+#include <libobe/export.hxx>
+//
+// End prologue.
 
 #include <odb/version.hxx>
 
@@ -15,7 +21,7 @@
 
 #include <odb/pre.hxx>
 
-#include <obe/storage.hxx>
+#include <libobe/storage.hxx>
 
 #include <memory>
 #include <cstddef>
@@ -48,7 +54,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits< ::obe::user_file >
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::user_file >
   {
     public:
     typedef ::obe::user_file object_type;
@@ -90,7 +96,7 @@ namespace odb
   };
 
   template <>
-  class access::view_traits< ::obe::user_file_info >
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::user_file_info >
   {
     public:
     typedef ::obe::user_file_info view_type;
@@ -109,7 +115,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits< ::obe::known_user >
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::known_user >
   {
     public:
     typedef ::obe::known_user object_type;
@@ -151,7 +157,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits< ::obe::friendship >
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::friendship >
   {
     public:
     typedef ::obe::friendship object_type;
@@ -193,7 +199,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits< ::obe::friend_request >
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::friend_request >
   {
     public:
     typedef ::obe::friend_request object_type;
@@ -235,7 +241,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits< ::obe::activity >
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::activity >
   {
     public:
     typedef ::obe::activity object_type;
@@ -277,7 +283,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits< ::obe::invite >
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::invite >
   {
     public:
     typedef ::obe::invite object_type;
@@ -319,7 +325,7 @@ namespace odb
   };
 
   template <>
-  class access::view_traits< ::obe::friend_view >
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::friend_view >
   {
     public:
     typedef ::obe::friend_view view_type;
@@ -338,7 +344,7 @@ namespace odb
   };
 
   template <>
-  class access::view_traits< ::obe::requestee_view >
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::requestee_view >
   {
     public:
     typedef ::obe::requestee_view view_type;
@@ -357,7 +363,7 @@ namespace odb
   };
 
   template <>
-  class access::view_traits< ::obe::requester_view >
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::requester_view >
   {
     public:
     typedef ::obe::requester_view view_type;
@@ -376,7 +382,7 @@ namespace odb
   };
 
   template <>
-  class access::view_traits< ::obe::invite_view >
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::invite_view >
   {
     public:
     typedef ::obe::invite_view view_type;
@@ -546,7 +552,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits_impl< ::obe::user_file, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::user_file, id_sqlite >:
     public access::object_traits< ::obe::user_file >
   {
     public:
@@ -772,7 +778,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits_impl< ::obe::known_user, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::known_user, id_sqlite >:
     public access::object_traits< ::obe::known_user >
   {
     public:
@@ -986,7 +992,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits_impl< ::obe::friendship, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::friendship, id_sqlite >:
     public access::object_traits< ::obe::friendship >
   {
     public:
@@ -1207,7 +1213,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits_impl< ::obe::friend_request, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::friend_request, id_sqlite >:
     public access::object_traits< ::obe::friend_request >
   {
     public:
@@ -1411,7 +1417,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits_impl< ::obe::activity, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::activity, id_sqlite >:
     public access::object_traits< ::obe::activity >
   {
     public:
@@ -1642,7 +1648,7 @@ namespace odb
   };
 
   template <>
-  class access::object_traits_impl< ::obe::invite, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::invite, id_sqlite >:
     public access::object_traits< ::obe::invite >
   {
     public:
@@ -1791,7 +1797,7 @@ namespace odb
   // user_file_info
   //
   template <>
-  class access::view_traits_impl< ::obe::user_file_info, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::user_file_info, id_sqlite >:
     public access::view_traits< ::obe::user_file_info >
   {
     public:
@@ -1874,7 +1880,7 @@ namespace odb
   // friend_view
   //
   template <>
-  class access::view_traits_impl< ::obe::friend_view, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::friend_view, id_sqlite >:
     public access::view_traits< ::obe::friend_view >
   {
     public:
@@ -1939,7 +1945,7 @@ namespace odb
   // requestee_view
   //
   template <>
-  class access::view_traits_impl< ::obe::requestee_view, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::requestee_view, id_sqlite >:
     public access::view_traits< ::obe::requestee_view >
   {
     public:
@@ -1997,7 +2003,7 @@ namespace odb
   // requester_view
   //
   template <>
-  class access::view_traits_impl< ::obe::requester_view, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::requester_view, id_sqlite >:
     public access::view_traits< ::obe::requester_view >
   {
     public:
@@ -2055,7 +2061,7 @@ namespace odb
   // invite_view
   //
   template <>
-  class access::view_traits_impl< ::obe::invite_view, id_sqlite >:
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::invite_view, id_sqlite >:
     public access::view_traits< ::obe::invite_view >
   {
     public:
@@ -2120,7 +2126,7 @@ namespace odb
   //
   // user_file_info
   //
-  struct access::view_traits_impl< ::obe::user_file_info, id_sqlite >::query_columns:
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::user_file_info, id_sqlite >::query_columns:
     odb::pointer_query_columns<
       ::obe::user_file,
       id_sqlite,
@@ -2141,7 +2147,7 @@ namespace odb
   // friend_view
   //
   template <>
-  struct alias_traits<
+  struct LIBOBE_SYMEXPORT alias_traits<
     ::obe::friendship,
     id_sqlite,
     access::view_traits_impl< ::obe::friend_view, id_sqlite >::back_tag>
@@ -2149,7 +2155,7 @@ namespace odb
     static const char table_name[];
   };
 
-  struct access::view_traits_impl< ::obe::friend_view, id_sqlite >::query_columns
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::friend_view, id_sqlite >::query_columns
   {
     // friendship
     //
@@ -2183,7 +2189,7 @@ namespace odb
 
   // requestee_view
   //
-  struct access::view_traits_impl< ::obe::requestee_view, id_sqlite >::query_columns
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::requestee_view, id_sqlite >::query_columns
   {
     // friend_request
     //
@@ -2206,7 +2212,7 @@ namespace odb
 
   // requester_view
   //
-  struct access::view_traits_impl< ::obe::requester_view, id_sqlite >::query_columns
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::requester_view, id_sqlite >::query_columns
   {
     // friend_request
     //
@@ -2229,7 +2235,7 @@ namespace odb
 
   // invite_view
   //
-  struct access::view_traits_impl< ::obe::invite_view, id_sqlite >::query_columns
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::invite_view, id_sqlite >::query_columns
   {
     // invite
     //
@@ -2251,8 +2257,8 @@ namespace odb
   };
 }
 
-#include <obe/storage-odb.ixx>
+#include <libobe/storage-odb.ixx>
 
 #include <odb/post.hxx>
 
-#endif // OBE_STORAGE_ODB_HXX
+#endif // LIBOBE_STORAGE_ODB_HXX

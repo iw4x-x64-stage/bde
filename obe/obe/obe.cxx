@@ -17,7 +17,7 @@
 
 #include <obe/version.hxx>
 #include <obe/server.hxx>
-#include <obe/database.hxx>
+#include <libobe/database.hxx>
 #include <obe/obe-options.hxx>
 
 using namespace std;

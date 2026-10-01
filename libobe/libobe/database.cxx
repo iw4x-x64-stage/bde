@@ -1,7 +1,7 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include <obe/database.hxx>
+#include <libobe/database.hxx>
 
 #include <odb/transaction.hxx>
 #include <odb/schema-catalog.hxx>

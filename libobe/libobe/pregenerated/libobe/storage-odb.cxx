@@ -6,7 +6,7 @@
 
 #include <odb/pre.hxx>
 
-#include <obe/storage-odb.hxx>
+#include <libobe/storage-odb.hxx>
 
 #include <cassert>
 #include <cstring>  // std::memcpy

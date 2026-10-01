@@ -9,7 +9,7 @@
 #include <odb/database.hxx>
 #include <odb/transaction.hxx>
 
-#include <obe/storage-odb.hxx>
+#include <libobe/storage-odb.hxx>
 #include <obe/lobby-service.hxx>
 
 using namespace std;

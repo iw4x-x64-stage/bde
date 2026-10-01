@@ -13,7 +13,7 @@
 #include <odb/database.hxx>
 #include <odb/transaction.hxx>
 
-#include <obe/storage-odb.hxx>
+#include <libobe/storage-odb.hxx>
 #include <obe/auth-service.hxx>
 
 using namespace std;
