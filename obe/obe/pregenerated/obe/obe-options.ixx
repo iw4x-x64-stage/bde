@@ -214,6 +214,96 @@ namespace obe
     return this->max_connections_specified_;
   }
 
+  inline const std::string& options::
+  account_address () const
+  {
+    return this->account_address_;
+  }
+
+  inline bool options::
+  account_address_specified () const
+  {
+    return this->account_address_specified_;
+  }
+
+  inline const std::uint16_t& options::
+  account_port () const
+  {
+    return this->account_port_;
+  }
+
+  inline bool options::
+  account_port_specified () const
+  {
+    return this->account_port_specified_;
+  }
+
+  inline const bool& options::
+  require_accounts () const
+  {
+    return this->require_accounts_;
+  }
+
+  inline const std::string& options::
+  mail_from () const
+  {
+    return this->mail_from_;
+  }
+
+  inline bool options::
+  mail_from_specified () const
+  {
+    return this->mail_from_specified_;
+  }
+
+  inline const std::string& options::
+  sendmail () const
+  {
+    return this->sendmail_;
+  }
+
+  inline bool options::
+  sendmail_specified () const
+  {
+    return this->sendmail_specified_;
+  }
+
+  inline const std::string& options::
+  disposable_domains () const
+  {
+    return this->disposable_domains_;
+  }
+
+  inline bool options::
+  disposable_domains_specified () const
+  {
+    return this->disposable_domains_specified_;
+  }
+
+  inline const std::string& options::
+  disposable_mail_hosts () const
+  {
+    return this->disposable_mail_hosts_;
+  }
+
+  inline bool options::
+  disposable_mail_hosts_specified () const
+  {
+    return this->disposable_mail_hosts_specified_;
+  }
+
+  inline const std::string& options::
+  allowed_domains () const
+  {
+    return this->allowed_domains_;
+  }
+
+  inline bool options::
+  allowed_domains_specified () const
+  {
+    return this->allowed_domains_specified_;
+  }
+
   inline const std::size_t& options::
   workers () const
   {

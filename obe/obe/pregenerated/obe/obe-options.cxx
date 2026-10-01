@@ -439,6 +439,21 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    account_address_ ("127.0.0.1"),
+    account_address_specified_ (false),
+    account_port_ (),
+    account_port_specified_ (false),
+    require_accounts_ (),
+    mail_from_ (),
+    mail_from_specified_ (false),
+    sendmail_ ("/usr/sbin/sendmail"),
+    sendmail_specified_ (false),
+    disposable_domains_ (),
+    disposable_domains_specified_ (false),
+    disposable_mail_hosts_ (),
+    disposable_mail_hosts_specified_ (false),
+    allowed_domains_ (),
+    allowed_domains_specified_ (false),
     workers_ (2),
     workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -485,6 +500,21 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    account_address_ ("127.0.0.1"),
+    account_address_specified_ (false),
+    account_port_ (),
+    account_port_specified_ (false),
+    require_accounts_ (),
+    mail_from_ (),
+    mail_from_specified_ (false),
+    sendmail_ ("/usr/sbin/sendmail"),
+    sendmail_specified_ (false),
+    disposable_domains_ (),
+    disposable_domains_specified_ (false),
+    disposable_mail_hosts_ (),
+    disposable_mail_hosts_specified_ (false),
+    allowed_domains_ (),
+    allowed_domains_specified_ (false),
     workers_ (2),
     workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -534,6 +564,21 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    account_address_ ("127.0.0.1"),
+    account_address_specified_ (false),
+    account_port_ (),
+    account_port_specified_ (false),
+    require_accounts_ (),
+    mail_from_ (),
+    mail_from_specified_ (false),
+    sendmail_ ("/usr/sbin/sendmail"),
+    sendmail_specified_ (false),
+    disposable_domains_ (),
+    disposable_domains_specified_ (false),
+    disposable_mail_hosts_ (),
+    disposable_mail_hosts_specified_ (false),
+    allowed_domains_ (),
+    allowed_domains_specified_ (false),
     workers_ (2),
     workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -583,6 +628,21 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    account_address_ ("127.0.0.1"),
+    account_address_specified_ (false),
+    account_port_ (),
+    account_port_specified_ (false),
+    require_accounts_ (),
+    mail_from_ (),
+    mail_from_specified_ (false),
+    sendmail_ ("/usr/sbin/sendmail"),
+    sendmail_specified_ (false),
+    disposable_domains_ (),
+    disposable_domains_specified_ (false),
+    disposable_mail_hosts_ (),
+    disposable_mail_hosts_specified_ (false),
+    allowed_domains_ (),
+    allowed_domains_specified_ (false),
     workers_ (2),
     workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -634,6 +694,21 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    account_address_ ("127.0.0.1"),
+    account_address_specified_ (false),
+    account_port_ (),
+    account_port_specified_ (false),
+    require_accounts_ (),
+    mail_from_ (),
+    mail_from_specified_ (false),
+    sendmail_ ("/usr/sbin/sendmail"),
+    sendmail_specified_ (false),
+    disposable_domains_ (),
+    disposable_domains_specified_ (false),
+    disposable_mail_hosts_ (),
+    disposable_mail_hosts_specified_ (false),
+    allowed_domains_ (),
+    allowed_domains_specified_ (false),
     workers_ (2),
     workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -681,6 +756,21 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    account_address_ ("127.0.0.1"),
+    account_address_specified_ (false),
+    account_port_ (),
+    account_port_specified_ (false),
+    require_accounts_ (),
+    mail_from_ (),
+    mail_from_specified_ (false),
+    sendmail_ ("/usr/sbin/sendmail"),
+    sendmail_specified_ (false),
+    disposable_domains_ (),
+    disposable_domains_specified_ (false),
+    disposable_mail_hosts_ (),
+    disposable_mail_hosts_specified_ (false),
+    allowed_domains_ (),
+    allowed_domains_specified_ (false),
     workers_ (2),
     workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
@@ -723,113 +813,159 @@ namespace obe
     os << "\033[1mOPTIONS\033[0m" << ::std::endl;
 
     os << std::endl
-       << "\033[1m--address\033[0m \033[4maddr\033[0m           The numeric IPv4 or IPv6 address to listen on," << ::std::endl
-       << "                         \033[1m0.0.0.0\033[0m (all the IPv4 addresses) by default." << ::std::endl;
+       << "\033[1m--address\033[0m \033[4maddr\033[0m               The numeric IPv4 or IPv6 address to listen on," << ::std::endl
+       << "                             \033[1m0.0.0.0\033[0m (all the IPv4 addresses) by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--lobby-port\033[0m \033[4mport\033[0m        The TCP port to listen on for the lobby connections," << ::std::endl
-       << "                         \033[1m3074\033[0m by default." << ::std::endl;
+       << "\033[1m--lobby-port\033[0m \033[4mport\033[0m            The TCP port to listen on for the lobby" << ::std::endl
+       << "                             connections, \033[1m3074\033[0m by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--http-port\033[0m \033[4mport\033[0m         The TCP port to listen on for the HTTP connections," << ::std::endl
-       << "                         \033[1m8443\033[0m by default. Note that this is plain HTTP, as" << ::std::endl
-       << "                         expected by IW4x." << ::std::endl;
+       << "\033[1m--http-port\033[0m \033[4mport\033[0m             The TCP port to listen on for the HTTP" << ::std::endl
+       << "                             connections, \033[1m8443\033[0m by default. Note that this is" << ::std::endl
+       << "                             plain HTTP, as expected by IW4x." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--bandwidth-port\033[0m \033[4mport\033[0m    The UDP port to receive the bandwidth test datagrams" << ::std::endl
-       << "                         on, \033[1m3076\033[0m by default." << ::std::endl;
+       << "\033[1m--bandwidth-port\033[0m \033[4mport\033[0m        The UDP port to receive the bandwidth test" << ::std::endl
+       << "                             datagrams on, \033[1m3076\033[0m by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--max-connections\033[0m \033[4mnum\033[0m    The maximum number of connections to serve at once," << ::std::endl
-       << "                         \033[1m4096\033[0m by default. The connections beyond it wait for" << ::std::endl
-       << "                         others to close. The soft limit on the number of open" << ::std::endl
-       << "                         file descriptors is raised to accommodate them, if" << ::std::endl
-       << "                         necessary, which fails if the hard limit is too low." << ::std::endl;
+       << "\033[1m--max-connections\033[0m \033[4mnum\033[0m        The maximum number of connections to serve at" << ::std::endl
+       << "                             once, \033[1m4096\033[0m by default. The connections beyond it" << ::std::endl
+       << "                             wait for others to close. The soft limit on the" << ::std::endl
+       << "                             number of open file descriptors is raised to" << ::std::endl
+       << "                             accommodate them, if necessary, which fails if the" << ::std::endl
+       << "                             hard limit is too low." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--workers\033[0m \033[4mnum\033[0m            The number of threads to do the work that would" << ::std::endl
-       << "                         otherwise hold up serving the connections (such as" << ::std::endl
-       << "                         hashing passwords and looking up domains) in, \033[1m2\033[0m by" << ::std::endl
-       << "                         default. It must be between 1 and 64." << ::std::endl;
+       << "\033[1m--account-address\033[0m \033[4maddr\033[0m       The numeric IPv4 or IPv6 address to listen on for" << ::std::endl
+       << "                             the account service connections (see ACCOUNTS)," << ::std::endl
+       << "                             \033[1m127.0.0.1\033[0m (loopback) by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--database\033[0m \033[4mfile\033[0m          The SQLite database to keep the players' data (such as" << ::std::endl
-       << "                         the files they store) in, \033[1m/var/lib/obe/obe.sqlite\033[0m by" << ::std::endl
-       << "                         default. It is created if it does not exist and its" << ::std::endl
-       << "                         schema is migrated to the current version if it is" << ::std::endl
-       << "                         older." << ::std::endl;
+       << "\033[1m--account-port\033[0m \033[4mport\033[0m          The TCP port to listen on for the account service" << ::std::endl
+       << "                             connections, which enables the player accounts" << ::std::endl
+       << "                             (see ACCOUNTS). If unspecified, there are no" << ::std::endl
+       << "                             accounts." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--publisher-files\033[0m \033[4mdir\033[0m    The directory with the publisher files," << ::std::endl
-       << "                         \033[1m/var/lib/obe/publisher\033[0m by default. These are the files" << ::std::endl
-       << "                         that the storage service serves to everyone (for" << ::std::endl
-       << "                         example, the playlists), which are read from the" << ::std::endl
-       << "                         title's subdirectory (for example, \033[1m2010/\033[0m for IW4)." << ::std::endl;
+       << "\033[1m--require-accounts\033[0m           Only let the players authenticate with an account," << ::std::endl
+       << "                             refusing the identities that the clients make up" << ::std::endl
+       << "                             for themselves (see ACCOUNTS)." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--recordings\033[0m \033[4mdir\033[0m         The directory to store the match recordings that the" << ::std::endl
-       << "                         clients upload in, \033[1m/var/lib/obe/recordings\033[0m by default." << ::std::endl
-       << "                         It is created if it does not exist." << ::std::endl;
+       << "\033[1m--mail-from\033[0m \033[4maddress\033[0m          The sender of the mail that the account service" << ::std::endl
+       << "                             sends (for example, \033[1m'IW4x <noreply@example.org>'\033[0m)." << ::std::endl
+       << "                             It must be specified if the accounts are enabled." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--metrics-period\033[0m \033[4msec\033[0m     The period over which the server metrics are recorded" << ::std::endl
-       << "                         in the database for the dashboard to show their" << ::std::endl
-       << "                         history, in seconds, \033[1m60\033[0m (one minute) by default. It" << ::std::endl
-       << "                         must be between 10 and 86400 (one day)." << ::std::endl;
+       << "\033[1m--sendmail\033[0m \033[4mpath\033[0m              The \033[1msendmail\033[0m program to hand the mail over to the" << ::std::endl
+       << "                             mail transfer agent with, \033[1m/usr/sbin/sendmail\033[0m by" << ::std::endl
+       << "                             default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--metrics-retention\033[0m \033[4mdays\033[0m How long the recorded server metrics are kept, in" << ::std::endl
-       << "                         days, \033[1m90\033[0m by default. Zero keeps them forever." << ::std::endl;
+       << "\033[1m--disposable-domains\033[0m \033[4mfile\033[0m    The disposable email domains to refuse the" << ::std::endl
+       << "                             sign-ups from, one per line," << ::std::endl
+       << "                             \033[1mshare/obe/disposable-domains\033[0m in the installation" << ::std::endl
+       << "                             by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--status\033[0m \033[4mfile\033[0m            The status file to publish to, \033[1m/run/obe/status\033[0m by" << ::std::endl
-       << "                         default. It is created if it does not exist, and only" << ::std::endl
-       << "                         one \033[1mobe\033[0m process may publish to it at a time. The file" << ::std::endl
-       << "                         is updated every second and so it should be on a" << ::std::endl
-       << "                         memory-backed filesystem." << ::std::endl;
+       << "\033[1m--disposable-mail-hosts\033[0m \033[4mfile\033[0m The mail hosts of the disposable email services to" << ::std::endl
+       << "                             refuse the sign-ups through, one per line," << ::std::endl
+       << "                             \033[1mshare/obe/disposable-mail-hosts\033[0m in the" << ::std::endl
+       << "                             installation by default." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--access\033[0m \033[4mfile\033[0m            The SQLite database with the dashboard administrators" << ::std::endl
-       << "                         and their sessions," << ::std::endl
-       << "                         \033[1m/var/lib/obe/dashboard/access.sqlite\033[0m by default. This" << ::std::endl
-       << "                         must be the database the Apache module uses (see its" << ::std::endl
-       << "                         \033[1mobe-access\033[0m directive)." << ::std::endl;
+       << "\033[1m--allowed-domains\033[0m \033[4mfile\033[0m       The email domains to accept the sign-ups from" << ::std::endl
+       << "                             regardless of the above, one per line." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--admin-add\033[0m \033[4memail\033[0m        Add the administrator with the email address and the" << ::std::endl
-       << "                         password read as described in ADMINISTRATORS, and" << ::std::endl
-       << "                         exit. The addresses are compared regardless of the" << ::std::endl
-       << "                         (ASCII) case." << ::std::endl;
+       << "\033[1m--workers\033[0m \033[4mnum\033[0m                The number of threads to do the work that would" << ::std::endl
+       << "                             otherwise hold up serving the connections (such as" << ::std::endl
+       << "                             hashing passwords and looking up domains) in, \033[1m2\033[0m by" << ::std::endl
+       << "                             default. It must be between 1 and 64." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--admin-password\033[0m \033[4memail\033[0m   Change the administrator's password to the one read as" << ::std::endl
-       << "                         described in ADMINISTRATORS, end their sessions, and" << ::std::endl
-       << "                         exit." << ::std::endl;
+       << "\033[1m--database\033[0m \033[4mfile\033[0m              The SQLite database to keep the players' data" << ::std::endl
+       << "                             (such as the files they store) in," << ::std::endl
+       << "                             \033[1m/var/lib/obe/obe.sqlite\033[0m by default. It is created" << ::std::endl
+       << "                             if it does not exist and its schema is migrated to" << ::std::endl
+       << "                             the current version if it is older." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--admin-totp-reset\033[0m \033[4memail\033[0m Reset the administrator's second factor (their" << ::std::endl
-       << "                         authenticator app key and recovery codes), end their" << ::std::endl
-       << "                         sessions, and exit. They set up their authenticator" << ::std::endl
-       << "                         app again when they next log in." << ::std::endl;
+       << "\033[1m--publisher-files\033[0m \033[4mdir\033[0m        The directory with the publisher files," << ::std::endl
+       << "                             \033[1m/var/lib/obe/publisher\033[0m by default. These are the" << ::std::endl
+       << "                             files that the storage service serves to everyone" << ::std::endl
+       << "                             (for example, the playlists), which are read from" << ::std::endl
+       << "                             the title's subdirectory (for example, \033[1m2010/\033[0m for" << ::std::endl
+       << "                             IW4)." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--admin-remove\033[0m \033[4memail\033[0m     Remove the administrator, end their sessions, and" << ::std::endl
-       << "                         exit." << ::std::endl;
+       << "\033[1m--recordings\033[0m \033[4mdir\033[0m             The directory to store the match recordings that" << ::std::endl
+       << "                             the clients upload in, \033[1m/var/lib/obe/recordings\033[0m by" << ::std::endl
+       << "                             default. It is created if it does not exist." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--admin-list\033[0m             List the administrators and exit. Each is printed on a" << ::std::endl
-       << "                         line of its own as their email address, when they were" << ::std::endl
-       << "                         added, when their password was last changed, when they" << ::std::endl
-       << "                         last logged in (or \033[1m-\033[0m if never), all in UTC, the number" << ::std::endl
-       << "                         of their current sessions, whether they have set up" << ::std::endl
-       << "                         their authenticator app (\033[1mtotp\033[0m or \033[1m-\033[0m), and the number of" << ::std::endl
-       << "                         their unused recovery codes." << ::std::endl;
+       << "\033[1m--metrics-period\033[0m \033[4msec\033[0m         The period over which the server metrics are" << ::std::endl
+       << "                             recorded in the database for the dashboard to show" << ::std::endl
+       << "                             their history, in seconds, \033[1m60\033[0m (one minute) by" << ::std::endl
+       << "                             default. It must be between 10 and 86400 (one" << ::std::endl
+       << "                             day)." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--version\033[0m                Print version and exit." << ::std::endl;
+       << "\033[1m--metrics-retention\033[0m \033[4mdays\033[0m     How long the recorded server metrics are kept, in" << ::std::endl
+       << "                             days, \033[1m90\033[0m by default. Zero keeps them forever." << ::std::endl;
 
     os << std::endl
-       << "\033[1m--help\033[0m                   Print usage information and exit." << ::std::endl;
+       << "\033[1m--status\033[0m \033[4mfile\033[0m                The status file to publish to, \033[1m/run/obe/status\033[0m by" << ::std::endl
+       << "                             default. It is created if it does not exist, and" << ::std::endl
+       << "                             only one \033[1mobe\033[0m process may publish to it at a time." << ::std::endl
+       << "                             The file is updated every second and so it should" << ::std::endl
+       << "                             be on a memory-backed filesystem." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--access\033[0m \033[4mfile\033[0m                The SQLite database with the dashboard" << ::std::endl
+       << "                             administrators and their sessions," << ::std::endl
+       << "                             \033[1m/var/lib/obe/dashboard/access.sqlite\033[0m by default." << ::std::endl
+       << "                             This must be the database the Apache module uses" << ::std::endl
+       << "                             (see its \033[1mobe-access\033[0m directive)." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-add\033[0m \033[4memail\033[0m            Add the administrator with the email address and" << ::std::endl
+       << "                             the password read as described in ADMINISTRATORS," << ::std::endl
+       << "                             and exit. The addresses are compared regardless of" << ::std::endl
+       << "                             the (ASCII) case." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-password\033[0m \033[4memail\033[0m       Change the administrator's password to the one" << ::std::endl
+       << "                             read as described in ADMINISTRATORS, end their" << ::std::endl
+       << "                             sessions, and exit." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-totp-reset\033[0m \033[4memail\033[0m     Reset the administrator's second factor (their" << ::std::endl
+       << "                             authenticator app key and recovery codes), end" << ::std::endl
+       << "                             their sessions, and exit. They set up their" << ::std::endl
+       << "                             authenticator app again when they next log in." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-remove\033[0m \033[4memail\033[0m         Remove the administrator, end their sessions, and" << ::std::endl
+       << "                             exit." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--admin-list\033[0m                 List the administrators and exit. Each is printed" << ::std::endl
+       << "                             on a line of its own as their email address, when" << ::std::endl
+       << "                             they were added, when their password was last" << ::std::endl
+       << "                             changed, when they last logged in (or \033[1m-\033[0m if never)," << ::std::endl
+       << "                             all in UTC, the number of their current sessions," << ::std::endl
+       << "                             whether they have set up their authenticator app" << ::std::endl
+       << "                             (\033[1mtotp\033[0m or \033[1m-\033[0m), and the number of their unused" << ::std::endl
+       << "                             recovery codes." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--version\033[0m                    Print version and exit." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--help\033[0m                       Print usage information and exit." << ::std::endl;
 
     p = ::obe::cli::usage_para::option;
 
@@ -861,6 +997,29 @@ namespace obe
       _cli_options_map_["--max-connections"] =
       &::obe::cli::thunk< options, std::size_t, &options::max_connections_,
         &options::max_connections_specified_ >;
+      _cli_options_map_["--account-address"] =
+      &::obe::cli::thunk< options, std::string, &options::account_address_,
+        &options::account_address_specified_ >;
+      _cli_options_map_["--account-port"] =
+      &::obe::cli::thunk< options, std::uint16_t, &options::account_port_,
+        &options::account_port_specified_ >;
+      _cli_options_map_["--require-accounts"] =
+      &::obe::cli::thunk< options, &options::require_accounts_ >;
+      _cli_options_map_["--mail-from"] =
+      &::obe::cli::thunk< options, std::string, &options::mail_from_,
+        &options::mail_from_specified_ >;
+      _cli_options_map_["--sendmail"] =
+      &::obe::cli::thunk< options, std::string, &options::sendmail_,
+        &options::sendmail_specified_ >;
+      _cli_options_map_["--disposable-domains"] =
+      &::obe::cli::thunk< options, std::string, &options::disposable_domains_,
+        &options::disposable_domains_specified_ >;
+      _cli_options_map_["--disposable-mail-hosts"] =
+      &::obe::cli::thunk< options, std::string, &options::disposable_mail_hosts_,
+        &options::disposable_mail_hosts_specified_ >;
+      _cli_options_map_["--allowed-domains"] =
+      &::obe::cli::thunk< options, std::string, &options::allowed_domains_,
+        &options::allowed_domains_specified_ >;
       _cli_options_map_["--workers"] =
       &::obe::cli::thunk< options, std::size_t, &options::workers_,
         &options::workers_specified_ >;
@@ -1156,7 +1315,28 @@ print_usage (::std::ostream& os, ::obe::cli::usage_para p)
      << "the rest of those 15 minutes, where the wrong passwords and the wrong codes" << ::std::endl
      << "both count. A session lasts at most a day and ends after an hour without use." << ::std::endl
      << "Changing an administrator's password, resetting their second factor, or" << ::std::endl
-     << "removing them ends their sessions." << ::std::endl;
+     << "removing them ends their sessions." << ::std::endl
+     << ::std::endl
+     << "\033[1mACCOUNTS\033[0m" << ::std::endl
+     << ::std::endl
+     << "With \033[1m--account-port\033[0m, \033[1mobe\033[0m also serves the account service, with which the" << ::std::endl
+     << "players sign up for an account (confirming their email address with a mailed" << ::std::endl
+     << "code), sign in, and reset their password. The game then authenticates with a" << ::std::endl
+     << "ticket that the service issues to the account, and the player is known by the" << ::std::endl
+     << "account's user id and username." << ::std::endl
+     << ::std::endl
+     << "The service carries passwords and so must only be reached over TLS, through a" << ::std::endl
+     << "reverse proxy (for example, Apache's \033[1mmod_proxy\033[0m) on this machine. That is why it" << ::std::endl
+     << "listens on the loopback address by default, and the client's address is taken" << ::std::endl
+     << "from the last entry of the \033[1mX-Forwarded-For\033[0m header that the proxy adds (which is" << ::std::endl
+     << "only trusted from a loopback peer)." << ::std::endl
+     << ::std::endl
+     << "The sign-ups from the disposable email services are refused: the addresses in" << ::std::endl
+     << "the listed domains (and their subdomains) or with a mail host that is listed" << ::std::endl
+     << "(see \033[1m--disposable-domains\033[0m and \033[1m--disposable-mail-hosts\033[0m), as well as those whose" << ::std::endl
+     << "domain does not receive mail. The mail is handed over to the system's mail" << ::std::endl
+     << "transfer agent through \033[1msendmail\033[0m (see \033[1m--sendmail\033[0m and \033[1m--mail-from\033[0m), and tried" << ::std::endl
+     << "again for a day if that fails." << ::std::endl;
 
   p = ::obe::options::print_usage (os, ::obe::cli::usage_para::text);
 

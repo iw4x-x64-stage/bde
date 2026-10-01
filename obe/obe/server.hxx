@@ -10,7 +10,10 @@
 #include <libobe/status.hxx>
 #include <libobe/auto-fd.hxx>
 
+#include <libobe/email.hxx>
 #include <libobe/database.hxx>
+
+#include <obe/mail.hxx>
 
 namespace obe
 {
@@ -46,6 +49,17 @@ namespace obe
     // datagram_socket()).
     //
     auto_fd bandwidth;
+
+    // The socket listening for the account service connections (see
+    // account-service.hxx), if the accounts are enabled, the disposable
+    // email services that the sign-ups are refused from, whether the game
+    // may only authenticate with an account, and the mail delivery (see
+    // mail.hxx).
+    //
+    auto_fd         account;
+    disposable_mail disposable;
+    bool            require_accounts = false;
+    mail_config     mail;
 
     // The database (see open_database()) and the directory of the publisher
     // files (see storage-service.hxx).

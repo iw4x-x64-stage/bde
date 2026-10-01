@@ -5,12 +5,15 @@
 
 #include <cerrno>   // EWOULDBLOCK
 #include <limits>   // numeric_limits
+#include <fstream>
 #include <iostream>
+#include <filesystem> // read_symlink()
 
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
 #include <libobe/status.hxx>
+#include <libobe/email.hxx>
 #include <libobe/version.hxx>
 
 #include <odb/exception.hxx>
@@ -114,6 +117,59 @@ namespace obe
     c.bandwidth = datagram_socket (ops.address (), ops.bandwidth_port ());
     c.max_connections = ops.max_connections ();
     c.workers = ops.workers ();
+
+    // The accounts.
+    //
+    if (ops.account_port_specified ())
+    {
+      if (!ops.mail_from_specified () || ops.mail_from ().empty ())
+        throw runtime_error ("--mail-from must be specified with "
+                             "--account-port");
+
+      c.mail.from = ops.mail_from ();
+      c.mail.sendmail = ops.sendmail ();
+      c.require_accounts = ops.require_accounts ();
+
+      // The disposable email data is installed next to the executable's
+      // directory (bin/../share/obe/).
+      //
+      auto data = [] (const char* n)
+      {
+        return (std::filesystem::read_symlink ("/proc/self/exe").parent_path ().
+                parent_path () / "share" / "obe" / n).string ();
+      };
+
+      auto read = [] (const string& f)
+      {
+        ifstream is (f);
+        if (!is)
+          throw_generic_error (errno, "unable to open " + f);
+
+        try
+        {
+          return read_domains (is, f);
+        }
+        catch (const invalid_argument& e)
+        {
+          throw runtime_error (e.what ());
+        }
+      };
+
+      c.disposable.domains = read (ops.disposable_domains_specified ()
+                                   ? ops.disposable_domains ()
+                                   : data ("disposable-domains"));
+
+      c.disposable.hosts = read (ops.disposable_mail_hosts_specified ()
+                                 ? ops.disposable_mail_hosts ()
+                                 : data ("disposable-mail-hosts"));
+
+      if (ops.allowed_domains_specified ())
+        c.disposable.allowed = read (ops.allowed_domains ());
+
+      c.account = listen_socket (ops.account_address (), ops.account_port ());
+    }
+    else if (ops.require_accounts ())
+      throw runtime_error ("--require-accounts requires --account-port");
 
     try
     {

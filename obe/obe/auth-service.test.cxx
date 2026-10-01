@@ -16,6 +16,8 @@
 #include <libobe/auth.hxx>
 
 #include <libobe/database.hxx>
+#include <libobe/crypto.hxx>
+
 #include <obe/auth-service.hxx>
 
 #undef NDEBUG
@@ -79,10 +81,13 @@ load (const vector<uint8_t>& d, size_t o)
   return r;
 }
 
-// Usage: argv[0] [<authorization>]
+// Usage: argv[0] [--require-accounts] [--ticket <xuid>:<name>]
+//                [<authorization>]
 //
 // Send the auth request with the body read from stdin and the Authorization
-// header, if specified, to the auth service. Print the code and the message
+// header, if specified, to the auth service, requiring the accounts if
+// requested and having issued the ticket of 64 a's to the account (with the
+// user id in hex) if specified. Print the code and the message
 // of the reply if it is an error. Otherwise, print the code, the IV seed,
 // and the user id and name from the ticket, verifying that the ticket and
 // proof are consistent.
@@ -90,7 +95,49 @@ load (const vector<uint8_t>& d, size_t o)
 int
 main (int argc, char* argv[])
 {
-  assert (argc <= 2);
+  unique_ptr<database> db (open_database (":memory:"));
+
+  service_state st;
+  st.db = db.get ();
+  timestamp now (system_clock::now ());
+
+  int i (1);
+  for (; i != argc; ++i)
+  {
+    string o (argv[i]);
+
+    if (o == "--require-accounts")
+      st.accounts.required = true;
+    else if (o == "--ticket")
+    {
+      assert (i + 1 != argc);
+      string v (argv[++i]);
+      size_t p (v.find (':'));
+
+      // The ticket is identified by the SHA-256 hash of its text.
+      //
+      string t (64, 'a');
+      sha256_digest d (sha256 (reinterpret_cast<const uint8_t*> (t.data ()),
+                               t.size ()));
+      string h;
+      for (uint8_t x: d)
+      {
+        char c[3];
+        snprintf (c, sizeof (c), "%02x", x);
+        h += c;
+      }
+
+      st.accounts.tickets[h] = account_ticket {
+        stoull (v.substr (0, p), nullptr, 16),
+        v.substr (p + 1),
+        std::chrono::duration_cast<std::chrono::seconds> (
+          now.time_since_epoch ()).count () + ticket_lifetime};
+    }
+    else
+      break;
+  }
+
+  assert (argc - i <= 1);
 
   cin >> noskipws;
   string b ((istreambuf_iterator<char> (cin)), istreambuf_iterator<char> ());
@@ -98,14 +145,8 @@ main (int argc, char* argv[])
   http_request rq (http::verb::post, "/auth/", 11);
   rq.body () = b;
 
-  if (argc == 2)
-    rq.set (http::field::authorization, argv[1]);
-
-  unique_ptr<database> db (open_database (":memory:"));
-
-  service_state st;
-  st.db = db.get ();
-  timestamp now (system_clock::now ());
+  if (i != argc)
+    rq.set (http::field::authorization, argv[i]);
 
   http_response rs (handle_auth (st, rq, now));
 

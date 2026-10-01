@@ -189,3 +189,46 @@ EOE
   %error: unable to create missing/access.sqlite: .+%
   EOE
 }}
+
+: account
+:
+{{
+  o = --address 127.0.0.1 --lobby-port 0 --http-port 0 --bandwidth-port 0
+
+  : mail-from
+  : Test requiring the sender of the account mail
+  :
+  $* $o --account-port 0 2>>EOE != 0
+  error: --mail-from must be specified with --account-port
+  EOE
+
+  : require
+  : Test refusing to require the accounts without the account service
+  :
+  $* $o --require-accounts 2>>EOE != 0
+  error: --require-accounts requires --account-port
+  EOE
+
+  : domains
+  : Test failing to read the disposable domains
+  :
+  $* $o --account-port 0 --mail-from noreply@example.org \
+     --disposable-domains missing 2>>~%EOE% != 0
+  %error: unable to open missing: .+%
+  EOE
+
+  : invalid-domain
+  : Test rejecting the invalid disposable domain
+  :
+  {
+    cat <<EOI >=domains
+    example.org
+    exa..mple.org
+    EOI
+
+    $* $o --account-port 0 --mail-from noreply@example.org \
+       --disposable-domains domains 2>>EOE != 0
+    error: domains:2: invalid domain 'exa..mple.org'
+    EOE
+  }
+}}

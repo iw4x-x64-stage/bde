@@ -18,8 +18,10 @@ namespace obe
 
   enum class protocol: uint8_t
   {
-    lobby, // Demonware lobby (see frame.hxx).
-    http   // HTTP/1.1 (see http.hxx).
+    lobby,  // Demonware lobby (see frame.hxx).
+    http,   // HTTP/1.1 (see http.hxx).
+    account // HTTP/1.1, from the account service's reverse proxy (see
+            // account-service.hxx).
   };
 
   // An authenticated lobby session (see lsg-service.hxx).
@@ -53,6 +55,11 @@ namespace obe
 
     auto_fd fd;
     string  peer; // Address and port, for diagnostics.
+    string  host; // Address only (numeric).
+
+    // Whether the peer is on this machine (say, a reverse proxy).
+    //
+    bool loopback = false;
 
     // The peer IPv4 address, if it has one (see bandwidth-service.hxx).
     //

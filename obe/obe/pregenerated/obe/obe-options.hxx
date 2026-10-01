@@ -346,6 +346,51 @@ namespace obe
     bool
     max_connections_specified () const;
 
+    const std::string&
+    account_address () const;
+
+    bool
+    account_address_specified () const;
+
+    const std::uint16_t&
+    account_port () const;
+
+    bool
+    account_port_specified () const;
+
+    const bool&
+    require_accounts () const;
+
+    const std::string&
+    mail_from () const;
+
+    bool
+    mail_from_specified () const;
+
+    const std::string&
+    sendmail () const;
+
+    bool
+    sendmail_specified () const;
+
+    const std::string&
+    disposable_domains () const;
+
+    bool
+    disposable_domains_specified () const;
+
+    const std::string&
+    disposable_mail_hosts () const;
+
+    bool
+    disposable_mail_hosts_specified () const;
+
+    const std::string&
+    allowed_domains () const;
+
+    bool
+    allowed_domains_specified () const;
+
     const std::size_t&
     workers () const;
 
@@ -456,6 +501,21 @@ namespace obe
     bool bandwidth_port_specified_;
     std::size_t max_connections_;
     bool max_connections_specified_;
+    std::string account_address_;
+    bool account_address_specified_;
+    std::uint16_t account_port_;
+    bool account_port_specified_;
+    bool require_accounts_;
+    std::string mail_from_;
+    bool mail_from_specified_;
+    std::string sendmail_;
+    bool sendmail_specified_;
+    std::string disposable_domains_;
+    bool disposable_domains_specified_;
+    std::string disposable_mail_hosts_;
+    bool disposable_mail_hosts_specified_;
+    std::string allowed_domains_;
+    bool allowed_domains_specified_;
     std::size_t workers_;
     bool workers_specified_;
     std::string database_;

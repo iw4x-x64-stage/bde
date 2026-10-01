@@ -14,6 +14,7 @@
 
 #include <libobe/database.hxx>
 #include <obe/mail.hxx>
+#include <obe/account-service.hxx>
 #include <obe/connection.hxx>
 
 namespace obe
@@ -156,6 +157,10 @@ namespace obe
     // The mail delivery (see mail.hxx).
     //
     mail_state mail;
+
+    // The player accounts (see account-service.hxx).
+    //
+    account_state accounts;
   };
 }
 

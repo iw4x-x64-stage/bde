@@ -3,6 +3,8 @@
 
 #include <obe/auth-service.hxx>
 
+#include <libobe/account.hxx>
+
 #include <charconv> // from_chars()
 
 #include <boost/json/parse.hpp>
@@ -64,6 +66,17 @@ namespace obe
       --n;
 
     return n;
+  }
+
+  optional<string_view>
+  parse_ticket (string_view v)
+  {
+    const string_view scheme ("IW4x2.0 ticket=");
+
+    if (!v.starts_with (scheme))
+      return nullopt;
+
+    return v.substr (scheme.size ());
   }
 
   optional<identity>
@@ -191,17 +204,45 @@ namespace obe
       return failure (auth_code::bad_title,
                       "unknown title " + to_string (*title));
 
+    // The identity: an account's, from the ticket issued to it (see
+    // account-service.hxx), or the one the client claims for itself.
+    //
     optional<identity> id;
     {
       auto i (rq.find (http::field::authorization));
+      string_view v;
 
       if (i != rq.end ())
-        id = parse_identity (string_view (i->value ().data (),
-                                          i->value ().size ()));
-    }
+        v = string_view (i->value ().data (), i->value ().size ());
 
-    if (!id)
-      return failure (auth_code::bad_account, "invalid identity");
+      if (optional<string_view> t = parse_ticket (v))
+      {
+        int64_t s (std::chrono::duration_cast<std::chrono::seconds> (
+                     now.time_since_epoch ()).count ());
+
+        optional<account_ticket> a (redeem_ticket (st.accounts, *t, s));
+        if (!a)
+          return failure (auth_code::bad_account, "invalid ticket");
+
+        id = identity {a->user_id, a->username};
+      }
+      else
+      {
+        id = parse_identity (v);
+
+        if (!id)
+          return failure (auth_code::bad_account, "invalid identity");
+
+        // Nobody may pose as an account (only its tickets identify it).
+        //
+        if (account_user_id (id->user_id))
+          return failure (auth_code::bad_account,
+                          "identity belongs to an account");
+
+        if (st.accounts.required)
+          return failure (auth_code::bad_account, "account required");
+      }
+    }
 
     // Remember the name the user now goes by so that the others can find
     // them.

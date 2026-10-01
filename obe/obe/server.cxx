@@ -28,6 +28,7 @@
 #include <obe/deferral.hxx>
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
+#include <obe/account-service.hxx>
 #include <obe/lobby-service.hxx>
 #include <obe/social-service.hxx>
 #include <obe/matchmaking-service.hxx>
@@ -192,6 +193,48 @@ namespace obe
     return 0;
   }
 
+  // Format the address only (without the port), and tell whether it is a
+  // loopback one.
+  //
+  static string
+  format_host (const sockaddr_storage& a, bool& loopback)
+  {
+    char b[INET6_ADDRSTRLEN];
+    loopback = false;
+
+    switch (a.ss_family)
+    {
+    case AF_INET:
+      {
+        const sockaddr_in& v (reinterpret_cast<const sockaddr_in&> (a));
+        inet_ntop (AF_INET, &v.sin_addr, b, sizeof (b));
+        loopback = (ntohl (v.sin_addr.s_addr) >> 24) == 127;
+        return b;
+      }
+    case AF_INET6:
+      {
+        const sockaddr_in6& v (reinterpret_cast<const sockaddr_in6&> (a));
+
+        // Format an IPv4-mapped address as IPv4.
+        //
+        if (IN6_IS_ADDR_V4MAPPED (&v.sin6_addr))
+        {
+          inet_ntop (AF_INET, v.sin6_addr.s6_addr + 12, b, sizeof (b));
+          loopback = v.sin6_addr.s6_addr[12] == 127;
+        }
+        else
+        {
+          inet_ntop (AF_INET6, &v.sin6_addr, b, sizeof (b));
+          loopback = IN6_IS_ADDR_LOOPBACK (&v.sin6_addr);
+        }
+
+        return b;
+      }
+    }
+
+    return string ();
+  }
+
   // Return the IPv4 address, if any (including an IPv4-mapped IPv6 one).
   //
   static optional<array<uint8_t, 4>>
@@ -298,9 +341,12 @@ namespace obe
     watch (ep, tfd.get (), EPOLLIN, event_data (event_source::timer));
     // The listeners and their protocols.
     //
-    const pair<const auto_fd*, protocol> listeners[] {
+    vector<pair<const auto_fd*, protocol>> listeners {
       {&cf.lobby, protocol::lobby},
       {&cf.http,  protocol::http}};
+
+    if (cf.account)
+      listeners.emplace_back (&cf.account, protocol::account);
 
     for (const auto& l: listeners)
       watch (ep,
@@ -328,6 +374,9 @@ namespace obe
     service_state state;
     state.db = cf.db.get ();
     state.workers = &workers;
+    state.mail.config = cf.mail;
+    state.accounts.disposable = cf.disposable;
+    state.accounts.required = cf.require_accounts;
 
     // Nobody is online yet, whatever a previous run left recorded.
     //
@@ -467,7 +516,9 @@ namespace obe
         optional<http_response> p;
         try
         {
-          p = handle_request (state, c, *r, system_clock::now ());
+          p = c.proto == protocol::account
+            ? handle_account_request (state, c, *r, system_clock::now ())
+            : handle_request (state, c, *r, system_clock::now ());
         }
         catch (const odb::exception& e)
         {
@@ -517,7 +568,7 @@ namespace obe
         if (!s.used)
           continue;
 
-        bool ok (w->proto != protocol::http || w->waiting || serve (s));
+        bool ok (w->proto == protocol::lobby || w->waiting || serve (s));
 
         if (!ok || !flush (j))
           disconnect (j);
@@ -541,6 +592,10 @@ namespace obe
     st.started = st.updated = system_clock::now ();
 
     publish_status (f, st);
+
+    // When the accounts were last pruned (see the timer).
+    //
+    int64_t pruned (0);
 
     for (bool stop (false); !stop; )
     {
@@ -681,6 +736,33 @@ namespace obe
             // the users gone quiet).
             //
             answer_social_waiters (state, now);
+
+            // Hand the mail that is due over for delivery (including the
+            // mail to try again) and, every minute, forget what has ended
+            // in the accounts.
+            //
+            if (cf.account)
+            {
+              int64_t t (std::chrono::duration_cast<std::chrono::seconds> (
+                           st.updated.time_since_epoch ()).count ());
+
+              try
+              {
+                deliver_mail (state, t);
+              }
+              catch (const odb::exception& e)
+              {
+                cerr << "warning: unable to deliver mail: " << e.what ()
+                     << endl;
+              }
+
+              if (t - pruned >= 60)
+              {
+                prune_account_state (state, t);
+                pruned = t;
+              }
+            }
+
             flush_woken ();
 
             break;
@@ -688,7 +770,9 @@ namespace obe
         case event_source::listener:
           {
             protocol p (static_cast<protocol> (e.data.u64 & 0xff));
-            const auto_fd& l (p == protocol::lobby ? cf.lobby : cf.http);
+            const auto_fd& l (p == protocol::lobby ? cf.lobby   :
+                              p == protocol::http  ? cf.http    :
+                                                     cf.account);
 
             while (!vacant.empty ())
             {
@@ -737,6 +821,7 @@ namespace obe
               c.slot = i;
               c.fd.reset (fd);
               c.peer = format_address (a);
+              c.host = format_host (a, c.loopback);
               c.ipv4 = ipv4_address (a);
               c.active = now;
 
@@ -873,6 +958,7 @@ namespace obe
                       break;
                     }
                   case protocol::http:
+                  case protocol::account:
                     {
                       ok = serve (s);
                       break;

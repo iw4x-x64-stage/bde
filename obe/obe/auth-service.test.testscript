@@ -93,3 +93,46 @@ EOO
   :
   $* 'IW4x1.0 xuid=1 gamertag=a b;c' <$r >'700 3223919485 1 a b;c'
 }}
+
+: account
+: Test the identities of the accounts
+:
+{{
+  t = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+  : ticket
+  : Test identifying the account by its ticket
+  :
+  $* --ticket '00ac000000000001:Alice' "IW4x2.0 ticket=$t" <$r >>EOO
+  700 3223919485 ac000000000001 Alice
+  EOO
+
+  : ticket-used
+  : Test refusing the ticket that is not issued (or has been used)
+  :
+  $* "IW4x2.0 ticket=$t" <$r >'704 invalid ticket'
+
+  : ticket-malformed
+  :
+  $* --ticket '00ac000000000001:Alice' 'IW4x2.0 ticket=aa' <$r >>EOO
+  704 invalid ticket
+  EOO
+
+  : pose
+  : Test refusing the identity that poses as an account
+  :
+  $* 'IW4x1.0 xuid=00ac000000000001;gamertag=Alice' <$r >>EOO
+  704 identity belongs to an account
+  EOO
+
+  : required
+  : Test refusing the identity without an account if they are required
+  :
+  {
+    $* --require-accounts $a <$r >'704 account required'
+
+    $* --require-accounts --ticket '00ac000000000001:Alice' "IW4x2.0 ticket=$t" <$r >>EOO
+    700 3223919485 ac000000000001 Alice
+    EOO
+  }
+}}

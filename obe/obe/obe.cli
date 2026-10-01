@@ -80,7 +80,30 @@ namespace obe
      are refused for the rest of those 15 minutes, where the wrong passwords
      and the wrong codes both count. A session lasts at most a day and ends
      after an hour without use. Changing an administrator's password,
-     resetting their second factor, or removing them ends their sessions."
+     resetting their second factor, or removing them ends their sessions.
+
+     \h|ACCOUNTS|
+
+     With \cb{--account-port}, \cb{obe} also serves the account service,
+     with which the players sign up for an account (confirming their email
+     address with a mailed code), sign in, and reset their password. The game
+     then authenticates with a ticket that the service issues to the account,
+     and the player is known by the account's user id and username.
+
+     The service carries passwords and so must only be reached over TLS,
+     through a reverse proxy (for example, Apache's \cb{mod_proxy}) on this
+     machine. That is why it listens on the loopback address by default, and
+     the client's address is taken from the last entry of the
+     \cb{X-Forwarded-For} header that the proxy adds (which is only trusted
+     from a loopback peer).
+
+     The sign-ups from the disposable email services are refused: the
+     addresses in the listed domains (and their subdomains) or with a mail
+     host that is listed (see \cb{--disposable-domains} and
+     \cb{--disposable-mail-hosts}), as well as those whose domain does not
+     receive mail. The mail is handed over to the system's mail transfer
+     agent through \cb{sendmail} (see \cb{--sendmail} and
+     \cb{--mail-from}), and tried again for a day if that fails."
   }
 
   class options
@@ -123,6 +146,65 @@ namespace obe
        soft limit on the number of open file descriptors is raised to
        accommodate them, if necessary, which fails if the hard limit is too
        low."
+    }
+
+    std::string --account-address = "127.0.0.1"
+    {
+      "<addr>",
+      "The numeric IPv4 or IPv6 address to listen on for the account service
+       connections (see ACCOUNTS), \cb{127.0.0.1} (loopback) by default."
+    }
+
+    std::uint16_t --account-port
+    {
+      "<port>",
+      "The TCP port to listen on for the account service connections, which
+       enables the player accounts (see ACCOUNTS). If unspecified, there are
+       no accounts."
+    }
+
+    bool --require-accounts
+    {
+      "Only let the players authenticate with an account, refusing the
+       identities that the clients make up for themselves (see ACCOUNTS)."
+    }
+
+    std::string --mail-from
+    {
+      "<address>",
+      "The sender of the mail that the account service sends (for example,
+       \cb{'IW4x <noreply@example.org>'}). It must be specified if the
+       accounts are enabled."
+    }
+
+    std::string --sendmail = "/usr/sbin/sendmail"
+    {
+      "<path>",
+      "The \cb{sendmail} program to hand the mail over to the mail transfer
+       agent with, \cb{/usr/sbin/sendmail} by default."
+    }
+
+    std::string --disposable-domains
+    {
+      "<file>",
+      "The disposable email domains to refuse the sign-ups from, one per
+       line, \cb{share/obe/disposable-domains} in the installation by
+       default."
+    }
+
+    std::string --disposable-mail-hosts
+    {
+      "<file>",
+      "The mail hosts of the disposable email services to refuse the
+       sign-ups through, one per line, \cb{share/obe/disposable-mail-hosts}
+       in the installation by default."
+    }
+
+    std::string --allowed-domains
+    {
+      "<file>",
+      "The email domains to accept the sign-ups from regardless of the above,
+       one per line."
     }
 
     std::size_t --workers = 2
