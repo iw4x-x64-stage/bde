@@ -156,6 +156,19 @@ namespace obe
     #pragma db index("invite_to_from_i") unique members(to_id, from_id)
   };
 
+  // A user who is online, that is, logged in to the lobby, since when (Unix
+  // time). The server records the users as they log in and out, and forgets
+  // them all when it starts or stops.
+  //
+  #pragma db object table("online_user")
+  struct online_user
+  {
+    #pragma db id
+    std::uint64_t user_id;
+
+    std::int64_t since;
+  };
+
   // A user's friend, with their name (if known) and whether they have
   // befriended the user back.
   //

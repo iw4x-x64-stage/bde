@@ -14,6 +14,11 @@
 #include <libobe/buffer.hxx>
 #include <libobe/crypto.hxx>
 
+#include <odb/transaction.hxx>
+
+#include <libobe/database.hxx>
+#include <libobe/storage-odb.hxx>
+
 #include <obe/state.hxx>
 #include <obe/connection.hxx>
 #include <obe/lobby-service.hxx>
@@ -162,7 +167,21 @@ main ()
 {
   timestamp now (system_clock::now ());
 
+  unique_ptr<database> db (open_database (":memory:"));
+
   service_state st;
+  st.db = db.get ();
+
+  // Return when the user went online, if they are.
+  //
+  auto online = [&db] (uint64_t u) -> optional<int64_t>
+  {
+    odb::transaction t (db->begin ());
+    unique_ptr<online_user> o (db->find<online_user> (u));
+    t.commit ();
+
+    return o != nullptr ? optional<int64_t> (o->since) : nullopt;
+  };
 
   session_key k;
   random_bytes (k.data (), k.size ());
@@ -224,6 +243,25 @@ main ()
     assert (reject (st, c, handshake (2010, pd), now) ==
             "repeated handshake");
     assert (c.out.empty ());
+
+    // Test recording the user as online, from when they logged in, through
+    // a reconnection, and then as offline once they leave.
+    //
+    int64_t since (std::chrono::duration_cast<std::chrono::seconds> (
+                     now.time_since_epoch ()).count ());
+
+    assert (online (ap.user_id) == since);
+
+    connection r;
+    handle (st, r, handshake (2010, pd), now + std::chrono::seconds (5));
+    assert (r.session && st.users[ap.user_id] == &r);
+    assert (online (ap.user_id) == since);
+
+    end_session (st, c);
+    assert (online (ap.user_id) == since);
+
+    end_session (st, r);
+    assert (!online (ap.user_id));
   }
 
   // Test failing the handshake with the proof sealed with other keys.

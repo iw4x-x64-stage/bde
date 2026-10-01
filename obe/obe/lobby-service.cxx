@@ -5,6 +5,11 @@
 
 #include <libobe/crypto.hxx>
 
+#include <iostream>
+
+#include <odb/exception.hxx>
+
+#include <obe/presence.hxx>
 #include <obe/lsg-service.hxx>
 #include <obe/storage-service.hxx>
 #include <obe/bandwidth-service.hxx>
@@ -52,7 +57,23 @@ namespace obe
       //
       auto i (st.users.find (c.session->user_id));
       if (i != st.users.end () && i->second == &c)
+      {
         st.users.erase (i);
+
+        // Note that this is called as the connection closes, which must not
+        // fail. Should the user remain recorded as online, the record is
+        // forgotten when the server stops or starts.
+        //
+        try
+        {
+          record_offline (*st.db, c.session->user_id);
+        }
+        catch (const odb::exception& e)
+        {
+          cerr << "warning: unable to record user " << c.session->user_id
+               << " as offline: " << e.what () << endl;
+        }
+      }
 
       c.session.reset ();
     }

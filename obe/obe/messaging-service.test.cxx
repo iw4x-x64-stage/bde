@@ -12,6 +12,8 @@
 #include <libobe/buffer.hxx>
 #include <libobe/crypto.hxx>
 
+#include <libobe/database.hxx>
+
 #include <obe/state.hxx>
 #include <obe/connection.hxx>
 #include <obe/lobby-service.hxx>
@@ -248,7 +250,11 @@ main ()
   // the previous one does not affect.
   //
   {
+    unique_ptr<database> db (open_database (":memory:"));
+
     service_state st;
+    st.db = db.get ();
+
     connection a, b1, b2;
     login (st, a, 1, "a");
     login (st, b1, 2, "b");

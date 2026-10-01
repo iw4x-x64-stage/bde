@@ -22,6 +22,7 @@
 #include <odb/exception.hxx>
 
 #include <obe/http.hxx>
+#include <obe/presence.hxx>
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
 #include <obe/lobby-service.hxx>
@@ -311,6 +312,10 @@ namespace obe
     //
     service_state state;
     state.db = cf.db.get ();
+
+    // Nobody is online yet, whatever a previous run left recorded.
+    //
+    forget_online (*state.db);
 
     // Make the social state revisions of this run differ from those of the
     // previous ones (see social_state::epoch for details), leaving plenty of
@@ -872,6 +877,17 @@ namespace obe
       nanoseconds b (t - now);
       loop_busy += b;
       loop_max = max (loop_max, b);
+    }
+
+    // And nobody is online anymore.
+    //
+    try
+    {
+      forget_online (*state.db);
+    }
+    catch (const odb::exception& e)
+    {
+      cerr << "warning: unable to forget online users: " << e.what () << endl;
     }
 
     st.pid = 0;

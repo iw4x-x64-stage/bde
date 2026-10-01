@@ -6,6 +6,7 @@
 #include <libobe/auth.hxx>
 #include <libobe/lobby.hxx>
 
+#include <obe/presence.hxx>
 #include <obe/lobby-service.hxx>
 
 using namespace std;
@@ -67,9 +68,25 @@ namespace obe
                                timestamp (),
                                p->title};
 
-    // Make this connection the one that the user is reached through.
+    // Make this connection the one that the user is reached through,
+    // recording them as online unless they already are (and are only
+    // reconnecting).
     //
-    st.users[p->user_id] = &c;
+    auto i (st.users.try_emplace (p->user_id, &c));
+    if (i.second)
+    {
+      try
+      {
+        record_online (*st.db, p->user_id, now);
+      }
+      catch (...)
+      {
+        st.users.erase (i.first);
+        throw;
+      }
+    }
+    else
+      i.first->second = &c;
 
     vector<uint8_t> m;
     buffer_writer w (m);
