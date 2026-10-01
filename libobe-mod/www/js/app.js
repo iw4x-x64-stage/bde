@@ -1,8 +1,8 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The dashboard application: the shell (color scheme, tooltips, sidebar)
-// and the router.
+// The dashboard application: the login, the shell (color scheme, tooltips,
+// sidebar), and the router.
 //
 // The pages are the modules that export page (see below), rendered into the
 // content of the shell (and the chart band) for the routes:
@@ -12,11 +12,20 @@
 // #/players[?online][&search] the players, optionally online only
 // #/players/<id>              the same with the player details open
 //
+// The dashboard is only shown to an administrator who has logged in (see
+// the authentication API), with the login page shown otherwise: at first,
+// after the logout, and once the session ends (which any API request can
+// reveal). The route stays as it is meanwhile, so that it is shown after
+// the login.
+//
 // It is built with the PocketBase superuser UI styles (see
 // vendor/README.md) and follows its conventions (see util.js).
 
 import {$, h, icon, tooltip, init_tooltip, show_chart_band, refresh_counts,
-        parse_route} from './util.js';
+        parse_route, request, post_form, toast, remove_toasts,
+        set_unauthorized_handler} from './util.js';
+
+import * as login from './login.js';
 
 import status from './status.js';
 import playlists from './playlists.js';
@@ -167,6 +176,9 @@ let current = null; // {name, page, cleanup}
 
 function route ()
 {
+  if (session === null)
+    return;
+
   const r = parse_route ();
 
   let name = r.path.length !== 0 ? r.path[0] : 'status';
@@ -211,6 +223,97 @@ function route ()
   responsive_sidebar ();
 }
 
+// Session.
+//
+
+let session = null;       // {email, created, expires}
+let counts_timer = null;
+
+// Show the parts of the shell (the dashboard) or the login page.
+//
+function show_shell (show)
+{
+  for (const id of ['header', 'chart-band', 'page'])
+    $(id).hidden = !show;
+
+  $('login').hidden = show;
+}
+
+function show_dashboard (s)
+{
+  session = s;
+
+  $('administrator').textContent = s.email;
+  show_shell (true);
+
+  route ();
+
+  refresh_counts ();
+  counts_timer = setInterval (refresh_counts, 30000);
+}
+
+// Show the login page, with the email address of the session that has
+// ended, if any, filled in.
+//
+function show_login (address = '')
+{
+  session = null;
+
+  clearInterval (counts_timer);
+  counts_timer = null;
+
+  // Clean up the page (which closes whatever it has open, such as the
+  // player details) and forget it, for the route to be shown afresh after
+  // the login.
+  //
+  show_chart_band (false);
+
+  if (current !== null && current.cleanup)
+    current.cleanup ();
+
+  current = null;
+  on_scheme_change = null;
+
+  $('content').replaceChildren ();
+
+  for (const id of ['logged-user-dropdown', 'color-scheme-dropdown'])
+  {
+    if ($(id).matches (':popover-open'))
+      $(id).hidePopover ();
+  }
+
+  show_shell (false);
+  login.render ($('login'), (s) => show_dashboard (s), address);
+}
+
+// Called when an API request is refused for the lack of a session.
+//
+function session_ended ()
+{
+  if (session === null)
+    return;
+
+  show_login (session.email);
+  toast ('info', 'The session has ended. Please log in again.');
+}
+
+async function logout ()
+{
+  $('logged-user-dropdown').hidePopover ();
+
+  try
+  {
+    await post_form ('api/auth/logout');
+  }
+  catch (e)
+  {
+    // The session cookie stays, but there is no point in retrying.
+  }
+
+  remove_toasts ();
+  show_login ();
+}
+
 // Start.
 //
 
@@ -225,9 +328,30 @@ for (const b of document.querySelectorAll ('[data-scheme]'))
 dark_media.addEventListener ('change', apply_scheme);
 apply_scheme ();
 
+$('logout').addEventListener ('click', logout);
+set_unauthorized_handler (session_ended);
+
 window.addEventListener ('hashchange', route);
 window.addEventListener ('resize', responsive_sidebar);
-route ();
 
-refresh_counts ();
-setInterval (refresh_counts, 30000);
+try
+{
+  const r = await request ('api/auth/session');
+
+  if (r.ok && r.body !== null)
+    show_dashboard (r.body);
+  else
+  {
+    show_login ();
+
+    if (r.status !== 401)
+      toast ('error', r.body !== null && r.body.error !== undefined
+                      ? `Unable to check the session: ${r.body.error}.`
+                      : `Unable to check the session (status ${r.status}).`);
+  }
+}
+catch (e)
+{
+  show_login ();
+  toast ('error', `Unable to check the session: ${e.message}.`);
+}

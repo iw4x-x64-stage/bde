@@ -241,38 +241,141 @@ export function alert (level, message)
 
 // Requests.
 //
-
-// Fetch the JSON from the path relative to the dashboard, throwing Error
-// with the reason if unable to (the one the API returns, if any).
+// Note that the session cookie (see the authentication API) goes with each
+// request, since they are all to the dashboard's origin.
 //
-export async function fetch_json (path)
+
+// Called when a request is refused for the lack of a session (see app.js).
+//
+let on_unauthorized = () => {};
+
+export function set_unauthorized_handler (f)
+{
+  on_unauthorized = f;
+}
+
+// Fetch the response from the path relative to the dashboard and parse its
+// JSON content, if any, as {status, ok, body}, throwing Error if the web
+// server cannot be reached.
+//
+export async function request (path, options = {})
 {
   let r;
   try
   {
-    r = await fetch (path, {cache: 'no-store'});
+    r = await fetch (path, {cache: 'no-store', ...options});
   }
   catch (e)
   {
     throw new Error ('the web server cannot be reached');
   }
 
-  let o = null;
+  let body = null;
   try
   {
-    o = await r.json ();
+    body = await r.json ();
   }
   catch (e) {}
 
-  if (!r.ok && !(path === 'status' && o !== null))
-    throw new Error (o !== null && o.error !== undefined
-                     ? o.error
-                     : `request failed with status ${r.status}`);
+  return {status: r.status, ok: r.ok, body};
+}
 
-  if (o === null)
+// Post the form fields (an object) to the path, as request() above.
+//
+export function post_form (path, fields = {})
+{
+  return request (path, {method: 'POST', body: new URLSearchParams (fields)});
+}
+
+// Fetch the JSON from the path relative to the dashboard, throwing Error
+// with the reason if unable to (the one the API returns, if any). If the
+// request is refused for the lack of a session, call the handler (see
+// above) as well.
+//
+export async function fetch_json (path)
+{
+  const {status, ok, body} = await request (path);
+
+  if (status === 401)
+    on_unauthorized ();
+
+  // Note that the status report comes with the status unavailable (rather
+  // than an error) if the server is offline.
+  //
+  if (!ok && !(path === 'status' && status === 503 &&
+               body !== null && body.error === undefined))
+    throw new Error (body !== null && body.error !== undefined
+                     ? body.error
+                     : `request failed with status ${status}`);
+
+  if (body === null)
     throw new Error ('invalid response');
 
-  return o;
+  return body;
+}
+
+// Toasts.
+//
+// The notifications at the bottom of the page, like the PocketBase ones
+// (see vendor/pocketbase/toast.css): info, success, or error. They go away
+// after a while, unless hovered, or when closed.
+//
+
+const toasts = h ('div', {class: 'toasts-container'});
+
+export function toast (type, text, duration = type === 'error' ? 3500 : 3000)
+{
+  if (!toasts.isConnected)
+    document.body.append (toasts);
+
+  // Replace the same toast, if shown.
+  //
+  for (const t of toasts.children)
+  {
+    if (t.dataset.text === text)
+      t.remove ();
+  }
+
+  let timer = null;
+
+  const remove = () =>
+  {
+    clearTimeout (timer);
+    t.classList.add ('removing');
+    setTimeout (() => t.remove (), 300);
+  };
+
+  const start = () =>
+  {
+    clearTimeout (timer);
+    timer = setTimeout (remove, duration);
+  };
+
+  const t = h ('div', {
+    class: `toast ${type}`,
+    role: type === 'error' ? 'alert' : 'status',
+    'data-text': text,
+    onmouseover: () => clearTimeout (timer),
+    onmouseout: start
+  },
+  h ('div', {class: 'toast-container'},
+     h ('div', {class: 'toast-icon'}),
+     h ('div', {class: 'toast-content'},
+        text,
+        h ('button', {
+          type: 'button',
+          class: 'm-l-auto btn circle sm transparent secondary toast-remove',
+          'aria-label': 'Clear',
+          onclick: remove
+        }, icon ('ri-close-line')))));
+
+  toasts.prepend (t);
+  start ();
+}
+
+export function remove_toasts ()
+{
+  toasts.replaceChildren ();
 }
 
 // Tooltips.

@@ -26,6 +26,25 @@
   color: var(--accentTxtColor);
 }
 
+/* The login page, which is on the surface rather than the accent, like the
+   PocketBase one. PocketBase removes the header (and so its accent surface)
+   from the page then, while we only hide it (see .app in layout.css). */
+
+.app:has(> #login:not([hidden])) {
+  background: none;
+  color: inherit;
+}
+
+/* The wordmark on the login page, where PocketBase has its logo, in the
+   text color rather than on the accent. */
+
+.main-logo-txt {
+  display: inline-block;
+  font-size: 1.6em;
+  line-height: 40px;
+  color: var(--surfaceTxtColor);
+}
+
 /* The chart band, which PocketBase closes by transitioning its height from
    auto to 0. That needs interpolate-size, which not every browser supports
    (Firefox, for one), and then the band snaps closed. So keep the height

@@ -742,8 +742,130 @@ namespace obe
       bool database_specified_;
     };
 
+    class auth: public ::obe::options::handler
+    {
+      public:
+      auth ();
+
+      auth (int& argc,
+            char** argv,
+            bool erase = false,
+            ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+            ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      auth (int start,
+            int& argc,
+            char** argv,
+            bool erase = false,
+            ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+            ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      auth (int& argc,
+            char** argv,
+            int& end,
+            bool erase = false,
+            ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+            ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      auth (int start,
+            int& argc,
+            char** argv,
+            int& end,
+            bool erase = false,
+            ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+            ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      auth (::obe::cli::scanner&,
+            ::obe::cli::unknown_mode option = ::obe::cli::unknown_mode::fail,
+            ::obe::cli::unknown_mode argument = ::obe::cli::unknown_mode::stop);
+
+      // Option accessors and modifiers.
+      //
+      const string&
+      access () const;
+
+      string&
+      access ();
+
+      void
+      access (const string&);
+
+      bool
+      access_specified () const;
+
+      void
+      access_specified (bool);
+
+      const uint32_t&
+      session_lifetime () const;
+
+      uint32_t&
+      session_lifetime ();
+
+      void
+      session_lifetime (const uint32_t&);
+
+      bool
+      session_lifetime_specified () const;
+
+      void
+      session_lifetime_specified (bool);
+
+      const uint32_t&
+      session_idle () const;
+
+      uint32_t&
+      session_idle ();
+
+      void
+      session_idle (const uint32_t&);
+
+      bool
+      session_idle_specified () const;
+
+      void
+      session_idle_specified (bool);
+
+      // Print usage information.
+      //
+      static ::obe::cli::usage_para
+      print_usage (::std::ostream&,
+                   ::obe::cli::usage_para = ::obe::cli::usage_para::none);
+
+      // Option description.
+      //
+      static const ::obe::cli::options&
+      description ();
+
+      // Implementation details.
+      //
+      protected:
+      friend struct _cli_auth_desc_type;
+
+      static void
+      fill (::obe::cli::options&);
+
+      bool
+      _parse (const char*, ::obe::cli::scanner&);
+
+      private:
+      bool
+      _parse (::obe::cli::scanner&,
+              ::obe::cli::unknown_mode option,
+              ::obe::cli::unknown_mode argument);
+
+      public:
+      string access_;
+      bool access_specified_;
+      uint32_t session_lifetime_;
+      bool session_lifetime_specified_;
+      uint32_t session_idle_;
+      bool session_idle_specified_;
+    };
+
     class dashboard: public ::obe::options::status_report,
-      public ::obe::options::api
+      public ::obe::options::api,
+      public ::obe::options::auth
     {
       public:
       dashboard ();

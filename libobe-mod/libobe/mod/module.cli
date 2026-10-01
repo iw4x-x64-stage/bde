@@ -45,14 +45,46 @@ namespace obe
       }
     };
 
-    class dashboard: status_report, api
+    class auth: handler
+    {
+      string access = "/var/lib/obe/dashboard/access.sqlite"
+      {
+        "<file>",
+        "The database with the dashboard administrators and their sessions
+         (see \cb{obe}'s \cb{--access} option),
+         \cb{/var/lib/obe/dashboard/access.sqlite} by default. It is written
+         as the administrators log in and out, and so the web server needs
+         the write access to it and to its directory (for the \cb{-wal} and
+         \cb{-shm} files next to it). It is created if it does not exist."
+      }
+
+      uint32_t session-lifetime = 86400
+      {
+        "<sec>",
+        "How long a session lasts at most since the login, in seconds,
+         \cb{86400} (a day) by default."
+      }
+
+      uint32_t session-idle = 3600
+      {
+        "<sec>",
+        "How long a session lasts at most since it was last used, in
+         seconds, \cb{3600} (an hour) by default. Note that the dashboard
+         uses the session while it is open."
+      }
+    };
+
+    class dashboard: status_report, api, auth
     {
       string root = "/obe/"
       {
         "<path>",
         "The URL path that the dashboard is served under, \cb{/obe/} by
-         default. The status report is served as \cb{status} and the API as
-         \cb{api/} under it (see the \cb{api.hxx} file for details)."
+         default. The status report is served as \cb{status}, the API as
+         \cb{api/} under it (see the \cb{api.hxx} file for details), and
+         the administrator authentication as \cb{api/auth/} (see the
+         \cb{mod-auth.hxx} file for details). Only the authentication is
+         served to those who have not logged in."
       }
     };
   }

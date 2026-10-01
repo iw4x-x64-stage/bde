@@ -27,8 +27,22 @@ them being in the dynamic linker search path.
 
 The module is installed as `libexec/libobe-mod/mod_obe.so`, the dashboard
 into `share/libobe-mod/www/`, and a sample Apache configuration, which serves
-the dashboard at `/obe/`, the status report at `/obe/status`, and the API at
-`/obe/api/`, as `share/libobe-mod/etc/obe-apache2.conf`.
+the dashboard at `/obe/`, the status report at `/obe/status`, the API at
+`/obe/api/`, and the authentication at `/obe/api/auth/`, as
+`share/libobe-mod/etc/obe-apache2.conf`. It requires `mod_alias` and
+`mod_headers`.
 
-Note that the API serves the player database without access control, so
-restrict the access to it in the Apache configuration if necessary.
+The status report and the API are only served to the dashboard
+administrators who have logged in, and the dashboard shows its login page
+until they have. The administrators are kept, along with their sessions, in
+the access database (see the `obe-access` directive), which the web server
+writes and so must own. They are managed with `obe` (see its `--admin-*`
+options), running as the web server user. For example, on Fedora:
+
+```
+sudo install -d -o apache -g apache -m 700 /var/lib/obe/dashboard
+sudo -u apache obe --admin-add alice@example.org
+```
+
+The session is kept in a cookie that the browsers only accept over HTTPS
+(or from `localhost`), and so the dashboard must be served over HTTPS.

@@ -1396,6 +1396,287 @@ namespace obe
       return r;
     }
 
+    // auth
+    //
+
+    auth::
+    auth ()
+    : access_ ("/var/lib/obe/dashboard/access.sqlite"),
+      access_specified_ (false),
+      session_lifetime_ (86400),
+      session_lifetime_specified_ (false),
+      session_idle_ (3600),
+      session_idle_specified_ (false)
+    {
+    }
+
+    auth::
+    auth (int& argc,
+          char** argv,
+          bool erase,
+          ::obe::cli::unknown_mode opt,
+          ::obe::cli::unknown_mode arg)
+    : access_ ("/var/lib/obe/dashboard/access.sqlite"),
+      access_specified_ (false),
+      session_lifetime_ (86400),
+      session_lifetime_specified_ (false),
+      session_idle_ (3600),
+      session_idle_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (argc, argv, erase);
+      _parse (s, opt, arg);
+    }
+
+    auth::
+    auth (int start,
+          int& argc,
+          char** argv,
+          bool erase,
+          ::obe::cli::unknown_mode opt,
+          ::obe::cli::unknown_mode arg)
+    : access_ ("/var/lib/obe/dashboard/access.sqlite"),
+      access_specified_ (false),
+      session_lifetime_ (86400),
+      session_lifetime_specified_ (false),
+      session_idle_ (3600),
+      session_idle_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (start, argc, argv, erase);
+      _parse (s, opt, arg);
+    }
+
+    auth::
+    auth (int& argc,
+          char** argv,
+          int& end,
+          bool erase,
+          ::obe::cli::unknown_mode opt,
+          ::obe::cli::unknown_mode arg)
+    : access_ ("/var/lib/obe/dashboard/access.sqlite"),
+      access_specified_ (false),
+      session_lifetime_ (86400),
+      session_lifetime_specified_ (false),
+      session_idle_ (3600),
+      session_idle_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (argc, argv, erase);
+      _parse (s, opt, arg);
+      end = s.end ();
+    }
+
+    auth::
+    auth (int start,
+          int& argc,
+          char** argv,
+          int& end,
+          bool erase,
+          ::obe::cli::unknown_mode opt,
+          ::obe::cli::unknown_mode arg)
+    : access_ ("/var/lib/obe/dashboard/access.sqlite"),
+      access_specified_ (false),
+      session_lifetime_ (86400),
+      session_lifetime_specified_ (false),
+      session_idle_ (3600),
+      session_idle_specified_ (false)
+    {
+      ::obe::cli::argv_scanner s (start, argc, argv, erase);
+      _parse (s, opt, arg);
+      end = s.end ();
+    }
+
+    auth::
+    auth (::obe::cli::scanner& s,
+          ::obe::cli::unknown_mode opt,
+          ::obe::cli::unknown_mode arg)
+    : access_ ("/var/lib/obe/dashboard/access.sqlite"),
+      access_specified_ (false),
+      session_lifetime_ (86400),
+      session_lifetime_specified_ (false),
+      session_idle_ (3600),
+      session_idle_specified_ (false)
+    {
+      _parse (s, opt, arg);
+    }
+
+    ::obe::cli::usage_para auth::
+    print_usage (::std::ostream& os, ::obe::cli::usage_para p)
+    {
+      CLI_POTENTIALLY_UNUSED (os);
+
+      // handler base
+      //
+      p = ::obe::options::handler::print_usage (os, p);
+
+      if (p == ::obe::cli::usage_para::text)
+        os << ::std::endl;
+
+      os << "access <file>                                  The database with the dashboard" << ::std::endl
+         << "                                               administrators and their" << ::std::endl
+         << "                                               sessions (see obe's --access" << ::std::endl
+         << "                                               option)," << ::std::endl
+         << "                                               /var/lib/obe/dashboard/access.sq" << ::std::endl
+         << "                                               ite by default." << ::std::endl;
+
+      os << "session-lifetime <sec>                         How long a session lasts at most" << ::std::endl
+         << "                                               since the login, in seconds," << ::std::endl
+         << "                                               86400 (a day) by default." << ::std::endl;
+
+      os << "session-idle <sec>                             How long a session lasts at most" << ::std::endl
+         << "                                               since it was last used, in" << ::std::endl
+         << "                                               seconds, 3600 (an hour) by" << ::std::endl
+         << "                                               default." << ::std::endl;
+
+      p = ::obe::cli::usage_para::option;
+
+      return p;
+    }
+
+    struct _cli_auth_desc_type: ::obe::cli::options
+    {
+      _cli_auth_desc_type ()
+      {
+        ::obe::options::auth::fill (*this);
+      }
+    };
+
+    void auth::
+    fill (::obe::cli::options& os)
+    {
+      // handler base
+      //
+      ::obe::options::handler::fill (os);
+
+      // access
+      //
+      {
+        ::obe::cli::option_names a;
+        std::string dv ("/var/lib/obe/dashboard/access.sqlite");
+        ::obe::cli::option o ("access", a, false, dv);
+        os.push_back (o);
+      }
+
+      // session-lifetime
+      //
+      {
+        ::obe::cli::option_names a;
+        std::string dv ("86400");
+        ::obe::cli::option o ("session-lifetime", a, false, dv);
+        os.push_back (o);
+      }
+
+      // session-idle
+      //
+      {
+        ::obe::cli::option_names a;
+        std::string dv ("3600");
+        ::obe::cli::option o ("session-idle", a, false, dv);
+        os.push_back (o);
+      }
+    }
+
+    const ::obe::cli::options& auth::
+    description ()
+    {
+      static _cli_auth_desc_type _cli_auth_desc_;
+      return _cli_auth_desc_;
+    }
+
+    typedef
+    std::map<std::string, void (*) (auth&, ::obe::cli::scanner&)>
+    _cli_auth_map;
+
+    static _cli_auth_map _cli_auth_map_;
+
+    struct _cli_auth_map_init
+    {
+      _cli_auth_map_init ()
+      {
+        _cli_auth_map_["access"] =
+        &::obe::cli::thunk< auth, string, &auth::access_,
+          &auth::access_specified_ >;
+        _cli_auth_map_["session-lifetime"] =
+        &::obe::cli::thunk< auth, uint32_t, &auth::session_lifetime_,
+          &auth::session_lifetime_specified_ >;
+        _cli_auth_map_["session-idle"] =
+        &::obe::cli::thunk< auth, uint32_t, &auth::session_idle_,
+          &auth::session_idle_specified_ >;
+      }
+    };
+
+    static _cli_auth_map_init _cli_auth_map_init_;
+
+    bool auth::
+    _parse (const char* o, ::obe::cli::scanner& s)
+    {
+      _cli_auth_map::const_iterator i (_cli_auth_map_.find (o));
+
+      if (i != _cli_auth_map_.end ())
+      {
+        (*(i->second)) (*this, s);
+        return true;
+      }
+
+      // handler base
+      //
+      if (::obe::options::handler::_parse (o, s))
+        return true;
+
+      return false;
+    }
+
+    bool auth::
+    _parse (::obe::cli::scanner& s,
+            ::obe::cli::unknown_mode,
+            ::obe::cli::unknown_mode arg_mode)
+    {
+      bool r = false;
+      bool opt = true;
+
+      while (s.more ())
+      {
+        const char* o = s.peek ();
+
+        if (std::strcmp (o, "--") == 0)
+        {
+          opt = false;
+          s.skip ();
+          r = true;
+          continue;
+        }
+
+        if (opt)
+        {
+          if (_parse (o, s))
+          {
+            r = true;
+            continue;
+          }
+        }
+
+        switch (arg_mode)
+        {
+          case ::obe::cli::unknown_mode::skip:
+          {
+            s.skip ();
+            r = true;
+            continue;
+          }
+          case ::obe::cli::unknown_mode::stop:
+          {
+            break;
+          }
+          case ::obe::cli::unknown_mode::fail:
+          {
+            throw ::obe::cli::unknown_argument (o);
+          }
+        }
+
+        break;
+      }
+
+      return r;
+    }
+
     // dashboard
     //
 
@@ -1487,6 +1768,10 @@ namespace obe
       //
       p = ::obe::options::api::print_usage (os, p);
 
+      // auth base
+      //
+      p = ::obe::options::auth::print_usage (os, p);
+
       if (p == ::obe::cli::usage_para::text)
         os << ::std::endl;
 
@@ -1517,6 +1802,10 @@ namespace obe
       // api base
       //
       ::obe::options::api::fill (os);
+
+      // auth base
+      //
+      ::obe::options::auth::fill (os);
 
       // root
       //
@@ -1572,6 +1861,11 @@ namespace obe
       // api base
       //
       if (::obe::options::api::_parse (o, s))
+        return true;
+
+      // auth base
+      //
+      if (::obe::options::auth::_parse (o, s))
         return true;
 
       return false;

@@ -57,6 +57,15 @@ exe{*.test}:
 
 ./: exe{api.test...}: cxx{api.test...} {hxx cxx}{api} $libobe $json
 
+# Note that the authentication only uses the types of the web interface
+# (see auth.hxx), and so links the static library (see libobe-web's tests
+# for why).
+#
+import web_static = libobe-web%liba{obe-web}
+
+./: exe{auth.test...}: cxx{auth.test...} {hxx cxx}{auth} \
+                       $libobe $web_static $json
+
 cxx.poptions =+ "-I$out_root" "-I$src_root"
 
 ## Pregenerated files

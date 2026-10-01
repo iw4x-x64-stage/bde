@@ -5,7 +5,8 @@
 
 <!-- The dashboard, built with the PocketBase superuser UI styles and
      components (see vendor/README.md). The pages are rendered into the shell
-     below by js/app.js. -->
+     below by js/app.js, which is only shown once an administrator has
+     logged in (and the login page otherwise). -->
 
 <html lang="en">
 <head>
@@ -28,6 +29,7 @@
   <link rel="stylesheet" href="vendor/pocketbase/modal.css">
   <link rel="stylesheet" href="vendor/pocketbase/layout.css">
   <link rel="stylesheet" href="vendor/pocketbase/logs.css">
+  <link rel="stylesheet" href="vendor/pocketbase/toast.css">
   <link rel="stylesheet" href="vendor/uplot/uplot.css">
   <link rel="stylesheet" href="obe.css">
 
@@ -40,7 +42,11 @@
 </head>
 <body>
   <main class="app">
-    <header class="app-header accent-surface">
+    <!-- The login page (see js/login.js). -->
+
+    <div id="login" class="wrapper sm m-auto p-b-base" hidden></div>
+
+    <header id="header" class="app-header accent-surface" hidden>
       <a class="logo" href="#/status" aria-label="obe">
         <span class="logo-txt" aria-hidden="true">obe</span>
       </a>
@@ -76,16 +82,31 @@
           <span class="txt">Auto</span>
         </button>
       </div>
+
+      <button type="button" class="header-link logged-user txt-normal"
+              popovertarget="logged-user-dropdown">
+        <span id="administrator" class="superuser-name txt-ellipsis"></span>
+        <i class="ri-arrow-drop-down-line" aria-hidden="true"></i>
+      </button>
+
+      <div id="logged-user-dropdown"
+           class="dropdown sm nowrap logged-user-dropdown" popover="auto">
+        <button id="logout" type="button"
+                class="dropdown-item txt-danger dropdown-item-logout">
+          <i class="ri-logout-circle-line" aria-hidden="true"></i>
+          <span class="txt">Logout</span>
+        </button>
+      </div>
     </header>
 
     <!-- The chart of the page, if it has one. -->
 
-    <div id="chart-band" class="logs-chart-container accent-surface">
+    <div id="chart-band" class="logs-chart-container accent-surface" hidden>
       <div id="chart" class="logs-chart ready nonempty-list pending"
            role="img"></div>
     </div>
 
-    <div class="page">
+    <div id="page" class="page" hidden>
       <aside id="sidebar" class="page-sidebar">
         <nav class="sidebar-content scrollable">
           <details class="nav-group" open>

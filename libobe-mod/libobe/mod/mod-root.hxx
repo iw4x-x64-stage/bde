@@ -13,12 +13,18 @@
 namespace obe
 {
   class api;
+  class auth;
   class status_report;
 
   // Dispatch the request to the handler of its path under the dashboard root
-  // (see the root option): the status report (status) or the API (api/...).
-  // Decline the other requests, for the web server to serve (for example,
-  // the dashboard pages).
+  // (see the root option): the authentication (api/auth/...), the status
+  // report (status), or the API (api/...). Only serve the last two to the
+  // administrators who have logged in (see auth::authorize()). Decline the
+  // other requests, for the web server to serve (for example, the
+  // dashboard pages).
+  //
+  // Note that the responses are never to be cached, since they are about
+  // the moment and may be confidential.
   //
   class root: public handler
   {
@@ -56,6 +62,7 @@ namespace obe
   private:
     shared_ptr<status_report> status_report_;
     shared_ptr<api> api_;
+    shared_ptr<auth> auth_;
 
     shared_ptr<options::dashboard> options_;
 

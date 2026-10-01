@@ -424,6 +424,99 @@ namespace obe
       this->database_specified_ = x;
     }
 
+    // auth
+    //
+
+    inline const string& auth::
+    access () const
+    {
+      return this->access_;
+    }
+
+    inline string& auth::
+    access ()
+    {
+      return this->access_;
+    }
+
+    inline void auth::
+    access (const string& x)
+    {
+      this->access_ = x;
+    }
+
+    inline bool auth::
+    access_specified () const
+    {
+      return this->access_specified_;
+    }
+
+    inline void auth::
+    access_specified (bool x)
+    {
+      this->access_specified_ = x;
+    }
+
+    inline const uint32_t& auth::
+    session_lifetime () const
+    {
+      return this->session_lifetime_;
+    }
+
+    inline uint32_t& auth::
+    session_lifetime ()
+    {
+      return this->session_lifetime_;
+    }
+
+    inline void auth::
+    session_lifetime (const uint32_t& x)
+    {
+      this->session_lifetime_ = x;
+    }
+
+    inline bool auth::
+    session_lifetime_specified () const
+    {
+      return this->session_lifetime_specified_;
+    }
+
+    inline void auth::
+    session_lifetime_specified (bool x)
+    {
+      this->session_lifetime_specified_ = x;
+    }
+
+    inline const uint32_t& auth::
+    session_idle () const
+    {
+      return this->session_idle_;
+    }
+
+    inline uint32_t& auth::
+    session_idle ()
+    {
+      return this->session_idle_;
+    }
+
+    inline void auth::
+    session_idle (const uint32_t& x)
+    {
+      this->session_idle_ = x;
+    }
+
+    inline bool auth::
+    session_idle_specified () const
+    {
+      return this->session_idle_specified_;
+    }
+
+    inline void auth::
+    session_idle_specified (bool x)
+    {
+      this->session_idle_specified_ = x;
+    }
+
     // dashboard
     //
 
