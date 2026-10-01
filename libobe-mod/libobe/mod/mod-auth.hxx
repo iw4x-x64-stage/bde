@@ -21,25 +21,53 @@ namespace obe
   // auth.hxx) as JSON, from the access database, which is opened on the
   // first request:
   //
-  // POST login    Log in with the email and password parameters (as
-  //               application/x-www-form-urlencoded), starting a session
-  //               and setting its cookie. Respond with the session (as
-  //               session below).
+  // POST login          Check the email and password parameters (as
+  //                     application/x-www-form-urlencoded), starting an
+  //                     unverified session and setting its cookie. Respond
+  //                     with the session (as session below), which says
+  //                     whether to verify or enroll the second factor.
   //
-  // POST logout   End the session, if any, and clear its cookie. Respond
-  //               with 204 (no content).
+  // POST totp/enroll    Start enrolling the second factor of the unverified
+  //                     session's administrator. Respond with the new TOTP
+  //                     secret (in base32) and its key URI (for the QR
+  //                     code):
   //
-  // GET  session  Respond with the session:
+  //                     {"secret":"<secret>","uri":"<uri>"}
   //
-  //               {"email":"<email>","created":<t>,"expires":<t>}
+  // POST totp/confirm   Complete the enrollment with the TOTP in the code
+  //                     parameter, replacing the unverified session with a
+  //                     verified one (and its cookie). Respond with the
+  //                     session and the recovery codes, which are never
+  //                     available again:
+  //
+  //                     {...,"recovery_codes":["<code>",...]}
+  //
+  // POST totp/verify    Verify the TOTP or the recovery code in the code
+  //                     parameter, replacing the unverified session with a
+  //                     verified one (and its cookie). Respond with the
+  //                     session and the number of recovery codes left:
+  //
+  //                     {...,"recovery_codes_left":<n>}
+  //
+  // POST logout         End the session, if any, and clear its cookie.
+  //                     Respond with 204 (no content).
+  //
+  // GET  session        Respond with the session:
+  //
+  //                     {"email":"<email>","created":<t>,"expires":<t>,
+  //                      "verified":<b>,"second_factor":"verify|enroll"}
+  //
+  //                     The second factor is only present if the session
+  //                     is unverified.
   //
   // The response status is 400 if the request is invalid or the
   // credentials are (that is, there is no such administrator or the
-  // password is wrong, which are not told apart), 401 if there is no
-  // session, 403 if the request is cross-site, 405 if the method is wrong,
-  // 429 if the logins are throttled (with Retry-After), and 503 if the
-  // database cannot be used, with the reason as the JSON object
-  // {"error":"<reason>"} in all these cases.
+  // password or the second factor is wrong, which are not told apart), 401
+  // if there is no (unverified, for the second factor) session, 403 if the
+  // request is cross-site, 405 if the method is wrong, 429 if the logins
+  // are throttled (with Retry-After), and 503 if the database cannot be
+  // used, with the reason as the JSON object {"error":"<reason>"} in all
+  // these cases.
   //
   // Also authorize the requests for the rest of the dashboard (see
   // authorize()).
@@ -65,8 +93,9 @@ namespace obe
     handle (request&, response&);
 
     // Return true if the request comes with the cookie of a current
-    // session. Otherwise, respond with 401 (clearing the cookie, if any) or
-    // with 503 if the database cannot be used, and return false.
+    // verified session. Otherwise, respond with 401 (clearing the cookie of
+    // the session that has ended, if any) or with 503 if the database
+    // cannot be used, and return false.
     //
     bool
     authorize (request&, response&, log&);
@@ -100,6 +129,14 @@ namespace obe
 
     bool
     session (request&, response&, database&);
+
+    bool
+    enroll (request&, response&, database&);
+
+    // Confirm the enrollment or verify the second factor.
+    //
+    bool
+    factor (request&, response&, database&, bool confirm);
 
     // Set the session cookie or, if the token is empty, clear it.
     //

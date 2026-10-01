@@ -1,7 +1,7 @@
 // Copyright (c) the IW4x authors (see the AUTHORS file).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include <sstream>
+#include <boost/json/serialize.hpp>
 
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
@@ -15,6 +15,8 @@ using namespace std;
 using namespace obe;
 
 using web::name_values;
+
+namespace json = boost::json;
 
 static bool
 same (const name_values& hs)
@@ -96,11 +98,26 @@ main ()
   // Session.
   //
   {
-    ostringstream os;
-    serialize_session (os, session_info {"alice@example.org", 10, 86410});
+    auto str = [] (const session_info& s)
+    {
+      return json::serialize (session_json (s));
+    };
 
-    assert (os.str () ==
+    assert (str (session_info {"alice@example.org", 10, 86410,
+                               true, second_factor::verify}) ==
             "{\"email\":\"alice@example.org\",\"created\":10,"
-            "\"expires\":86410}");
+            "\"expires\":86410,\"verified\":true}");
+
+    assert (str (session_info {"alice@example.org", 10, 310,
+                               false, second_factor::enroll}) ==
+            "{\"email\":\"alice@example.org\",\"created\":10,"
+            "\"expires\":310,\"verified\":false,"
+            "\"second_factor\":\"enroll\"}");
+
+    assert (str (session_info {"alice@example.org", 10, 310,
+                               false, second_factor::verify}) ==
+            "{\"email\":\"alice@example.org\",\"created\":10,"
+            "\"expires\":310,\"verified\":false,"
+            "\"second_factor\":\"verify\"}");
   }
 }

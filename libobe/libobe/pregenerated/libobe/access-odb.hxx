@@ -38,6 +38,8 @@
 #include <odb/no-op-cache-traits.hxx>
 #include <odb/result.hxx>
 #include <odb/simple-object-result.hxx>
+#include <odb/view-image.hxx>
+#include <odb/view-result.hxx>
 
 #include <odb/details/unused.hxx>
 
@@ -64,6 +66,48 @@ namespace odb
     typedef ::uint64_t id_type;
 
     static const bool auto_id = true;
+
+    static const bool abstract = false;
+
+    static id_type
+    id (const object_type&);
+
+    typedef
+    no_op_pointer_cache_traits<pointer_type>
+    pointer_cache_traits;
+
+    typedef
+    no_op_reference_cache_traits<object_type>
+    reference_cache_traits;
+
+    static void
+    callback (database&, object_type&, callback_event);
+
+    static void
+    callback (database&, const object_type&, callback_event);
+  };
+
+  // recovery_code
+  //
+  template <>
+  struct class_traits< ::obe::recovery_code >
+  {
+    static const class_kind kind = class_object;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits< ::obe::recovery_code >
+  {
+    public:
+    typedef ::obe::recovery_code object_type;
+    typedef ::obe::recovery_code* pointer_type;
+    typedef odb::pointer_traits<pointer_type> pointer_traits;
+
+    static const bool polymorphic = false;
+
+    typedef ::std::string id_type;
+
+    static const bool auto_id = false;
 
     static const bool abstract = false;
 
@@ -125,6 +169,25 @@ namespace odb
 
     static void
     callback (database&, const object_type&, callback_event);
+  };
+
+  // recovery_count
+  //
+  template <>
+  struct class_traits< ::obe::recovery_count >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::recovery_count >
+  {
+    public:
+    typedef ::obe::recovery_count view_type;
+    typedef ::obe::recovery_count* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
   };
 
   // login_throttle
@@ -256,6 +319,42 @@ namespace odb
     last_login_type_;
 
     static const last_login_type_ last_login;
+
+    // totp_secret
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    totp_secret_type_;
+
+    static const totp_secret_type_ totp_secret;
+
+    // totp_pending
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    totp_pending_type_;
+
+    static const totp_pending_type_ totp_pending;
+
+    // totp_step
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    totp_step_type_;
+
+    static const totp_step_type_ totp_step;
   };
 
   template <typename A>
@@ -287,6 +386,21 @@ namespace odb
   const typename query_columns< ::obe::administrator, id_sqlite, A >::last_login_type_
   query_columns< ::obe::administrator, id_sqlite, A >::
   last_login (A::table_name, "\"last_login\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::administrator, id_sqlite, A >::totp_secret_type_
+  query_columns< ::obe::administrator, id_sqlite, A >::
+  totp_secret (A::table_name, "\"totp_secret\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::administrator, id_sqlite, A >::totp_pending_type_
+  query_columns< ::obe::administrator, id_sqlite, A >::
+  totp_pending (A::table_name, "\"totp_pending\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::administrator, id_sqlite, A >::totp_step_type_
+  query_columns< ::obe::administrator, id_sqlite, A >::
+  totp_step (A::table_name, "\"totp_step\"", 0);
 
   template <typename A>
   struct pointer_query_columns< ::obe::administrator, id_sqlite, A >:
@@ -341,6 +455,23 @@ namespace odb
       long long last_login_value;
       bool last_login_null;
 
+      // totp_secret
+      //
+      details::buffer totp_secret_value;
+      std::size_t totp_secret_size;
+      bool totp_secret_null;
+
+      // totp_pending
+      //
+      details::buffer totp_pending_value;
+      std::size_t totp_pending_size;
+      bool totp_pending_null;
+
+      // totp_step
+      //
+      long long totp_step_value;
+      bool totp_step_null;
+
       std::size_t version;
     };
 
@@ -383,7 +514,7 @@ namespace odb
 
     typedef sqlite::query_base query_base_type;
 
-    static const std::size_t column_count = 6UL;
+    static const std::size_t column_count = 9UL;
     static const std::size_t id_column_count = 1UL;
     static const std::size_t inverse_column_count = 0UL;
     static const std::size_t readonly_column_count = 0UL;
@@ -444,6 +575,182 @@ namespace odb
   template <>
   class access::object_traits_impl< ::obe::administrator, id_common >:
     public access::object_traits_impl< ::obe::administrator, id_sqlite >
+  {
+  };
+
+  // recovery_code
+  //
+  template <typename A>
+  struct query_columns< ::obe::recovery_code, id_sqlite, A >
+  {
+    // code_hash
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::std::string,
+        sqlite::id_text >::query_type,
+      sqlite::id_text >
+    code_hash_type_;
+
+    static const code_hash_type_ code_hash;
+
+    // administrator
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::uint64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    administrator_type_;
+
+    static const administrator_type_ administrator;
+  };
+
+  template <typename A>
+  const typename query_columns< ::obe::recovery_code, id_sqlite, A >::code_hash_type_
+  query_columns< ::obe::recovery_code, id_sqlite, A >::
+  code_hash (A::table_name, "\"code_hash\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::recovery_code, id_sqlite, A >::administrator_type_
+  query_columns< ::obe::recovery_code, id_sqlite, A >::
+  administrator (A::table_name, "\"administrator\"", 0);
+
+  template <typename A>
+  struct pointer_query_columns< ::obe::recovery_code, id_sqlite, A >:
+    query_columns< ::obe::recovery_code, id_sqlite, A >
+  {
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::object_traits_impl< ::obe::recovery_code, id_sqlite >:
+    public access::object_traits< ::obe::recovery_code >
+  {
+    public:
+    struct id_image_type
+    {
+      details::buffer id_value;
+      std::size_t id_size;
+      bool id_null;
+
+      std::size_t version;
+    };
+
+    struct image_type
+    {
+      // code_hash
+      //
+      details::buffer code_hash_value;
+      std::size_t code_hash_size;
+      bool code_hash_null;
+
+      // administrator
+      //
+      long long administrator_value;
+      bool administrator_null;
+
+      std::size_t version;
+    };
+
+    struct extra_statement_cache_type;
+
+    using object_traits<object_type>::id;
+
+    static id_type
+    id (const image_type&);
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&,
+          sqlite::statement_kind);
+
+    static void
+    bind (sqlite::bind*, id_image_type&);
+
+    static bool
+    init (image_type&,
+          const object_type&,
+          sqlite::statement_kind);
+
+    static void
+    init (object_type&,
+          const image_type&,
+          database*);
+
+    static void
+    init (id_image_type&, const id_type&);
+
+    typedef sqlite::object_statements<object_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+
+    static const std::size_t column_count = 2UL;
+    static const std::size_t id_column_count = 1UL;
+    static const std::size_t inverse_column_count = 0UL;
+    static const std::size_t readonly_column_count = 0UL;
+    static const std::size_t managed_optimistic_column_count = 0UL;
+
+    static const std::size_t separate_load_column_count = 0UL;
+    static const std::size_t separate_update_column_count = 0UL;
+
+    static const bool versioned = false;
+
+    static const char persist_statement[];
+    static const char find_statement[];
+    static const char update_statement[];
+    static const char erase_statement[];
+    static const char query_statement[];
+    static const char erase_query_statement[];
+
+    static const char table_name[];
+
+    static void
+    persist (database&, const object_type&);
+
+    static pointer_type
+    find (database&, const id_type&);
+
+    static bool
+    find (database&, const id_type&, object_type&);
+
+    static bool
+    reload (database&, object_type&);
+
+    static void
+    update (database&, const object_type&);
+
+    static void
+    erase (database&, const id_type&);
+
+    static void
+    erase (database&, const object_type&);
+
+    static result<object_type>
+    query (database&, const query_base_type&);
+
+    static unsigned long long
+    erase_query (database&, const query_base_type&);
+
+    public:
+    static bool
+    find_ (statements_type&,
+           const id_type*);
+
+    static void
+    load_ (statements_type&,
+           object_type&,
+           bool reload);
+  };
+
+  template <>
+  class access::object_traits_impl< ::obe::recovery_code, id_common >:
+    public access::object_traits_impl< ::obe::recovery_code, id_sqlite >
   {
   };
 
@@ -535,6 +842,18 @@ namespace odb
     agent_type_;
 
     static const agent_type_ agent;
+
+    // verified
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        bool,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    verified_type_;
+
+    static const verified_type_ verified;
   };
 
   template <typename A>
@@ -571,6 +890,11 @@ namespace odb
   const typename query_columns< ::obe::administrator_session, id_sqlite, A >::agent_type_
   query_columns< ::obe::administrator_session, id_sqlite, A >::
   agent (A::table_name, "\"agent\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::administrator_session, id_sqlite, A >::verified_type_
+  query_columns< ::obe::administrator_session, id_sqlite, A >::
+  verified (A::table_name, "\"verified\"", 0);
 
   template <typename A>
   struct pointer_query_columns< ::obe::administrator_session, id_sqlite, A >:
@@ -632,6 +956,11 @@ namespace odb
       std::size_t agent_size;
       bool agent_null;
 
+      // verified
+      //
+      long long verified_value;
+      bool verified_null;
+
       std::size_t version;
     };
 
@@ -671,7 +1000,7 @@ namespace odb
 
     typedef sqlite::query_base query_base_type;
 
-    static const std::size_t column_count = 7UL;
+    static const std::size_t column_count = 8UL;
     static const std::size_t id_column_count = 1UL;
     static const std::size_t inverse_column_count = 0UL;
     static const std::size_t readonly_column_count = 0UL;
@@ -933,10 +1262,74 @@ namespace odb
   {
   };
 
+  // recovery_count
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::recovery_count, id_sqlite >:
+    public access::view_traits< ::obe::recovery_count >
+  {
+    public:
+    struct image_type
+    {
+      // count
+      //
+      long long count_value;
+      bool count_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 1UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::recovery_count, id_common >:
+    public access::view_traits_impl< ::obe::recovery_count, id_sqlite >
+  {
+  };
+
   // administrator
+  //
+  // recovery_code
   //
   // administrator_session
   //
+  // recovery_count
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::recovery_count, id_sqlite >::query_columns:
+    odb::pointer_query_columns<
+      ::obe::recovery_code,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::recovery_code, id_sqlite > >
+  {
+  };
+
   // login_throttle
   //
 }

@@ -4,6 +4,8 @@
 #ifndef LIBOBE_MOD_AUTH_HXX
 #define LIBOBE_MOD_AUTH_HXX
 
+#include <boost/json/object.hpp>
+
 #include <libobe/web/server/module.hxx>
 
 #include <libobe/types.hxx>
@@ -60,12 +62,15 @@ namespace obe
   string
   sanitize (string_view);
 
-  // Serialize the session as a single-line JSON object:
+  // Return the session as a JSON object:
   //
-  // {"email":"<email>","created":<t>,"expires":<t>}
+  // {"email":"<email>","created":<t>,"expires":<t>,"verified":<b>,
+  //  "second_factor":"verify|enroll"}
   //
-  void
-  serialize_session (ostream&, const session_info&);
+  // The second factor is only present if the session is unverified.
+  //
+  boost::json::object
+  session_json (const session_info&);
 }
 
 #endif // LIBOBE_MOD_AUTH_HXX

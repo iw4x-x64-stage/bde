@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The default policies apply: the sessions last a day (86400 seconds) and
-# time out after an hour (3600) idle, and the logins are throttled after 5
-# failures for an email address or 20 for a client IP address in 15 minutes
-# (900).
+# time out after an hour (3600) idle, the unverified ones last 5 minutes
+# (300), and the logins are throttled after 5 failures for an email address
+# or 20 for a client IP address in 15 minutes (900).
+#
+# Many tests start by enrolling the administrator, which replaces the
+# unverified session 1 with the verified session 2.
 
 : administrators
 :
@@ -18,8 +21,8 @@
   EOI
   added
   added
-  alice@example.org 20 20 0 0
-  bob@example.org 10 10 0 0
+  alice@example.org 20 20 0 0 - 0
+  bob@example.org 10 10 0 0 - 0
   EOO
 
   : add-existing
@@ -63,8 +66,8 @@
   changed
   unknown
   invalid
-  success 86440 alice@example.org
-  alice@example.org 10 20 40 1
+  success 340 alice@example.org enroll
+  alice@example.org 10 20 0 0 - 0
   EOO
 
   : remove
@@ -81,14 +84,57 @@
   unknown
   invalid
   EOO
+
+  : enrolled
+  : Test listing the second factor, the recovery codes, and the last login
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  list 200
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  alice@example.org 10 10 100 1 totp 10
+  EOO
+
+  : reset
+  : Test resetting the second factor, which ends the sessions and makes the
+  : administrator enroll again
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  reset alice@example.org
+  reset bob@example.org
+  authenticate 2 200
+  list 200
+  login alice@example.org secret 192.0.2.1 300
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  reset
+  unknown
+  none
+  alice@example.org 10 10 100 0 - 0
+  success 600 alice@example.org enroll
+  EOO
 }}
 
 : login
 :
 {{
-  : success
-  : Test logging in with the email address in any case, returning it as
-  : registered
+  : enroll
+  : Test starting an unverified session for enrolling the second factor,
+  : with the email address in any case, returning it as registered
   :
   $* <<EOI >>EOO
   add Alice@example.org secret 10
@@ -96,8 +142,27 @@
   authenticate 1 100
   EOI
   added
-  success 86500 Alice@example.org
-  Alice@example.org 100 86500
+  success 400 Alice@example.org enroll
+  Alice@example.org 100 400 enroll
+  EOO
+
+  : verify
+  : Test starting an unverified session for verifying the second factor
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  authenticate 3 200
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  alice@example.org 200 500 verify
   EOO
 
   : wrong-password
@@ -132,9 +197,284 @@
   EOI
   added
   m=16,t=1,p=1
-  success 86500 alice@example.org
+  success 400 alice@example.org enroll
   m=8,t=1,p=1
-  success 86510 alice@example.org
+  success 410 alice@example.org enroll
+  EOO
+}}
+
+: second-factor
+:
+{{
+  : enroll
+  : Test replacing the unverified session with a verified one
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  authenticate 1 200
+  authenticate 2 200
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  none
+  alice@example.org 100 86500 verified
+  EOO
+
+  : enroll-again
+  : Test restarting the enrollment, which replaces the secret
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  enroll 1 110
+  confirm 1 @110 192.0.2.1 110
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  enrolling
+  success 86510 alice@example.org 10
+  EOO
+
+  : enroll-enrolled
+  : Test refusing to enroll an administrator who has enrolled
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  enroll 3 200
+  enroll 2 200
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  none
+  none
+  EOO
+
+  : confirm-wrong
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 !100 192.0.2.1 100
+  authenticate 1 100
+  list 100
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  invalid
+  alice@example.org 100 400 enroll
+  alice@example.org 10 10 0 0 - 0
+  EOO
+
+  : confirm-unenrolled
+  : Test refusing to confirm without starting the enrollment
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  confirm 1 123456 192.0.2.1 100
+  EOI
+  added
+  success 400 alice@example.org enroll
+  invalid
+  EOO
+
+  : challenge
+  : Test ending the unverified session after 5 minutes
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 399
+  confirm 1 @400 192.0.2.1 400
+  authenticate 1 400
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  ended
+  none
+  EOO
+
+  : totp
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 @200 192.0.2.1 200
+  authenticate 4 200
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  success 86600 alice@example.org 10
+  alice@example.org 200 86600 verified
+  EOO
+
+  : totp-drift
+  : Test accepting the TOTP of the previous and the next time steps, but no
+  : further
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 @171 192.0.2.1 200
+  login alice@example.org secret 192.0.2.1 300
+  verify 5 @330 192.0.2.1 300
+  login alice@example.org secret 192.0.2.1 400
+  verify 7 @460 192.0.2.1 400
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  success 86600 alice@example.org 10
+  success 600 alice@example.org verify
+  success 86700 alice@example.org 10
+  success 700 alice@example.org verify
+  invalid
+  EOO
+
+  : totp-replay
+  : Test refusing the TOTP that has been used, including for the enrollment
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 110
+  verify 3 @100 192.0.2.1 110
+  verify 3 @120 192.0.2.1 120
+  login alice@example.org secret 192.0.2.1 125
+  verify 5 @120 192.0.2.1 125
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 410 alice@example.org verify
+  invalid
+  success 86520 alice@example.org 10
+  success 425 alice@example.org verify
+  invalid
+  EOO
+
+  : totp-wrong
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 12345 192.0.2.1 200
+  authenticate 3 200
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  invalid
+  invalid
+  alice@example.org 200 500 verify
+  EOO
+
+  : recovery
+  : Test using up a recovery code, in any case and with or without dashes
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 #1 192.0.2.1 200
+  login alice@example.org secret 192.0.2.1 300
+  verify 5 #1 192.0.2.1 300
+  verify 5 ^2 192.0.2.1 300
+  list 300
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  success 86600 alice@example.org 9 recovery
+  success 600 alice@example.org verify
+  invalid
+  success 86700 alice@example.org 8 recovery
+  alice@example.org 10 10 300 3 totp 8
+  EOO
+
+  : recovery-reset
+  : Test discarding the recovery codes when the second factor is reset
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  reset alice@example.org
+  login alice@example.org secret 192.0.2.1 200
+  enroll 3 200
+  confirm 3 @200 192.0.2.1 200
+  login alice@example.org secret 192.0.2.1 300
+  verify 5 #1 192.0.2.1 300
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  reset
+  success 500 alice@example.org enroll
+  enrolling
+  success 86600 alice@example.org 10
+  success 600 alice@example.org verify
+  success 86700 alice@example.org 9 recovery
+  EOO
+
+  : verified
+  : Test refusing to verify a verified session
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  verify 2 @130 192.0.2.1 130
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  ended
   EOO
 }}
 
@@ -147,17 +487,23 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
   login alice@example.org secret 192.0.2.2 200
-  logout 1
-  authenticate 1 300
+  verify 3 @200 192.0.2.2 200
+  logout 2
   authenticate 2 300
+  authenticate 4 300
   EOI
   added
-  success 86500 alice@example.org
-  success 86600 alice@example.org
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
+  success 86600 alice@example.org 10
   ended
   none
-  alice@example.org 200 86600
+  alice@example.org 200 86600 verified
   EOO
 
   : idle
@@ -166,17 +512,21 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
-  authenticate 1 3699
-  authenticate 1 7298
-  authenticate 1 10898
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  authenticate 2 3699
+  authenticate 2 7298
+  authenticate 2 10898
   list 10898
   EOI
   added
-  success 86500 alice@example.org
-  alice@example.org 100 86500
-  alice@example.org 100 86500
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
   none
-  alice@example.org 10 10 100 0
+  alice@example.org 10 10 100 0 totp 10
   EOO
 
   : touch
@@ -185,12 +535,16 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
-  authenticate 1 159
-  authenticate 1 3700
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  authenticate 2 159
+  authenticate 2 3700
   EOI
   added
-  success 86500 alice@example.org
-  alice@example.org 100 86500
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  alice@example.org 100 86500 verified
   none
   EOO
 
@@ -200,68 +554,72 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
-  authenticate 1 3000
-  authenticate 1 6000
-  authenticate 1 9000
-  authenticate 1 12000
-  authenticate 1 15000
-  authenticate 1 18000
-  authenticate 1 21000
-  authenticate 1 24000
-  authenticate 1 27000
-  authenticate 1 30000
-  authenticate 1 33000
-  authenticate 1 36000
-  authenticate 1 39000
-  authenticate 1 42000
-  authenticate 1 45000
-  authenticate 1 48000
-  authenticate 1 51000
-  authenticate 1 54000
-  authenticate 1 57000
-  authenticate 1 60000
-  authenticate 1 63000
-  authenticate 1 66000
-  authenticate 1 69000
-  authenticate 1 72000
-  authenticate 1 75000
-  authenticate 1 78000
-  authenticate 1 81000
-  authenticate 1 84000
-  authenticate 1 86499
-  authenticate 1 86500
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  authenticate 2 3000
+  authenticate 2 6000
+  authenticate 2 9000
+  authenticate 2 12000
+  authenticate 2 15000
+  authenticate 2 18000
+  authenticate 2 21000
+  authenticate 2 24000
+  authenticate 2 27000
+  authenticate 2 30000
+  authenticate 2 33000
+  authenticate 2 36000
+  authenticate 2 39000
+  authenticate 2 42000
+  authenticate 2 45000
+  authenticate 2 48000
+  authenticate 2 51000
+  authenticate 2 54000
+  authenticate 2 57000
+  authenticate 2 60000
+  authenticate 2 63000
+  authenticate 2 66000
+  authenticate 2 69000
+  authenticate 2 72000
+  authenticate 2 75000
+  authenticate 2 78000
+  authenticate 2 81000
+  authenticate 2 84000
+  authenticate 2 86499
+  authenticate 2 86500
   EOI
   added
-  success 86500 alice@example.org
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
-  alice@example.org 100 86500
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
+  alice@example.org 100 86500 verified
   none
   EOO
 
@@ -270,14 +628,32 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
-  logout 1
-  logout 1
-  authenticate 1 200
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  logout 2
+  logout 2
+  authenticate 2 200
   EOI
   added
-  success 86500 alice@example.org
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
   ended
   none
+  none
+  EOO
+
+  : logout-unverified
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  logout 1
+  enroll 1 100
+  EOI
+  added
+  success 400 alice@example.org enroll
+  ended
   none
   EOO
 
@@ -287,11 +663,15 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
   password alice@example.org changed 200
-  authenticate 1 300
+  authenticate 2 300
   EOI
   added
-  success 86500 alice@example.org
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
   changed
   none
   EOO
@@ -302,12 +682,16 @@
   $* <<EOI >>EOO
   add alice@example.org secret 10
   login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
   remove alice@example.org
   add alice@example.org secret 200
-  authenticate 1 300
+  authenticate 2 300
   EOI
   added
-  success 86500 alice@example.org
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
   removed
   added
   none
@@ -353,7 +737,7 @@
   invalid
   throttled 400
   throttled 1
-  success 87400 alice@example.org
+  success 1300 alice@example.org enroll
   EOO
 
   : unknown
@@ -426,36 +810,104 @@
   invalid
   invalid
   throttled 800
-  success 86600 alice@example.org
+  success 500 alice@example.org enroll
   EOO
 
-  : success
-  : Test forgetting the email address failures on a successful login
+  : factor
+  : Test counting the wrong second factors as failures
   :
   $* <<EOI >>EOO
   add alice@example.org secret 10
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
   login alice@example.org secret 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org wrong 192.0.2.1 100
-  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 @200 192.0.2.1 200
   EOI
   added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  success 500 alice@example.org verify
   invalid
   invalid
   invalid
   invalid
-  success 86500 alice@example.org
+  invalid
+  throttled 900
+  EOO
+
+  : password
+  : Test keeping the failures for the email address after the right
+  : password, until the second factor is right as well
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  verify 3 !200 192.0.2.1 200
+  login alice@example.org secret 192.0.2.1 210
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
+  invalid
+  invalid
+  invalid
+  success 500 alice@example.org verify
+  invalid
+  invalid
+  throttled 890
+  EOO
+
+  : success
+  : Test forgetting the failures for the email address once both factors
+  : are right
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  enroll 1 100
+  confirm 1 @100 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org wrong 192.0.2.1 200
+  login alice@example.org secret 192.0.2.1 200
+  verify 3 @200 192.0.2.1 200
+  login alice@example.org wrong 192.0.2.1 300
+  login alice@example.org wrong 192.0.2.1 300
+  login alice@example.org wrong 192.0.2.1 300
+  login alice@example.org wrong 192.0.2.1 300
+  login alice@example.org secret 192.0.2.1 300
+  EOI
+  added
+  success 400 alice@example.org enroll
+  enrolling
+  success 86500 alice@example.org 10
   invalid
   invalid
   invalid
   invalid
-  success 86500 alice@example.org
+  success 500 alice@example.org verify
+  success 86600 alice@example.org 10
+  invalid
+  invalid
+  invalid
+  invalid
+  success 600 alice@example.org verify
   EOO
 }}
 
@@ -478,6 +930,6 @@
   :
   {
     $* access.sqlite <'add alice@example.org secret 10' >'added' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm
-    $* access.sqlite <'list 20' >'alice@example.org 10 10 0 0'
+    $* access.sqlite <'list 20' >'alice@example.org 10 10 0 0 - 0'
   }
 }}

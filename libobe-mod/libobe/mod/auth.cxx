@@ -6,7 +6,6 @@
 #include <strings.h> // strcasecmp()
 
 #include <boost/json/value.hpp>
-#include <boost/json/serialize.hpp>
 
 using namespace std;
 
@@ -88,14 +87,18 @@ namespace obe
     return r;
   }
 
-  void
-  serialize_session (ostream& os, const session_info& s)
+  json::object
+  session_json (const session_info& s)
   {
     json::object o;
     o["email"] = s.email;
     o["created"] = s.created;
     o["expires"] = s.expires;
+    o["verified"] = s.verified;
 
-    os << json::serialize (o);
+    if (!s.verified)
+      o["second_factor"] = s.factor == second_factor::enroll ? "enroll"
+                                                             : "verify";
+    return o;
   }
 }

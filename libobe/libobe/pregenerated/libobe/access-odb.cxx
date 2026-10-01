@@ -20,9 +20,11 @@
 #include <odb/sqlite/statement.hxx>
 #include <odb/sqlite/statement-cache.hxx>
 #include <odb/sqlite/simple-object-statements.hxx>
+#include <odb/sqlite/view-statements.hxx>
 #include <odb/sqlite/container-statements.hxx>
 #include <odb/sqlite/exceptions.hxx>
 #include <odb/sqlite/simple-object-result.hxx>
+#include <odb/sqlite/view-result.hxx>
 
 #include <odb/sqlite/details/config.hxx>
 
@@ -129,6 +131,26 @@ namespace odb
     //
     t[5UL] = false;
 
+    // totp_secret
+    //
+    if (t[6UL])
+    {
+      i.totp_secret_value.capacity (i.totp_secret_size);
+      grew = true;
+    }
+
+    // totp_pending
+    //
+    if (t[7UL])
+    {
+      i.totp_pending_value.capacity (i.totp_pending_size);
+      grew = true;
+    }
+
+    // totp_step
+    //
+    t[8UL] = false;
+
     return grew;
   }
 
@@ -194,6 +216,35 @@ namespace odb
     b[n].type = sqlite::bind::integer;
     b[n].buffer = &i.last_login_value;
     b[n].is_null = &i.last_login_null;
+    n++;
+
+    // totp_secret
+    //
+    b[n].type = sqlite::image_traits<
+      ::std::string,
+      sqlite::id_text>::bind_value;
+    b[n].buffer = i.totp_secret_value.data ();
+    b[n].size = &i.totp_secret_size;
+    b[n].capacity = i.totp_secret_value.capacity ();
+    b[n].is_null = &i.totp_secret_null;
+    n++;
+
+    // totp_pending
+    //
+    b[n].type = sqlite::image_traits<
+      ::std::string,
+      sqlite::id_text>::bind_value;
+    b[n].buffer = i.totp_pending_value.data ();
+    b[n].size = &i.totp_pending_size;
+    b[n].capacity = i.totp_pending_value.capacity ();
+    b[n].is_null = &i.totp_pending_null;
+    n++;
+
+    // totp_step
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.totp_step_value;
+    b[n].is_null = &i.totp_step_null;
     n++;
   }
 
@@ -328,6 +379,63 @@ namespace odb
       i.last_login_null = is_null;
     }
 
+    // totp_secret
+    //
+    {
+      ::std::string const& v =
+        o.totp_secret;
+
+      bool is_null (false);
+
+      std::size_t cap (i.totp_secret_value.capacity ());
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_image (
+        i.totp_secret_value,
+        i.totp_secret_size,
+        is_null,
+        v);
+      i.totp_secret_null = is_null;
+      grew = grew || (cap != i.totp_secret_value.capacity ());
+    }
+
+    // totp_pending
+    //
+    {
+      ::std::string const& v =
+        o.totp_pending;
+
+      bool is_null (false);
+
+      std::size_t cap (i.totp_pending_value.capacity ());
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_image (
+        i.totp_pending_value,
+        i.totp_pending_size,
+        is_null,
+        v);
+      i.totp_pending_null = is_null;
+      grew = grew || (cap != i.totp_pending_value.capacity ());
+    }
+
+    // totp_step
+    //
+    {
+      ::int64_t const& v =
+        o.totp_step;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.totp_step_value,
+        is_null,
+        v);
+      i.totp_step_null = is_null;
+    }
+
     return grew;
   }
 
@@ -425,6 +533,50 @@ namespace odb
         i.last_login_value,
         i.last_login_null);
     }
+
+    // totp_secret
+    //
+    {
+      ::std::string& v =
+        o.totp_secret;
+
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_value (
+        v,
+        i.totp_secret_value,
+        i.totp_secret_size,
+        i.totp_secret_null);
+    }
+
+    // totp_pending
+    //
+    {
+      ::std::string& v =
+        o.totp_pending;
+
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_value (
+        v,
+        i.totp_pending_value,
+        i.totp_pending_size,
+        i.totp_pending_null);
+    }
+
+    // totp_step
+    //
+    {
+      ::int64_t& v =
+        o.totp_step;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.totp_step_value,
+        i.totp_step_null);
+    }
   }
 
   void access::object_traits_impl< ::obe::administrator, id_sqlite >::
@@ -450,9 +602,12 @@ namespace odb
   "\"password\", "
   "\"created\", "
   "\"password_changed\", "
-  "\"last_login\") "
+  "\"last_login\", "
+  "\"totp_secret\", "
+  "\"totp_pending\", "
+  "\"totp_step\") "
   "VALUES "
-  "(?, ?, ?, ?, ?, ?)";
+  "(?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
   const char access::object_traits_impl< ::obe::administrator, id_sqlite >::find_statement[] =
   "SELECT "
@@ -461,7 +616,10 @@ namespace odb
   "\"administrator\".\"password\", "
   "\"administrator\".\"created\", "
   "\"administrator\".\"password_changed\", "
-  "\"administrator\".\"last_login\" "
+  "\"administrator\".\"last_login\", "
+  "\"administrator\".\"totp_secret\", "
+  "\"administrator\".\"totp_pending\", "
+  "\"administrator\".\"totp_step\" "
   "FROM \"administrator\" "
   "WHERE \"administrator\".\"id\"=?";
 
@@ -472,7 +630,10 @@ namespace odb
   "\"password\"=?, "
   "\"created\"=?, "
   "\"password_changed\"=?, "
-  "\"last_login\"=? "
+  "\"last_login\"=?, "
+  "\"totp_secret\"=?, "
+  "\"totp_pending\"=?, "
+  "\"totp_step\"=? "
   "WHERE \"id\"=?";
 
   const char access::object_traits_impl< ::obe::administrator, id_sqlite >::erase_statement[] =
@@ -486,7 +647,10 @@ namespace odb
   "\"administrator\".\"password\", "
   "\"administrator\".\"created\", "
   "\"administrator\".\"password_changed\", "
-  "\"administrator\".\"last_login\" "
+  "\"administrator\".\"last_login\", "
+  "\"administrator\".\"totp_secret\", "
+  "\"administrator\".\"totp_pending\", "
+  "\"administrator\".\"totp_step\" "
   "FROM \"administrator\"";
 
   const char access::object_traits_impl< ::obe::administrator, id_sqlite >::erase_query_statement[] =
@@ -876,6 +1040,630 @@ namespace odb
     return st.execute ();
   }
 
+  // recovery_code
+  //
+
+  struct access::object_traits_impl< ::obe::recovery_code, id_sqlite >::extra_statement_cache_type
+  {
+    extra_statement_cache_type (
+      sqlite::connection&,
+      image_type&,
+      id_image_type&,
+      sqlite::binding&,
+      sqlite::binding&)
+    {
+    }
+  };
+
+  access::object_traits_impl< ::obe::recovery_code, id_sqlite >::id_type
+  access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  id (const image_type& i)
+  {
+    sqlite::database* db (0);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    id_type id;
+    {
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_value (
+        id,
+        i.code_hash_value,
+        i.code_hash_size,
+        i.code_hash_null);
+    }
+
+    return id;
+  }
+
+  bool access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  grow (image_type& i,
+        bool* t)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (t);
+
+    bool grew (false);
+
+    // code_hash
+    //
+    if (t[0UL])
+    {
+      i.code_hash_value.capacity (i.code_hash_size);
+      grew = true;
+    }
+
+    // administrator
+    //
+    t[1UL] = false;
+
+    return grew;
+  }
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  bind (sqlite::bind* b,
+        image_type& i,
+        sqlite::statement_kind sk)
+  {
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    using namespace sqlite;
+
+    std::size_t n (0);
+
+    // code_hash
+    //
+    if (sk != statement_update)
+    {
+      b[n].type = sqlite::image_traits<
+        ::std::string,
+        sqlite::id_text>::bind_value;
+      b[n].buffer = i.code_hash_value.data ();
+      b[n].size = &i.code_hash_size;
+      b[n].capacity = i.code_hash_value.capacity ();
+      b[n].is_null = &i.code_hash_null;
+      n++;
+    }
+
+    // administrator
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.administrator_value;
+    b[n].is_null = &i.administrator_null;
+    n++;
+  }
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  bind (sqlite::bind* b, id_image_type& i)
+  {
+    std::size_t n (0);
+    b[n].type = sqlite::image_traits<
+      ::std::string,
+      sqlite::id_text>::bind_value;
+    b[n].buffer = i.id_value.data ();
+    b[n].size = &i.id_size;
+    b[n].capacity = i.id_value.capacity ();
+    b[n].is_null = &i.id_null;
+  }
+
+  bool access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  init (image_type& i,
+        const object_type& o,
+        sqlite::statement_kind sk)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    using namespace sqlite;
+
+    bool grew (false);
+
+    // code_hash
+    //
+    if (sk == statement_insert)
+    {
+      ::std::string const& v =
+        o.code_hash;
+
+      bool is_null (false);
+
+      std::size_t cap (i.code_hash_value.capacity ());
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_image (
+        i.code_hash_value,
+        i.code_hash_size,
+        is_null,
+        v);
+      i.code_hash_null = is_null;
+      grew = grew || (cap != i.code_hash_value.capacity ());
+    }
+
+    // administrator
+    //
+    {
+      ::uint64_t const& v =
+        o.administrator;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_image (
+        i.administrator_value,
+        is_null,
+        v);
+      i.administrator_null = is_null;
+    }
+
+    return grew;
+  }
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  init (object_type& o,
+        const image_type& i,
+        database* db)
+  {
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    // code_hash
+    //
+    {
+      ::std::string& v =
+        o.code_hash;
+
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_value (
+        v,
+        i.code_hash_value,
+        i.code_hash_size,
+        i.code_hash_null);
+    }
+
+    // administrator
+    //
+    {
+      ::uint64_t& v =
+        o.administrator;
+
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.administrator_value,
+        i.administrator_null);
+    }
+  }
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  init (id_image_type& i, const id_type& id)
+  {
+    bool grew (false);
+    {
+      bool is_null (false);
+
+      std::size_t cap (i.id_value.capacity ());
+      sqlite::value_traits<
+          ::std::string,
+          sqlite::id_text >::set_image (
+        i.id_value,
+        i.id_size,
+        is_null,
+        id);
+      i.id_null = is_null;
+      grew = grew || (cap != i.id_value.capacity ());
+    }
+
+    if (grew)
+      i.version++;
+  }
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::persist_statement[] =
+  "INSERT INTO \"recovery_code\" "
+  "(\"code_hash\", "
+  "\"administrator\") "
+  "VALUES "
+  "(?, ?)";
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::find_statement[] =
+  "SELECT "
+  "\"recovery_code\".\"code_hash\", "
+  "\"recovery_code\".\"administrator\" "
+  "FROM \"recovery_code\" "
+  "WHERE \"recovery_code\".\"code_hash\"=?";
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::update_statement[] =
+  "UPDATE \"recovery_code\" "
+  "SET "
+  "\"administrator\"=? "
+  "WHERE \"code_hash\"=?";
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::erase_statement[] =
+  "DELETE FROM \"recovery_code\" "
+  "WHERE \"code_hash\"=?";
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::query_statement[] =
+  "SELECT "
+  "\"recovery_code\".\"code_hash\", "
+  "\"recovery_code\".\"administrator\" "
+  "FROM \"recovery_code\"";
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::erase_query_statement[] =
+  "DELETE FROM \"recovery_code\"";
+
+  const char access::object_traits_impl< ::obe::recovery_code, id_sqlite >::table_name[] =
+  "\"recovery_code\"";
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  persist (database& db, const object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    callback (db,
+              obj,
+              callback_event::pre_persist);
+
+    image_type& im (sts.image ());
+    binding& imb (sts.insert_image_binding ());
+
+    if (init (im, obj, statement_insert))
+      im.version++;
+
+    if (im.version != sts.insert_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_insert);
+      sts.insert_image_version (im.version);
+      imb.version++;
+    }
+
+    insert_statement& st (sts.persist_statement ());
+    if (!st.execute ())
+      throw object_already_persistent ();
+
+    callback (db,
+              obj,
+              callback_event::post_persist);
+  }
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  update (database& db, const object_type& obj)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+
+    using namespace sqlite;
+    using sqlite::update_statement;
+
+    callback (db, obj, callback_event::pre_update);
+
+    sqlite::transaction& tr (sqlite::transaction::current ());
+    sqlite::connection& conn (tr.connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    id_image_type& idi (sts.id_image ());
+    init (idi, id (obj));
+
+    image_type& im (sts.image ());
+    if (init (im, obj, statement_update))
+      im.version++;
+
+    bool u (false);
+    binding& imb (sts.update_image_binding ());
+    if (im.version != sts.update_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_update);
+      sts.update_image_version (im.version);
+      imb.version++;
+      u = true;
+    }
+
+    binding& idb (sts.id_image_binding ());
+    if (idi.version != sts.update_id_image_version () ||
+        idb.version == 0)
+    {
+      if (idi.version != sts.id_image_version () ||
+          idb.version == 0)
+      {
+        bind (idb.bind, idi);
+        sts.id_image_version (idi.version);
+        idb.version++;
+      }
+
+      sts.update_id_image_version (idi.version);
+
+      if (!u)
+        imb.version++;
+    }
+
+    update_statement& st (sts.update_statement ());
+    if (st.execute () == 0)
+      throw object_not_persistent ();
+
+    callback (db, obj, callback_event::post_update);
+    pointer_cache_traits::update (db, obj);
+  }
+
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  erase (database& db, const id_type& id)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    id_image_type& i (sts.id_image ());
+    init (i, id);
+
+    binding& idb (sts.id_image_binding ());
+    if (i.version != sts.id_image_version () || idb.version == 0)
+    {
+      bind (idb.bind, i);
+      sts.id_image_version (i.version);
+      idb.version++;
+    }
+
+    if (sts.erase_statement ().execute () != 1)
+      throw object_not_persistent ();
+
+    pointer_cache_traits::erase (db, id);
+  }
+
+  access::object_traits_impl< ::obe::recovery_code, id_sqlite >::pointer_type
+  access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  find (database& db, const id_type& id)
+  {
+    using namespace sqlite;
+
+    {
+      pointer_type p (pointer_cache_traits::find (db, id));
+
+      if (!pointer_traits::null_ptr (p))
+        return p;
+    }
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+
+    if (l.locked ())
+    {
+      if (!find_ (sts, &id))
+        return pointer_type ();
+    }
+
+    pointer_type p (
+      access::object_factory<object_type, pointer_type>::create ());
+    pointer_traits::guard pg (p);
+
+    pointer_cache_traits::insert_guard ig (
+      pointer_cache_traits::insert (db, id, p));
+
+    object_type& obj (pointer_traits::get_ref (p));
+
+    if (l.locked ())
+    {
+      select_statement& st (sts.find_statement ());
+      ODB_POTENTIALLY_UNUSED (st);
+
+      callback (db, obj, callback_event::pre_load);
+      init (obj, sts.image (), &db);
+      load_ (sts, obj, false);
+      sts.load_delayed (nullptr);
+      l.unlock ();
+      callback (db, obj, callback_event::post_load);
+      pointer_cache_traits::load (ig.position ());
+    }
+    else
+      sts.delay_load (id, obj, ig.position ());
+
+    ig.release ();
+    pg.release ();
+    return p;
+  }
+
+  bool access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  find (database& db, const id_type& id, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+    assert (l.locked ()) /* Must be a top-level call. */;
+
+    if (!find_ (sts, &id))
+      return false;
+
+    select_statement& st (sts.find_statement ());
+    ODB_POTENTIALLY_UNUSED (st);
+
+    reference_cache_traits::position_type pos (
+      reference_cache_traits::insert (db, id, obj));
+    reference_cache_traits::insert_guard ig (pos);
+
+    callback (db, obj, callback_event::pre_load);
+    init (obj, sts.image (), &db);
+    load_ (sts, obj, false);
+    sts.load_delayed (nullptr);
+    l.unlock ();
+    callback (db, obj, callback_event::post_load);
+    reference_cache_traits::load (pos);
+    ig.release ();
+    return true;
+  }
+
+  bool access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  reload (database& db, object_type& obj)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    statements_type::auto_lock l (sts);
+    assert (l.locked ()) /* Must be a top-level call. */;
+
+    const id_type& id (object_traits_impl::id (obj));
+    if (!find_ (sts, &id))
+      return false;
+
+    select_statement& st (sts.find_statement ());
+    ODB_POTENTIALLY_UNUSED (st);
+
+    callback (db, obj, callback_event::pre_load);
+    init (obj, sts.image (), &db);
+    load_ (sts, obj, true);
+    sts.load_delayed (nullptr);
+    l.unlock ();
+    callback (db, obj, callback_event::post_load);
+    return true;
+  }
+
+  bool access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  find_ (statements_type& sts,
+         const id_type* id)
+  {
+    using namespace sqlite;
+
+    id_image_type& i (sts.id_image ());
+    init (i, *id);
+
+    binding& idb (sts.id_image_binding ());
+    if (i.version != sts.id_image_version () || idb.version == 0)
+    {
+      bind (idb.bind, i);
+      sts.id_image_version (i.version);
+      idb.version++;
+    }
+
+    image_type& im (sts.image ());
+    binding& imb (sts.select_image_binding ());
+
+    if (im.version != sts.select_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_select);
+      sts.select_image_version (im.version);
+      imb.version++;
+    }
+
+    select_statement& st (sts.find_statement ());
+
+    st.execute ();
+    auto_result ar (st);
+    select_statement::result r (st.fetch ());
+
+    if (r == select_statement::truncated)
+    {
+      if (grow (im, sts.select_image_truncated ()))
+        im.version++;
+
+      if (im.version != sts.select_image_version ())
+      {
+        bind (imb.bind, im, statement_select);
+        sts.select_image_version (im.version);
+        imb.version++;
+        st.refetch ();
+      }
+    }
+
+    return r != select_statement::no_data;
+  }
+
+  result< access::object_traits_impl< ::obe::recovery_code, id_sqlite >::object_type >
+  access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+
+    statements_type& sts (
+      conn.statement_cache ().find_object<object_type> ());
+
+    image_type& im (sts.image ());
+    binding& imb (sts.select_image_binding ());
+
+    if (im.version != sts.select_image_version () ||
+        imb.version == 0)
+    {
+      bind (imb.bind, im, statement_select);
+      sts.select_image_version (im.version);
+      imb.version++;
+    }
+
+    std::string text (query_statement);
+    if (!q.empty ())
+    {
+      text += " ";
+      text += q.clause ();
+    }
+
+    q.init_parameters ();
+    std::shared_ptr<select_statement> st (
+      std::make_shared<select_statement> (
+        conn,
+        text,
+        false,
+        true,
+        q.parameters_binding (),
+        imb));
+
+    st->execute ();
+
+    std::shared_ptr<odb::object_result_impl<object_type>> r (
+      std::make_shared<sqlite::object_result_impl<object_type>> (
+        q, std::move (st), sts, nullptr));
+
+    return result<object_type> (std::move (r));
+  }
+
+  unsigned long long access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  erase_query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+
+    std::string text (erase_query_statement);
+    if (!q.empty ())
+    {
+      text += ' ';
+      text += q.clause ();
+    }
+
+    q.init_parameters ();
+    delete_statement st (
+      conn,
+      text,
+      q.parameters_binding ());
+
+    return st.execute ();
+  }
+
   // administrator_session
   //
 
@@ -961,6 +1749,10 @@ namespace odb
       grew = true;
     }
 
+    // verified
+    //
+    t[7UL] = false;
+
     return grew;
   }
 
@@ -1037,6 +1829,13 @@ namespace odb
     b[n].size = &i.agent_size;
     b[n].capacity = i.agent_value.capacity ();
     b[n].is_null = &i.agent_null;
+    n++;
+
+    // verified
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.verified_value;
+    b[n].is_null = &i.verified_null;
     n++;
   }
 
@@ -1195,6 +1994,23 @@ namespace odb
       grew = grew || (cap != i.agent_value.capacity ());
     }
 
+    // verified
+    //
+    {
+      bool const& v =
+        o.verified;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          bool,
+          sqlite::id_integer >::set_image (
+        i.verified_value,
+        is_null,
+        v);
+      i.verified_null = is_null;
+    }
+
     return grew;
   }
 
@@ -1307,6 +2123,20 @@ namespace odb
         i.agent_size,
         i.agent_null);
     }
+
+    // verified
+    //
+    {
+      bool& v =
+        o.verified;
+
+      sqlite::value_traits<
+          bool,
+          sqlite::id_integer >::set_value (
+        v,
+        i.verified_value,
+        i.verified_null);
+    }
   }
 
   void access::object_traits_impl< ::obe::administrator_session, id_sqlite >::
@@ -1340,9 +2170,10 @@ namespace odb
   "\"used\", "
   "\"expires\", "
   "\"address\", "
-  "\"agent\") "
+  "\"agent\", "
+  "\"verified\") "
   "VALUES "
-  "(?, ?, ?, ?, ?, ?, ?)";
+  "(?, ?, ?, ?, ?, ?, ?, ?)";
 
   const char access::object_traits_impl< ::obe::administrator_session, id_sqlite >::find_statement[] =
   "SELECT "
@@ -1352,7 +2183,8 @@ namespace odb
   "\"administrator_session\".\"used\", "
   "\"administrator_session\".\"expires\", "
   "\"administrator_session\".\"address\", "
-  "\"administrator_session\".\"agent\" "
+  "\"administrator_session\".\"agent\", "
+  "\"administrator_session\".\"verified\" "
   "FROM \"administrator_session\" "
   "WHERE \"administrator_session\".\"token_hash\"=?";
 
@@ -1364,7 +2196,8 @@ namespace odb
   "\"used\"=?, "
   "\"expires\"=?, "
   "\"address\"=?, "
-  "\"agent\"=? "
+  "\"agent\"=?, "
+  "\"verified\"=? "
   "WHERE \"token_hash\"=?";
 
   const char access::object_traits_impl< ::obe::administrator_session, id_sqlite >::erase_statement[] =
@@ -1379,7 +2212,8 @@ namespace odb
   "\"administrator_session\".\"used\", "
   "\"administrator_session\".\"expires\", "
   "\"administrator_session\".\"address\", "
-  "\"administrator_session\".\"agent\" "
+  "\"administrator_session\".\"agent\", "
+  "\"administrator_session\".\"verified\" "
   "FROM \"administrator_session\"";
 
   const char access::object_traits_impl< ::obe::administrator_session, id_sqlite >::erase_query_statement[] =
@@ -1752,6 +2586,129 @@ namespace odb
       q.parameters_binding ());
 
     return st.execute ();
+  }
+
+  // recovery_count
+  //
+
+  bool access::view_traits_impl< ::obe::recovery_count, id_sqlite >::
+  grow (image_type& i,
+        bool* t)
+  {
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (t);
+
+    bool grew (false);
+
+    // count
+    //
+    t[0UL] = false;
+
+    return grew;
+  }
+
+  void access::view_traits_impl< ::obe::recovery_count, id_sqlite >::
+  bind (sqlite::bind* b,
+        image_type& i)
+  {
+    using namespace sqlite;
+
+    sqlite::statement_kind sk (statement_select);
+    ODB_POTENTIALLY_UNUSED (sk);
+
+    std::size_t n (0);
+
+    // count
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.count_value;
+    b[n].is_null = &i.count_null;
+    n++;
+  }
+
+  void access::view_traits_impl< ::obe::recovery_count, id_sqlite >::
+  init (view_type& o,
+        const image_type& i,
+        database* db)
+  {
+    ODB_POTENTIALLY_UNUSED (o);
+    ODB_POTENTIALLY_UNUSED (i);
+    ODB_POTENTIALLY_UNUSED (db);
+
+    // count
+    //
+    {
+      ::uint64_t& v =
+        o.count;
+
+      sqlite::value_traits<
+          ::uint64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.count_value,
+        i.count_null);
+    }
+  }
+
+  access::view_traits_impl< ::obe::recovery_count, id_sqlite >::query_base_type
+  access::view_traits_impl< ::obe::recovery_count, id_sqlite >::
+  query_statement (const query_base_type& q)
+  {
+    query_base_type r (
+      "SELECT "
+      "count(\"recovery_code\".\"code_hash\") ");
+
+    r += "FROM \"recovery_code\"";
+
+    if (!q.empty ())
+    {
+      r += " ";
+      r += q.clause_prefix ();
+      r += q;
+    }
+
+    return r;
+  }
+
+  result< access::view_traits_impl< ::obe::recovery_count, id_sqlite >::view_type >
+  access::view_traits_impl< ::obe::recovery_count, id_sqlite >::
+  query (database& db, const query_base_type& q)
+  {
+    using namespace sqlite;
+
+    sqlite::connection& conn (
+      sqlite::transaction::current ().connection (db));
+    statements_type& sts (
+      conn.statement_cache ().find_view<view_type> ());
+
+    image_type& im (sts.image ());
+    binding& imb (sts.image_binding ());
+
+    if (im.version != sts.image_version () || imb.version == 0)
+    {
+      bind (imb.bind, im);
+      sts.image_version (im.version);
+      imb.version++;
+    }
+
+    const query_base_type& qs (query_statement (q));
+    qs.init_parameters ();
+    std::shared_ptr<select_statement> st (
+      std::make_shared<select_statement> (
+        conn,
+        qs.clause (),
+        false,
+        true,
+        qs.parameters_binding (),
+        imb));
+
+    st->execute ();
+
+    std::shared_ptr<odb::view_result_impl<view_type>> r (
+      std::make_shared<sqlite::view_result_impl<view_type>> (
+        qs, std::move (st), sts, nullptr));
+
+    return result<view_type> (std::move (r));
   }
 
   // login_throttle
@@ -2446,6 +3403,7 @@ namespace odb
         {
           db.execute ("DROP TABLE IF EXISTS \"login_throttle\"");
           db.execute ("DROP TABLE IF EXISTS \"administrator_session\"");
+          db.execute ("DROP TABLE IF EXISTS \"recovery_code\"");
           db.execute ("DROP TABLE IF EXISTS \"administrator\"");
           db.execute ("CREATE TABLE IF NOT EXISTS \"schema_version\" (\n"
                       "  \"name\" TEXT NOT NULL PRIMARY KEY,\n"
@@ -2469,9 +3427,17 @@ namespace odb
                       "  \"password\" TEXT NOT NULL,\n"
                       "  \"created\" INTEGER NOT NULL,\n"
                       "  \"password_changed\" INTEGER NOT NULL,\n"
-                      "  \"last_login\" INTEGER NOT NULL)");
+                      "  \"last_login\" INTEGER NOT NULL,\n"
+                      "  \"totp_secret\" TEXT NOT NULL,\n"
+                      "  \"totp_pending\" TEXT NOT NULL,\n"
+                      "  \"totp_step\" INTEGER NOT NULL)");
           db.execute ("CREATE UNIQUE INDEX \"administrator_email_i\"\n"
                       "  ON \"administrator\" (\"email\")");
+          db.execute ("CREATE TABLE \"recovery_code\" (\n"
+                      "  \"code_hash\" TEXT NOT NULL PRIMARY KEY,\n"
+                      "  \"administrator\" INTEGER NOT NULL)");
+          db.execute ("CREATE INDEX \"recovery_code_administrator_i\"\n"
+                      "  ON \"recovery_code\" (\"administrator\")");
           db.execute ("CREATE TABLE \"administrator_session\" (\n"
                       "  \"token_hash\" TEXT NOT NULL PRIMARY KEY,\n"
                       "  \"administrator\" INTEGER NOT NULL,\n"
@@ -2479,7 +3445,8 @@ namespace odb
                       "  \"used\" INTEGER NOT NULL,\n"
                       "  \"expires\" INTEGER NOT NULL,\n"
                       "  \"address\" TEXT NOT NULL,\n"
-                      "  \"agent\" TEXT NOT NULL)");
+                      "  \"agent\" TEXT NOT NULL,\n"
+                      "  \"verified\" INTEGER NOT NULL)");
           db.execute ("CREATE INDEX \"administrator_session_administrator_i\"\n"
                       "  ON \"administrator_session\" (\"administrator\")");
           db.execute ("CREATE INDEX \"administrator_session_expires_i\"\n"

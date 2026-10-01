@@ -35,6 +35,35 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (e);
   }
 
+  // recovery_code
+  //
+
+  inline
+  access::object_traits< ::obe::recovery_code >::id_type
+  access::object_traits< ::obe::recovery_code >::
+  id (const object_type& o)
+  {
+    return o.code_hash;
+  }
+
+  inline
+  void access::object_traits< ::obe::recovery_code >::
+  callback (database& db, object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  inline
+  void access::object_traits< ::obe::recovery_code >::
+  callback (database& db, const object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
   // administrator_session
   //
 
@@ -58,6 +87,18 @@ namespace odb
   inline
   void access::object_traits< ::obe::administrator_session >::
   callback (database& db, const object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // recovery_count
+  //
+
+  inline
+  void access::view_traits< ::obe::recovery_count >::
+  callback (database& db, view_type& x, callback_event e)
   {
     ODB_POTENTIALLY_UNUSED (db);
     ODB_POTENTIALLY_UNUSED (x);
@@ -120,6 +161,28 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (obj);
   }
 
+  // recovery_code
+  //
+
+  inline
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  erase (database& db, const object_type& obj)
+  {
+    callback (db, obj, callback_event::pre_erase);
+    erase (db, id (obj));
+    callback (db, obj, callback_event::post_erase);
+  }
+
+  inline
+  void access::object_traits_impl< ::obe::recovery_code, id_sqlite >::
+  load_ (statements_type& sts,
+         object_type& obj,
+         bool)
+  {
+    ODB_POTENTIALLY_UNUSED (sts);
+    ODB_POTENTIALLY_UNUSED (obj);
+  }
+
   // administrator_session
   //
 
@@ -141,6 +204,9 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (sts);
     ODB_POTENTIALLY_UNUSED (obj);
   }
+
+  // recovery_count
+  //
 
   // login_throttle
   //

@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept> // runtime_error, invalid_argument
 
+#include <boost/json/array.hpp>
 #include <boost/json/value.hpp>
 #include <boost/json/serialize.hpp>
 
@@ -172,10 +173,10 @@ authorize (request& rq, response& rs, log& l)
       return false;
     }
 
+    optional<session_info> s;
     try
     {
-      if (authenticate (*db, *t, now (), policy_))
-        return true;
+      s = authenticate (*db, *t, now (), policy_);
     }
     catch (const odb::exception& e)
     {
@@ -187,9 +188,14 @@ authorize (request& rq, response& rs, log& l)
       return false;
     }
 
-    // The session has ended, so clear its cookie.
+    if (s && s->verified)
+      return true;
+
+    // If the session has ended, then clear its cookie. Otherwise, it is
+    // unverified and still allows to verify the second factor.
     //
-    set_cookie (rs, string (), 0);
+    if (!s)
+      set_cookie (rs, string (), 0);
   }
 
   respond_error (rs, web::status_unauthorized, "authentication required");
@@ -207,7 +213,11 @@ handle (request& rq, response& rs)
   // origin.
   //
   const char* m (op == "session" ? "GET" :
-                 op == "login" || op == "logout" ? "POST" :
+                 op == "login"        ||
+                 op == "logout"       ||
+                 op == "totp/enroll"  ||
+                 op == "totp/confirm" ||
+                 op == "totp/verify" ? "POST" :
                  nullptr);
 
   if (m == nullptr)
@@ -238,9 +248,12 @@ handle (request& rq, response& rs)
 
   try
   {
-    return op == "login"  ? login (rq, rs, *db)  :
-           op == "logout" ? logout (rq, rs, *db) :
-                            session (rq, rs, *db);
+    return op == "login"        ? login (rq, rs, *db)          :
+           op == "logout"       ? logout (rq, rs, *db)         :
+           op == "totp/enroll"  ? enroll (rq, rs, *db)         :
+           op == "totp/confirm" ? factor (rq, rs, *db, true)   :
+           op == "totp/verify"  ? factor (rq, rs, *db, false)  :
+                                  session (rq, rs, *db);
   }
   catch (const odb::exception& e)
   {
@@ -305,15 +318,13 @@ login (request& rq, response& rs, database& db)
   {
   case login_status::success:
     {
-      info << "administrator " << who << " logged in";
+      info << "administrator " << who << " entered password";
 
       set_cookie (rs, r.token, r.expires - lr.now);
 
-      json::object o;
-      o["email"] = r.email;
-      o["created"] = lr.now;
-      o["expires"] = r.expires;
-      return respond (rs, web::status_ok, o);
+      return respond (rs, web::status_ok,
+                      session_json (session_info {
+                          r.email, lr.now, r.expires, false, r.factor}));
     }
   case login_status::invalid:
     {
@@ -334,6 +345,8 @@ login (request& rq, response& rs, database& db)
       o["retry_after"] = r.retry_after;
       return respond (rs, web::status_too_many_requests, o);
     }
+  case login_status::ended:
+    break; // Not for the password.
   }
 
   assert (false);
@@ -375,9 +388,120 @@ session (request& rq, response& rs, database& db)
     return respond_error (rs, web::status_unauthorized,
                           "authentication required");
 
-  ostringstream os;
-  serialize_session (os, *s);
+  return respond (rs, web::status_ok, session_json (*s));
+}
 
-  rs.content (web::status_ok, "application/json;charset=utf-8") << os.str ();
+bool obe::auth::
+enroll (request& rq, response& rs, database& db)
+{
+  HANDLER_DIAG;
+
+  optional<string> t (session_token (rq.cookies ()));
+  optional<totp_enrollment> e;
+
+  if (t)
+    e = enroll_totp (db, *t, now (), policy_);
+
+  if (!e)
+    return respond_error (rs, web::status_unauthorized,
+                          "authentication required");
+
+  json::object o;
+  o["secret"] = e->secret;
+  o["uri"] = e->uri;
+  return respond (rs, web::status_ok, o);
+}
+
+bool obe::auth::
+factor (request& rq, response& rs, database& db, bool confirm)
+{
+  HANDLER_DIAG;
+
+  // Note that the parameters must be read before the cookie is set (see
+  // login()).
+  //
+  const name_values& ps (rq.parameters (max_login_content));
+
+  optional<string> t (session_token (rq.cookies ()));
+  if (!t)
+    return respond_error (rs, web::status_unauthorized,
+                          "authentication required");
+
+  optional<string> c (parameter (ps, "code"));
+  if (!c || c->empty ())
+    return respond_error (rs, web::status_bad_request, "code is required");
+
+  factor_request fr;
+  fr.token = move (*t);
+  fr.code = move (*c);
+  fr.address = header (rq.headers (), ":Client-IP").value_or (string ());
+  fr.now = now ();
+
+  login_result r (confirm
+                  ? confirm_totp (db, fr, policy_)
+                  : verify_factor (db, fr, policy_));
+
+  string who (sanitize (r.email) + " from " + sanitize (fr.address));
+
+  switch (r.status)
+  {
+  case login_status::success:
+    {
+      if (confirm)
+        info << "administrator " << who << " enrolled second factor and "
+             << "logged in";
+      else if (r.recovery_used)
+        warn << "administrator " << who << " logged in with recovery code "
+             << "(" << r.recovery_left << " left)";
+      else
+        info << "administrator " << who << " logged in";
+
+      set_cookie (rs, r.token, r.expires - fr.now);
+
+      json::object o (session_json (session_info {
+                                      r.email, fr.now, r.expires,
+                                      true, second_factor::verify}));
+      if (confirm)
+      {
+        json::array a;
+        for (const string& x: r.recovery_codes)
+          a.emplace_back (x);
+
+        o["recovery_codes"] = move (a);
+      }
+      else
+        o["recovery_codes_left"] = r.recovery_left;
+
+      return respond (rs, web::status_ok, o);
+    }
+  case login_status::invalid:
+    {
+      warn << "failed second factor for " << who;
+
+      return respond_error (rs, web::status_bad_request,
+                            "invalid authentication code");
+    }
+  case login_status::throttled:
+    {
+      warn << "throttled second factor for " << who;
+
+      string a (to_string (r.retry_after));
+      rs.header ("Retry-After", a.c_str ());
+
+      json::object o;
+      o["error"] = "too many failed logins, try again later";
+      o["retry_after"] = r.retry_after;
+      return respond (rs, web::status_too_many_requests, o);
+    }
+  case login_status::ended:
+    {
+      set_cookie (rs, string (), 0);
+
+      return respond_error (rs, web::status_unauthorized,
+                            "authentication required");
+    }
+  }
+
+  assert (false);
   return true;
 }

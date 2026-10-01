@@ -253,9 +253,10 @@ function show_dashboard (s)
 }
 
 // Show the login page, with the email address of the session that has
-// ended, if any, filled in.
+// ended, if any, filled in, or, if the unverified session is specified,
+// at its second factor (see login.js).
 //
-function show_login (address = '')
+function show_login (address = '', pending = null)
 {
   session = null;
 
@@ -283,7 +284,7 @@ function show_login (address = '')
   }
 
   show_shell (false);
-  login.render ($('login'), (s) => show_dashboard (s), address);
+  login.render ($('login'), (s) => show_dashboard (s), address, pending);
 }
 
 // Called when an API request is refused for the lack of a session.
@@ -339,7 +340,15 @@ try
   const r = await request ('api/auth/session');
 
   if (r.ok && r.body !== null)
-    show_dashboard (r.body);
+  {
+    // The session may be unverified, if the page has been reloaded at the
+    // second factor.
+    //
+    if (r.body.verified)
+      show_dashboard (r.body);
+    else
+      show_login ('', r.body);
+  }
   else
   {
     show_login ();

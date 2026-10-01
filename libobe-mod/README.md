@@ -34,7 +34,10 @@ the dashboard at `/obe/`, the status report at `/obe/status`, the API at
 
 The status report and the API are only served to the dashboard
 administrators who have logged in, and the dashboard shows its login page
-until they have. The administrators are kept, along with their sessions, in
+until they have. The login takes two factors: the email address and
+password, and then a code from an authenticator app (TOTP) or one of the
+recovery codes. The administrators set up their authenticator app when they
+first log in, and are then given their recovery codes. The administrators are kept, along with their sessions, in
 the access database (see the `obe-access` directive), which the web server
 writes and so must own. They are managed with `obe` (see its `--admin-*`
 options), running as the web server user. For example, on Fedora:

@@ -45,6 +45,66 @@
   color: var(--surfaceTxtColor);
 }
 
+/* The two-factor enrollment: the QR code (always black on white, for the
+   apps to scan it in either color scheme) and the key under it. */
+
+.totp-qr {
+  width: 180px;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: var(--borderRadius);
+  overflow: hidden;
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.totp-key {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin-top: var(--smSpacing);
+  code {
+    font-family: var(--monospaceFontFamily);
+    letter-spacing: 0.05em;
+    word-break: break-all;
+  }
+}
+
+/* The recovery codes, two per row. */
+
+.recovery-codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 20px;
+  margin: 0;
+  padding: var(--inputPadding) var(--smSpacing);
+  list-style: none;
+  text-align: center;
+  border-radius: var(--borderRadius);
+  background: var(--surfaceAlt1Color);
+  li {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  code {
+    font-family: var(--monospaceFontFamily);
+    font-size: var(--lgFontSize);
+  }
+}
+
+.recovery-codes-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+
 /* The chart band, which PocketBase closes by transitioning its height from
    auto to 0. That needs interpolate-size, which not every browser supports
    (Firefox, for one), and then the band snaps closed. So keep the height

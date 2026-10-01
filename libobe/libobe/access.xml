@@ -7,11 +7,24 @@
       <column name="created" type="INTEGER" null="false"/>
       <column name="password_changed" type="INTEGER" null="false"/>
       <column name="last_login" type="INTEGER" null="false"/>
+      <column name="totp_secret" type="TEXT" null="false"/>
+      <column name="totp_pending" type="TEXT" null="false"/>
+      <column name="totp_step" type="INTEGER" null="false"/>
       <primary-key auto="true">
         <column name="id"/>
       </primary-key>
       <index name="administrator_email_i" type="UNIQUE">
         <column name="email"/>
+      </index>
+    </table>
+    <table name="recovery_code" kind="object">
+      <column name="code_hash" type="TEXT" null="false"/>
+      <column name="administrator" type="INTEGER" null="false"/>
+      <primary-key>
+        <column name="code_hash"/>
+      </primary-key>
+      <index name="recovery_code_administrator_i">
+        <column name="administrator"/>
       </index>
     </table>
     <table name="administrator_session" kind="object">
@@ -22,6 +35,7 @@
       <column name="expires" type="INTEGER" null="false"/>
       <column name="address" type="TEXT" null="false"/>
       <column name="agent" type="TEXT" null="false"/>
+      <column name="verified" type="INTEGER" null="false"/>
       <primary-key>
         <column name="token_hash"/>
       </primary-key>
