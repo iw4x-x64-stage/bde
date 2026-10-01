@@ -221,6 +221,35 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (e);
   }
 
+  // recording
+  //
+
+  inline
+  access::object_traits< ::obe::recording >::id_type
+  access::object_traits< ::obe::recording >::
+  id (const object_type& o)
+  {
+    return o.id;
+  }
+
+  inline
+  void access::object_traits< ::obe::recording >::
+  callback (database& db, object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  inline
+  void access::object_traits< ::obe::recording >::
+  callback (database& db, const object_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
   // friend_view
   //
 
@@ -423,6 +452,28 @@ namespace odb
 
   inline
   void access::object_traits_impl< ::obe::online_user, id_sqlite >::
+  load_ (statements_type& sts,
+         object_type& obj,
+         bool)
+  {
+    ODB_POTENTIALLY_UNUSED (sts);
+    ODB_POTENTIALLY_UNUSED (obj);
+  }
+
+  // recording
+  //
+
+  inline
+  void access::object_traits_impl< ::obe::recording, id_sqlite >::
+  erase (database& db, const object_type& obj)
+  {
+    callback (db, obj, callback_event::pre_erase);
+    erase (db, id (obj));
+    callback (db, obj, callback_event::post_erase);
+  }
+
+  inline
+  void access::object_traits_impl< ::obe::recording, id_sqlite >::
   load_ (statements_type& sts,
          object_type& obj,
          bool)

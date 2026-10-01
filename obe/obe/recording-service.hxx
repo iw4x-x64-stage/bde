@@ -7,6 +7,8 @@
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
+#include <libobe/database.hxx>
+
 #include <obe/http.hxx>
 
 namespace obe
@@ -29,9 +31,10 @@ namespace obe
   //
   // The recording is stored, as sent, in the recordings directory as
   // <xuid>-<started>-<map>-<gametype>-<nonce>.iw4rec.zst (where the map and
-  // gametype are reduced to the safe characters), and the service responds
-  // with 201 (Created). It is written as a .part file first, which is
-  // renamed once the recording is complete, and removed if it is not.
+  // gametype are reduced to the safe characters), catalogued in the database
+  // (see recording), and the service responds with 201 (Created). It is
+  // written as a .part file first, which is catalogued and renamed once the
+  // recording is complete, and removed if it is not.
   //
   // The client considers the recording refused for good on 4xx (and drops
   // it) and tries again later on anything else. So the service refuses
@@ -52,7 +55,9 @@ namespace obe
   // it with.
   //
   http_body_handling
-  start_recording (const path& directory, const http_request_header&);
+  start_recording (const path& directory,
+                   database&,
+                   const http_request_header&);
 
   const uint64_t max_recording_size       = 512ULL << 20;
   const uint64_t min_recording_free_space = 1ULL << 30;

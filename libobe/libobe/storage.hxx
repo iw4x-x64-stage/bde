@@ -169,6 +169,29 @@ namespace obe
     std::int64_t since;
   };
 
+  // A match recording a user uploaded (see obe/recording-service.hxx), with
+  // the match details from the upload, the size, and the name of the file in
+  // the recordings directory.
+  //
+  #pragma db object table("recording")
+  struct recording
+  {
+    #pragma db id auto
+    std::uint64_t id;
+
+    std::uint64_t user_id;
+    std::string   map;
+    std::string   gametype;
+    std::int64_t  started;     // Unix time.
+    std::string   client;
+    std::uint64_t size;        // Bytes, compressed.
+    std::string   file;
+    std::int64_t  created_at;  // Unix time.
+
+    #pragma db index("recording_user_i") member(user_id)
+    #pragma db index("recording_created_at_i") member(created_at)
+  };
+
   // A user's friend, with their name (if known) and whether they have
   // befriended the user back.
   //

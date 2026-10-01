@@ -94,5 +94,25 @@
         <column name="user_id"/>
       </primary-key>
     </table>
+    <table name="recording" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="user_id" type="INTEGER" null="false"/>
+      <column name="map" type="TEXT" null="false"/>
+      <column name="gametype" type="TEXT" null="false"/>
+      <column name="started" type="INTEGER" null="false"/>
+      <column name="client" type="TEXT" null="false"/>
+      <column name="size" type="INTEGER" null="false"/>
+      <column name="file" type="TEXT" null="false"/>
+      <column name="created_at" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="recording_user_i">
+        <column name="user_id"/>
+      </index>
+      <index name="recording_created_at_i">
+        <column name="created_at"/>
+      </index>
+    </table>
   </model>
 </changelog>

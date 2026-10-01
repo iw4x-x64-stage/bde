@@ -75,7 +75,7 @@ namespace obe
   route_body (service_state& st, const http_request_header& h)
   {
     if (target_path (h) == "/v1/recordings" && h.method () == http::verb::post)
-      return start_recording (st.recordings, h);
+      return start_recording (st.recordings, *st.db, h);
 
     return monostate ();
   }

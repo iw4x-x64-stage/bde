@@ -15,6 +15,11 @@
 
 #include <obe/http.hxx>
 #include <obe/connection.hxx>
+#include <odb/transaction.hxx>
+
+#include <libobe/database.hxx>
+#include <libobe/storage-odb.hxx>
+
 #include <obe/recording-service.hxx>
 
 #undef NDEBUG
@@ -36,7 +41,7 @@ compress (const string& s)
 }
 
 static string
-recording ()
+sample_recording ()
 {
   string r (recording_magic);
   for (uint32_t i (0); i != 200000; ++i)
@@ -126,16 +131,32 @@ main ()
   path dir (fs::temp_directory_path () /
             ("obe-recording-" + to_string (getpid ())));
 
-  http_body_router route ([&dir] (const http_request_header& h)
+  unique_ptr<database> db (open_database (":memory:"));
+
+  // Return the catalogued recordings.
+  //
+  auto catalogue = [&db] ()
+  {
+    vector<recording> r;
+
+    odb::transaction t (db->begin ());
+    for (const recording& x: db->query<recording> ())
+      r.push_back (x);
+    t.commit ();
+
+    return r;
+  };
+
+  http_body_router route ([&dir, &db] (const http_request_header& h)
                           -> http_body_handling
   {
     if (h.target () == "/v1/recordings")
-      return start_recording (dir, h);
+      return start_recording (dir, *db, h);
 
     return monostate ();
   });
 
-  string rec (compress (recording ()));
+  string rec (compress (sample_recording ()));
 
   // Test storing a recording, received in pieces, with a request pipelined
   // after it.
@@ -159,6 +180,23 @@ main ()
     assert (n.ends_with (".iw4rec.zst"));
     assert (read_file (fs[0]) == rec);
 
+    // Catalogued.
+    //
+    vector<recording> cs (catalogue ());
+    assert (cs.size () == 1);
+
+    const recording& r (cs[0]);
+    assert (r.user_id == 42 && r.started == 1700000000);
+    assert (r.map == "mp_rust" && r.gametype == "war..");
+    assert (r.client == "1.0" && r.size == rec.size ());
+    assert (r.file == n && r.created_at != 0);
+
+    {
+      odb::transaction t (db->begin ());
+      db->erase<recording> (r.id);
+      t.commit ();
+    }
+
     fs::remove (fs[0]);
   }
 
@@ -171,7 +209,7 @@ main ()
     // Not compressed, compressed but not a recording, and cut short (the
     // body is complete but the recording is not).
     //
-    receive (c, s, route, upload (recording ()));
+    receive (c, s, route, upload (sample_recording ()));
     receive (c, s, route, upload (compress ("NOTAREC\0 and then some")));
     receive (c, s, route, upload (rec.substr (0, 4)));
 
@@ -248,6 +286,13 @@ main ()
     assert (statuses (c) == vector<unsigned> {201});
     fs::remove (files (dir)[0]);
 
+    assert (catalogue ().size () == 1);
+    {
+      odb::transaction t (db->begin ());
+      db->erase_query<recording> ();
+      t.commit ();
+    }
+
     u = upload (rec, "gzip", "Expect: 100-continue\r\n");
     receive (c, s, route, u.substr (0, u.find ("\r\n\r\n") + 4));
     assert (statuses (c) == vector<unsigned> {415});
@@ -271,6 +316,10 @@ main ()
     s.reset ();
     assert (files (dir).empty ());
   }
+
+  // Test that no refused or incomplete recording is catalogued.
+  //
+  assert (catalogue ().empty ());
 
   fs::remove_all (dir);
 }

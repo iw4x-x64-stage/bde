@@ -15,8 +15,12 @@
 
 #include <zstd.h>
 
+#include <odb/exception.hxx>
+#include <odb/transaction.hxx>
+
 #include <libobe/auto-fd.hxx>
 #include <libobe/crypto.hxx>
+#include <libobe/storage-odb.hxx>
 
 using namespace std;
 
@@ -159,14 +163,26 @@ namespace obe
       size_t     n_ = 0;
     };
 
-    // Write the recording to the .part file, renaming it into place once
-    // complete, and removing it otherwise.
+    // Write the recording to the .part file, cataloguing it and renaming it
+    // into place once complete, and removing it otherwise.
+    //
+    // Note that the recording is catalogued before it is renamed, so that a
+    // stored recording is always catalogued (and the client tries again if
+    // it cannot be).
     //
     class recording_sink: public http_body_sink
     {
     public:
-      recording_sink (path file, path part, auto_fd fd)
-          : file_ (move (file)), part_ (move (part)), fd_ (move (fd))
+      recording_sink (database& db,
+                      recording r,
+                      path file,
+                      path part,
+                      auto_fd fd)
+          : db_ (db),
+            recording_ (move (r)),
+            file_ (move (file)),
+            part_ (move (part)),
+            fd_ (move (fd))
       {
       }
 
@@ -200,6 +216,7 @@ namespace obe
 
           d += r;
           n -= static_cast<size_t> (r);
+          recording_.size += static_cast<uint64_t> (r);
         }
 
         return nullopt;
@@ -215,8 +232,39 @@ namespace obe
         if (close (fd_.release ()) == -1 && errno != EINTR)
           return failure (errno);
 
+        recording_.created_at =
+          std::chrono::duration_cast<std::chrono::seconds> (
+            system_clock::now ().time_since_epoch ()).count ();
+
+        try
+        {
+          odb::transaction t (db_.begin ());
+          db_.persist (recording_);
+          t.commit ();
+        }
+        catch (const odb::exception& e)
+        {
+          return failure (e.what ());
+        }
+
         if (rename (part_.c_str (), file_.c_str ()) == -1)
-          return failure (errno);
+        {
+          int e (errno);
+
+          try
+          {
+            odb::transaction t (db_.begin ());
+            db_.erase<recording> (recording_.id);
+            t.commit ();
+          }
+          catch (const odb::exception& x)
+          {
+            cerr << "error: unable to uncatalogue recording "
+                 << file_.string () << ": " << x.what () << endl;
+          }
+
+          return failure (strerror (e));
+        }
 
         done_ = true;
 
@@ -229,13 +277,21 @@ namespace obe
       http_response
       failure (int e)
       {
+        return failure (strerror (e));
+      }
+
+      http_response
+      failure (const char* m)
+      {
         cerr << "error: unable to store recording " << file_.string ()
-             << ": " << strerror (e) << endl;
+             << ": " << m << endl;
 
         return plain (http::status::internal_server_error,
                       "unable to store recording");
       }
 
+      database&   db_;
+      recording   recording_;
       path        file_;
       path        part_;
       auto_fd     fd_;
@@ -245,7 +301,9 @@ namespace obe
   }
 
   http_body_handling
-  start_recording (const path& dir, const http_request_header& h)
+  start_recording (const path& dir,
+                   database& db,
+                   const http_request_header& h)
   {
     string map (sanitize (field (h, "X-IW4x-Map")));
     string gametype (sanitize (field (h, "X-IW4x-Gametype")));
@@ -321,6 +379,21 @@ namespace obe
                     "unable to store recording");
     }
 
-    return make_unique<recording_sink> (move (file), move (part), move (fd));
+    recording r;
+    r.id = 0;
+    r.user_id = *xuid;
+    r.map = map;
+    r.gametype = gametype;
+    r.started = *started;
+    r.client = sanitize (field (h, "X-IW4x-Client"));
+    r.size = 0;
+    r.file = file.filename ().string ();
+    r.created_at = 0;
+
+    return make_unique<recording_sink> (db,
+                                        move (r),
+                                        move (file),
+                                        move (part),
+                                        move (fd));
   }
 }
