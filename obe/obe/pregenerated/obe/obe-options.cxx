@@ -439,6 +439,8 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    workers_ (2),
+    workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
@@ -483,6 +485,8 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    workers_ (2),
+    workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
@@ -530,6 +534,8 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    workers_ (2),
+    workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
@@ -577,6 +583,8 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    workers_ (2),
+    workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
@@ -626,6 +634,8 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    workers_ (2),
+    workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
@@ -671,6 +681,8 @@ namespace obe
     bandwidth_port_specified_ (false),
     max_connections_ (4096),
     max_connections_specified_ (false),
+    workers_ (2),
+    workers_specified_ (false),
     database_ ("/var/lib/obe/obe.sqlite"),
     database_specified_ (false),
     publisher_files_ ("/var/lib/obe/publisher"),
@@ -733,6 +745,12 @@ namespace obe
        << "                         others to close. The soft limit on the number of open" << ::std::endl
        << "                         file descriptors is raised to accommodate them, if" << ::std::endl
        << "                         necessary, which fails if the hard limit is too low." << ::std::endl;
+
+    os << std::endl
+       << "\033[1m--workers\033[0m \033[4mnum\033[0m            The number of threads to do the work that would" << ::std::endl
+       << "                         otherwise hold up serving the connections (such as" << ::std::endl
+       << "                         hashing passwords and looking up domains) in, \033[1m2\033[0m by" << ::std::endl
+       << "                         default. It must be between 1 and 64." << ::std::endl;
 
     os << std::endl
        << "\033[1m--database\033[0m \033[4mfile\033[0m          The SQLite database to keep the players' data (such as" << ::std::endl
@@ -843,6 +861,9 @@ namespace obe
       _cli_options_map_["--max-connections"] =
       &::obe::cli::thunk< options, std::size_t, &options::max_connections_,
         &options::max_connections_specified_ >;
+      _cli_options_map_["--workers"] =
+      &::obe::cli::thunk< options, std::size_t, &options::workers_,
+        &options::workers_specified_ >;
       _cli_options_map_["--database"] =
       &::obe::cli::thunk< options, std::string, &options::database_,
         &options::database_specified_ >;

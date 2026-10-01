@@ -49,6 +49,13 @@ $* --address localhost 2>>~%EOE% != 0
 %error: invalid address 'localhost': .+%
 EOE
 
+: workers
+: Test rejecting zero workers
+:
+$* --workers 0 2>>EOE != 0
+error: invalid --workers value 0
+EOE
+
 : max-connections
 : Test rejecting zero connections
 :

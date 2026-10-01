@@ -72,6 +72,10 @@ namespace obe
       throw runtime_error ("invalid --max-connections value " +
                            to_string (ops.max_connections ()));
 
+    if (ops.workers () == 0 || ops.workers () > 64)
+      throw runtime_error ("invalid --workers value " +
+                           to_string (ops.workers ()));
+
     if (ops.metrics_period () < 10 || ops.metrics_period () > 86400)
       throw runtime_error ("invalid --metrics-period value " +
                            to_string (ops.metrics_period ()));
@@ -109,6 +113,7 @@ namespace obe
     c.http = listen_socket (ops.address (), ops.http_port ());
     c.bandwidth = datagram_socket (ops.address (), ops.bandwidth_port ());
     c.max_connections = ops.max_connections ();
+    c.workers = ops.workers ();
 
     try
     {

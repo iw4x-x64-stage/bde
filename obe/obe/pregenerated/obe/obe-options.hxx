@@ -346,6 +346,12 @@ namespace obe
     bool
     max_connections_specified () const;
 
+    const std::size_t&
+    workers () const;
+
+    bool
+    workers_specified () const;
+
     const std::string&
     database () const;
 
@@ -450,6 +456,8 @@ namespace obe
     bool bandwidth_port_specified_;
     std::size_t max_connections_;
     bool max_connections_specified_;
+    std::size_t workers_;
+    bool workers_specified_;
     std::string database_;
     bool database_specified_;
     std::string publisher_files_;

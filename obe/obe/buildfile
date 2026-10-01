@@ -5,6 +5,7 @@ define cli: file
 cli{*}: extension = cli
 
 import libs  = libobe%lib{obe}
+import libs += libboost-asio%lib{boost_asio}
 import libs += libboost-beast%lib{boost_beast}
 import libs += libboost-json%lib{boost_json}
 import libs += libzstd%lib{zstd}

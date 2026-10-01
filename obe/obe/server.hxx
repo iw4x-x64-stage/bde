@@ -59,6 +59,12 @@ namespace obe
     std::chrono::seconds metrics_period {60};
     std::chrono::seconds metrics_retention {std::chrono::days (90)};
 
+    // The number of the threads doing the work off the event loop (see
+    // worker.hxx) and the most jobs they may have at once.
+    //
+    size_t workers = 2;
+    size_t max_jobs = 256;
+
     // The maximum number of connections to serve at once. The connections
     // beyond it wait (in the listening backlog) for others to close.
     //

@@ -18,6 +18,7 @@ depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
 depends: * cli ^1.2.0 ? ($config.obe.develop)
 depends: libobe == $
+depends: libboost-asio ^1.87.0
 depends: libboost-beast ^1.87.0
 depends: libboost-json ^1.87.0
 depends: libzstd ^1.5.5

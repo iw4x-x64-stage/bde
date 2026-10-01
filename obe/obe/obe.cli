@@ -125,6 +125,14 @@ namespace obe
        low."
     }
 
+    std::size_t --workers = 2
+    {
+      "<num>",
+      "The number of threads to do the work that would otherwise hold up
+       serving the connections (such as hashing passwords and looking up
+       domains) in, \cb{2} by default. It must be between 1 and 64."
+    }
+
     std::string --database = "/var/lib/obe/obe.sqlite"
     {
       "<file>",

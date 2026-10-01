@@ -214,6 +214,18 @@ namespace obe
     return this->max_connections_specified_;
   }
 
+  inline const std::size_t& options::
+  workers () const
+  {
+    return this->workers_;
+  }
+
+  inline bool options::
+  workers_specified () const
+  {
+    return this->workers_specified_;
+  }
+
   inline const std::string& options::
   database () const
   {

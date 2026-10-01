@@ -24,6 +24,8 @@
 #include <obe/http.hxx>
 #include <obe/metrics.hxx>
 #include <obe/presence.hxx>
+#include <obe/worker.hxx>
+#include <obe/deferral.hxx>
 #include <obe/connection.hxx>
 #include <obe/http-service.hxx>
 #include <obe/lobby-service.hxx>
@@ -45,7 +47,8 @@ namespace obe
     timer,      // Status publication and idle connection sweep.
     listener,   // Incoming connection.
     connection, // Connection I/O.
-    datagram    // Bandwidth test datagrams.
+    datagram,   // Bandwidth test datagrams.
+    work        // Work done off the loop completed.
   };
 
   static inline uint64_t
@@ -248,6 +251,7 @@ namespace obe
     LIBOBE_PRE (cf.lobby && cf.http && cf.bandwidth && cf.db);
     LIBOBE_PRE (cf.max_connections != 0 &&
                 cf.max_connections <= numeric_limits<uint32_t>::max ());
+    LIBOBE_PRE (cf.workers != 0 && cf.max_jobs != 0);
 
     // Receive the termination signals through a descriptor rather than a
     // handler, so that they are handled in the event loop, like everything
@@ -310,10 +314,20 @@ namespace obe
            EPOLLIN,
            event_data (event_source::datagram));
 
+    // The work done off the loop. Note that when the loop stops, the jobs
+    // in progress are let complete (and the rest discarded) as the pool is
+    // destroyed, but their continuations are not run.
+    //
+    worker_pool workers;
+    start_workers (workers, cf.workers, cf.max_jobs);
+
+    watch (ep, workers.event.get (), EPOLLIN, event_data (event_source::work));
+
     // The state of the services, which the connections refer to.
     //
     service_state state;
     state.db = cf.db.get ();
+    state.workers = &workers;
 
     // Nobody is online yet, whatever a previous run left recorded.
     //
@@ -371,6 +385,7 @@ namespace obe
 
       end_session (state, s.c);
       forget_social_waiter (state, s.c);
+      forget_replies (state, s.c);
 
       // Closing the descriptor also removes it from the epoll set.
       //
@@ -740,6 +755,17 @@ namespace obe
             if (vacant.empty ())
               set_accepting (false);
 
+            break;
+          }
+        case event_source::work:
+          {
+            // Run the continuations of the completed work (which respond to
+            // the deferred requests, see defer()).
+            //
+            for (job_continuation& k: take_completions (workers))
+              k (state);
+
+            flush_woken ();
             break;
           }
         case event_source::datagram:

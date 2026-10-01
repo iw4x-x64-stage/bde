@@ -72,6 +72,17 @@ namespace obe
     bool bumped = false;
   };
 
+  struct worker_pool; // See worker.hxx.
+
+  // A deferred HTTP response that waits for work done off the loop (see
+  // defer()).
+  //
+  struct deferred_reply
+  {
+    connection* c;
+    bool        keep_alive;
+  };
+
   struct matchmaking_state
   {
     // The advertised sessions by the connection ids of their hosts (each
@@ -132,6 +143,14 @@ namespace obe
     // bandwidth-service.hxx).
     //
     uint16_t bandwidth_port = 0;
+
+    // The pool doing the work off the loop (see worker.hxx) and the
+    // responses waiting for it, by their ids (see defer()).
+    //
+    worker_pool* workers = nullptr;
+
+    std::unordered_map<uint64_t, deferred_reply> replies;
+    uint64_t next_reply_id = 1;
   };
 }
 
