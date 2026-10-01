@@ -33,10 +33,12 @@ namespace web
   constexpr status_code status_ok                    = 200;
   constexpr status_code status_no_content            = 204;
   constexpr status_code status_bad_request           = 400;
+  constexpr status_code status_unauthorized          = 401;
   constexpr status_code status_forbidden             = 403;
   constexpr status_code status_not_found             = 404;
   constexpr status_code status_method_not_allowed    = 405;
   constexpr status_code status_content_too_large     = 413;
+  constexpr status_code status_too_many_requests     = 429;
   constexpr status_code status_internal_server_error = 500;
   constexpr status_code status_not_implemented       = 501;
   constexpr status_code status_service_unavailable   = 503;
@@ -114,6 +116,11 @@ namespace web
     //
     virtual const path_type&
     path () = 0;
+
+    // The request method (for example, GET or POST), as sent by the client.
+    //
+    virtual const std::string&
+    method () = 0;
 
     //@@ Why not pass parameters directly? Lazy parsing?
     //@@ Why not have something like operator[] for lookup? Probably
@@ -214,6 +221,11 @@ namespace web
     virtual void
     status (status_code) = 0;
 
+    // Add the cookie with the specified attributes (see RFC 6265). The
+    // same_site value, if specified, is Strict, Lax, or None. Unlike the
+    // other headers (see below), the cookie is sent even if the response
+    // is an error.
+    //
     // Throw sequence_error if some unbuffered content has already
     // been written.
     //
@@ -224,7 +236,19 @@ namespace web
             const char* path = nullptr,
             const char* domain = nullptr,
             bool secure = false,
+            bool http_only = false,
+            const char* same_site = nullptr,
             bool buffer = true) = 0;
+
+    // Set the response header, replacing its previous value, if any. The
+    // header is sent even if the response is an error (for example, to
+    // prevent caching it).
+    //
+    // Throw sequence_error if some unbuffered content has already been
+    // written.
+    //
+    virtual void
+    header (const char* name, const char* value) = 0;
   };
 
   // A web server logging backend. The handler can use it to log

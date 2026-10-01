@@ -94,6 +94,9 @@ namespace web
       virtual const path_type&
       path ();
 
+      virtual const std::string&
+      method ();
+
       // Get request body data stream.
       //
       virtual std::istream&
@@ -148,7 +151,14 @@ namespace web
               const char* path = nullptr,
               const char* domain = nullptr,
               bool secure = false,
+              bool http_only = false,
+              const char* same_site = nullptr,
               bool buffer = true);
+
+      // Set response header.
+      //
+      virtual void
+      header (const char* name, const char* value);
 
     private:
       // On the first call cache the application/x-www-form-urlencoded or
@@ -202,6 +212,7 @@ namespace web
       request_state state_ = request_state::initial;
 
       path_type path_;
+      std::string method_;
 
       std::unique_ptr<name_values> parameters_;
       bool url_only_parameters_; // Meaningless if parameters_ is NULL;

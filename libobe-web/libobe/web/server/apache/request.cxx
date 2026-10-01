@@ -526,6 +526,15 @@ namespace web
       return path_;
     }
 
+    const string& request::
+    method ()
+    {
+      if (method_.empty ())
+        method_ = rec_->method;
+
+      return method_;
+    }
+
     const name_values& request::
     parameters (size_t limit, bool url_only)
     {
@@ -961,6 +970,8 @@ namespace web
             const char* path,
             const char* domain,
             bool secure,
+            bool http_only,
+            const char* same_site,
             bool buffer)
     {
       assert (!buffer); // Cookie buffering is not implemented yet.
@@ -981,25 +992,52 @@ namespace web
         strftime (b, sizeof (b), "%a, %d-%b-%Y %H:%M:%S GMT", gmtime (&t));
         s += "; Expires=";
         s += b;
+
+        // Note that Max-Age takes precedence over Expires for the clients
+        // that understand it, and doesn't depend on their clock.
+        //
+        s += "; Max-Age=";
+        s += to_string (max_age->count () > 0 ? max_age->count () : 0);
       }
 
       if (path)
       {
-        s += ";Path=";
+        s += "; Path=";
         s += path;
       }
 
       if (domain)
       {
-        s += ";Domain=";
+        s += "; Domain=";
         s += domain;
       }
 
       if (secure)
-        s += ";Secure";
+        s += "; Secure";
+
+      if (http_only)
+        s += "; HttpOnly";
+
+      if (same_site)
+      {
+        s += "; SameSite=";
+        s += same_site;
+      }
 
       state (request_state::headers);
       apr_table_add (rec_->err_headers_out, "Set-Cookie", s.c_str ());
+    }
+
+    void request::
+    header (const char* name, const char* value)
+    {
+      // Note that, unlike cookie(), we don't advance the state, so that the
+      // unread request content is not discarded.
+      //
+      if (state_ >= request_state::writing)
+        throw sequence_error ("web::apache::request::header");
+
+      apr_table_set (rec_->err_headers_out, name, value);
     }
   }
 }
