@@ -13,6 +13,7 @@
 #include <libobe/auth.hxx>
 
 #include <libobe/database.hxx>
+#include <obe/mail.hxx>
 #include <obe/connection.hxx>
 
 namespace obe
@@ -151,6 +152,10 @@ namespace obe
 
     std::unordered_map<uint64_t, deferred_reply> replies;
     uint64_t next_reply_id = 1;
+
+    // The mail delivery (see mail.hxx).
+    //
+    mail_state mail;
   };
 }
 
