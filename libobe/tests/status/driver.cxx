@@ -132,12 +132,20 @@ try
 
     // Every field of a snapshot must come from the same publication.
     //
+    // Note that the reader may give up while the writer keeps publishing
+    // (see read_status()), say, because it is descheduled in the middle of
+    // a publication on a busy machine, but it must not keep giving up.
+    //
+    size_t snapshots (0);
+
     for (;;)
     {
       bool d (done.load (memory_order_acquire));
 
       if (optional<status> s = read_status (r))
       {
+        ++snapshots;
+
         if (s->pid != 0)
         {
           assert (s->version == to_string (s->pid));
@@ -150,12 +158,15 @@ try
           assert (s->updated == s->started);
         }
       }
-      else
-        assert (false);
 
       if (d)
         break;
     }
+
+    // Once the writer is done, the reader cannot give up.
+    //
+    assert (read_status (r));
+    assert (snapshots != 0);
 
     t.join ();
     cout << "consistent" << endl;
