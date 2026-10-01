@@ -267,7 +267,7 @@ namespace obe
     }
     else
     {
-      known_user x {u, n, unix_time (now)};
+      known_user x {u, n, unix_time (now), unix_time (now)};
       db.persist (x);
     }
 

@@ -10,6 +10,8 @@
 
 #include <odb/transaction.hxx>
 
+#include <libobe/storage-odb.hxx>
+
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
@@ -106,11 +108,20 @@ main ()
     assert (search_users (*db, "%").empty ());
     assert (search_users (*db, " ").empty ());
 
-    // Renaming.
+    // Renaming, which keeps when the user was first seen.
     //
-    note_user (st, 5, "carla", now);
+    note_user (st, 5, "carla", now + std::chrono::hours (1));
     assert (lookup_users (*db, "carol").empty ());
     assert (lookup_users (*db, "carla") == vector<uint64_t> {5});
+
+    {
+      odb::transaction t (db->begin ());
+      unique_ptr<known_user> k (db->load<known_user> (5));
+      t.commit ();
+
+      assert (k->first_seen == 1700000000);
+      assert (k->seen_at == 1700000000 + 3600);
+    }
   }
 
   // Test the friend requests.

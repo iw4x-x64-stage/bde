@@ -22,11 +22,18 @@
       <column name="user_id" type="INTEGER" null="false"/>
       <column name="username" type="TEXT COLLATE NOCASE" null="false"/>
       <column name="seen_at" type="INTEGER" null="false"/>
+      <column name="first_seen" type="INTEGER" null="false"/>
       <primary-key>
         <column name="user_id"/>
       </primary-key>
       <index name="known_user_username_i">
         <column name="username"/>
+      </index>
+      <index name="known_user_seen_at_i">
+        <column name="seen_at"/>
+      </index>
+      <index name="known_user_first_seen_i">
+        <column name="first_seen"/>
       </index>
     </table>
     <table name="friendship" kind="object">

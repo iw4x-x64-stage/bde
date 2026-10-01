@@ -754,6 +754,18 @@ namespace odb
     seen_at_type_;
 
     static const seen_at_type_ seen_at;
+
+    // first_seen
+    //
+    typedef
+    sqlite::query_column<
+      sqlite::value_traits<
+        ::int64_t,
+        sqlite::id_integer >::query_type,
+      sqlite::id_integer >
+    first_seen_type_;
+
+    static const first_seen_type_ first_seen;
   };
 
   template <typename A>
@@ -770,6 +782,11 @@ namespace odb
   const typename query_columns< ::obe::known_user, id_sqlite, A >::seen_at_type_
   query_columns< ::obe::known_user, id_sqlite, A >::
   seen_at (A::table_name, "\"seen_at\"", 0);
+
+  template <typename A>
+  const typename query_columns< ::obe::known_user, id_sqlite, A >::first_seen_type_
+  query_columns< ::obe::known_user, id_sqlite, A >::
+  first_seen (A::table_name, "\"first_seen\"", 0);
 
   template <typename A>
   struct pointer_query_columns< ::obe::known_user, id_sqlite, A >:
@@ -807,6 +824,11 @@ namespace odb
       //
       long long seen_at_value;
       bool seen_at_null;
+
+      // first_seen
+      //
+      long long first_seen_value;
+      bool first_seen_null;
 
       std::size_t version;
     };
@@ -847,7 +869,7 @@ namespace odb
 
     typedef sqlite::query_base query_base_type;
 
-    static const std::size_t column_count = 3UL;
+    static const std::size_t column_count = 4UL;
     static const std::size_t id_column_count = 1UL;
     static const std::size_t inverse_column_count = 0UL;
     static const std::size_t readonly_column_count = 0UL;

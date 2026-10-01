@@ -73,7 +73,8 @@ namespace obe
 
   // The social graph (see obe/social-service.hxx).
   //
-  // A user the auth service has seen, with the name they last used.
+  // A user the auth service has seen, with the name they last used and
+  // when it first and last saw them (Unix times).
   //
   #pragma db object table("known_user")
   struct known_user
@@ -86,9 +87,12 @@ namespace obe
     #pragma db type("TEXT COLLATE NOCASE")
     std::string username;
 
-    std::int64_t seen_at; // Unix time.
+    std::int64_t seen_at;
+    std::int64_t first_seen;
 
     #pragma db index("known_user_username_i") member(username)
+    #pragma db index("known_user_seen_at_i") member(seen_at)
+    #pragma db index("known_user_first_seen_i") member(first_seen)
   };
 
   // A friendship, which is recorded both ways once a request is accepted.

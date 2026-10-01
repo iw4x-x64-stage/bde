@@ -1316,6 +1316,10 @@ namespace odb
     //
     t[2UL] = false;
 
+    // first_seen
+    //
+    t[3UL] = false;
+
     return grew;
   }
 
@@ -1356,6 +1360,13 @@ namespace odb
     b[n].type = sqlite::bind::integer;
     b[n].buffer = &i.seen_at_value;
     b[n].is_null = &i.seen_at_null;
+    n++;
+
+    // first_seen
+    //
+    b[n].type = sqlite::bind::integer;
+    b[n].buffer = &i.first_seen_value;
+    b[n].is_null = &i.first_seen_null;
     n++;
   }
 
@@ -1436,6 +1447,23 @@ namespace odb
       i.seen_at_null = is_null;
     }
 
+    // first_seen
+    //
+    {
+      ::int64_t const& v =
+        o.first_seen;
+
+      bool is_null (false);
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_image (
+        i.first_seen_value,
+        is_null,
+        v);
+      i.first_seen_null = is_null;
+    }
+
     return grew;
   }
 
@@ -1490,6 +1518,20 @@ namespace odb
         i.seen_at_value,
         i.seen_at_null);
     }
+
+    // first_seen
+    //
+    {
+      ::int64_t& v =
+        o.first_seen;
+
+      sqlite::value_traits<
+          ::int64_t,
+          sqlite::id_integer >::set_value (
+        v,
+        i.first_seen_value,
+        i.first_seen_null);
+    }
   }
 
   void access::object_traits_impl< ::obe::known_user, id_sqlite >::
@@ -1512,15 +1554,17 @@ namespace odb
   "INSERT INTO \"known_user\" "
   "(\"user_id\", "
   "\"username\", "
-  "\"seen_at\") "
+  "\"seen_at\", "
+  "\"first_seen\") "
   "VALUES "
-  "(?, ?, ?)";
+  "(?, ?, ?, ?)";
 
   const char access::object_traits_impl< ::obe::known_user, id_sqlite >::find_statement[] =
   "SELECT "
   "\"known_user\".\"user_id\", "
   "\"known_user\".\"username\", "
-  "\"known_user\".\"seen_at\" "
+  "\"known_user\".\"seen_at\", "
+  "\"known_user\".\"first_seen\" "
   "FROM \"known_user\" "
   "WHERE \"known_user\".\"user_id\"=?";
 
@@ -1528,7 +1572,8 @@ namespace odb
   "UPDATE \"known_user\" "
   "SET "
   "\"username\"=?, "
-  "\"seen_at\"=? "
+  "\"seen_at\"=?, "
+  "\"first_seen\"=? "
   "WHERE \"user_id\"=?";
 
   const char access::object_traits_impl< ::obe::known_user, id_sqlite >::erase_statement[] =
@@ -1539,7 +1584,8 @@ namespace odb
   "SELECT "
   "\"known_user\".\"user_id\", "
   "\"known_user\".\"username\", "
-  "\"known_user\".\"seen_at\" "
+  "\"known_user\".\"seen_at\", "
+  "\"known_user\".\"first_seen\" "
   "FROM \"known_user\"";
 
   const char access::object_traits_impl< ::obe::known_user, id_sqlite >::erase_query_statement[] =
@@ -4922,11 +4968,11 @@ namespace odb
     r += "FROM \"friendship\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:159:5
+    // From storage.hxx:163:5
     r += query_columns::friendship::friend_id == query_columns::known_user::user_id;
 
     r += " LEFT JOIN \"friendship\" AS \"back\" ON";
-    // From storage.hxx:160:5
+    // From storage.hxx:164:5
     r += query_columns::back::user_id == query_columns::friendship::friend_id && query_columns::back::friend_id == query_columns::friendship::user_id;
 
     if (!q.empty ())
@@ -5088,7 +5134,7 @@ namespace odb
     r += "FROM \"friend_request\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:178:5
+    // From storage.hxx:182:5
     r += query_columns::friend_request::to_id == query_columns::known_user::user_id;
 
     if (!q.empty ())
@@ -5250,7 +5296,7 @@ namespace odb
     r += "FROM \"friend_request\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:189:5
+    // From storage.hxx:193:5
     r += query_columns::friend_request::from_id == query_columns::known_user::user_id;
 
     if (!q.empty ())
@@ -5447,7 +5493,7 @@ namespace odb
     r += "FROM \"invite\"";
 
     r += " LEFT JOIN \"known_user\" ON";
-    // From storage.hxx:202:5
+    // From storage.hxx:206:5
     r += query_columns::invite::from_id == query_columns::known_user::user_id;
 
     if (!q.empty ())
@@ -5560,9 +5606,14 @@ namespace odb
           db.execute ("CREATE TABLE \"known_user\" (\n"
                       "  \"user_id\" INTEGER NOT NULL PRIMARY KEY,\n"
                       "  \"username\" TEXT COLLATE NOCASE NOT NULL,\n"
-                      "  \"seen_at\" INTEGER NOT NULL)");
+                      "  \"seen_at\" INTEGER NOT NULL,\n"
+                      "  \"first_seen\" INTEGER NOT NULL)");
           db.execute ("CREATE INDEX \"known_user_username_i\"\n"
                       "  ON \"known_user\" (\"username\")");
+          db.execute ("CREATE INDEX \"known_user_seen_at_i\"\n"
+                      "  ON \"known_user\" (\"seen_at\")");
+          db.execute ("CREATE INDEX \"known_user_first_seen_i\"\n"
+                      "  ON \"known_user\" (\"first_seen\")");
           db.execute ("CREATE TABLE \"friendship\" (\n"
                       "  \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n"
                       "  \"user_id\" INTEGER NOT NULL,\n"
