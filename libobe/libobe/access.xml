@@ -1,0 +1,47 @@
+<changelog xmlns="http://www.codesynthesis.com/xmlns/odb/changelog" database="sqlite" schema-name="access" version="1">
+  <model version="1">
+    <table name="administrator" kind="object">
+      <column name="id" type="INTEGER" null="false"/>
+      <column name="email" type="TEXT COLLATE NOCASE" null="false"/>
+      <column name="password" type="TEXT" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="password_changed" type="INTEGER" null="false"/>
+      <column name="last_login" type="INTEGER" null="false"/>
+      <primary-key auto="true">
+        <column name="id"/>
+      </primary-key>
+      <index name="administrator_email_i" type="UNIQUE">
+        <column name="email"/>
+      </index>
+    </table>
+    <table name="administrator_session" kind="object">
+      <column name="token_hash" type="TEXT" null="false"/>
+      <column name="administrator" type="INTEGER" null="false"/>
+      <column name="created" type="INTEGER" null="false"/>
+      <column name="used" type="INTEGER" null="false"/>
+      <column name="expires" type="INTEGER" null="false"/>
+      <column name="address" type="TEXT" null="false"/>
+      <column name="agent" type="TEXT" null="false"/>
+      <primary-key>
+        <column name="token_hash"/>
+      </primary-key>
+      <index name="administrator_session_administrator_i">
+        <column name="administrator"/>
+      </index>
+      <index name="administrator_session_expires_i">
+        <column name="expires"/>
+      </index>
+    </table>
+    <table name="login_throttle" kind="object">
+      <column name="key" type="TEXT" null="false"/>
+      <column name="failures" type="INTEGER" null="false"/>
+      <column name="since" type="INTEGER" null="false"/>
+      <primary-key>
+        <column name="key"/>
+      </primary-key>
+      <index name="login_throttle_since_i">
+        <column name="since"/>
+      </index>
+    </table>
+  </model>
+</changelog>

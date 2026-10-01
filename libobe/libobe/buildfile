@@ -13,9 +13,10 @@ import intf_libs += libodb-sqlite%lib{odb-sqlite}
 
 import impl_libs  = libcrypto%lib{crypto}
 
-# The persistent classes (see storage.hxx) with their ODB changelogs.
+# The persistent classes (see storage.hxx and access.hxx) with their ODB
+# changelogs.
 #
-schemas = storage
+schemas = storage access
 
 lib{obe}: {hxx ixx txx cxx}{** -version -*-odb -pregenerated/**} \
           hxx{version} $impl_libs $intf_libs
@@ -98,7 +99,8 @@ pregenerated/{hxx ixx}{*}:
 # persistent classes, which is how the database schema is migrated from one
 # version to the next and so must be kept in the version control as well.
 #
-lib{obe}: {hxx ixx cxx}{$schemas-odb}: include = $develop
+lib{obe}: {hxx ixx cxx}{$regex.apply($schemas, '(.+)', '\1-odb')}: \
+  include = $develop
 
 if $develop
   import! [metadata] odb = odb%exe{odb}
@@ -112,6 +114,12 @@ for f: $schemas
 
   <{hxx ixx cxx}{$f-odb}>: hxx{$f} libue{$f-meta} $odb
   {
+    # The name of the schema in the schema catalog. The server's is the
+    # default (empty) one, which the existing databases are versioned
+    # under, and the others are named after their file.
+    #
+    schema_name = ($f == storage ? [null] : $f)
+
     # In the development build, distribute the result of this generation
     # but map it to pregenerated/ in the distribution.
     #
@@ -127,7 +135,7 @@ if $develop
 {{
   pops = $cxx.lib_poptions($<[1])
 
-  depdb hash $pops
+  depdb hash $pops $schema_name
 
   h = $path($>[0])
   i = $path($>[1])
@@ -145,6 +153,9 @@ if $develop
             --generate-query                                        \
             --changelog-dir $src_base                               \
             --output-dir $d
+
+  if ($schema_name != [null])
+    options += --schema-name $schema_name
 
   $odb $options $pops $path($<[0])
 

@@ -1,0 +1,483 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The default policies apply: the sessions last a day (86400 seconds) and
+# time out after an hour (3600) idle, and the logins are throttled after 5
+# failures for an email address or 20 for a client IP address in 15 minutes
+# (900).
+
+: administrators
+:
+{{
+  : add
+  :
+  $* <<EOI >>EOO
+  add bob@example.org secret 10
+  add alice@example.org secret 20
+  list 30
+  EOI
+  added
+  added
+  alice@example.org 20 20 0 0
+  bob@example.org 10 10 0 0
+  EOO
+
+  : add-existing
+  : Test refusing to add an administrator twice, regardless of the case
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  add Alice@Example.ORG secret 20
+  EOI
+  added
+  exists
+  EOO
+
+  : add-invalid
+  : Test refusing to add an administrator with an invalid email address
+  :
+  $* <<EOI >>EOO
+  add alice secret 10
+  add @example.org secret 10
+  add alice@ secret 10
+  add alice@b@example.org secret 10
+  list 10
+  EOI
+  error: invalid email address
+  error: invalid email address
+  error: invalid email address
+  error: invalid email address
+  EOO
+
+  : password
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  password alice@example.org changed 20
+  password bob@example.org changed 20
+  login alice@example.org secret 192.0.2.1 30
+  login alice@example.org changed 192.0.2.1 40
+  list 50
+  EOI
+  added
+  changed
+  unknown
+  invalid
+  success 86440 alice@example.org
+  alice@example.org 10 20 40 1
+  EOO
+
+  : remove
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  remove ALICE@example.org
+  remove alice@example.org
+  login alice@example.org secret 192.0.2.1 20
+  list 30
+  EOI
+  added
+  removed
+  unknown
+  invalid
+  EOO
+}}
+
+: login
+:
+{{
+  : success
+  : Test logging in with the email address in any case, returning it as
+  : registered
+  :
+  $* <<EOI >>EOO
+  add Alice@example.org secret 10
+  login alice@EXAMPLE.org secret 192.0.2.1 100
+  authenticate 1 100
+  EOI
+  added
+  success 86500 Alice@example.org
+  Alice@example.org 100 86500
+  EOO
+
+  : wrong-password
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org Secret 192.0.2.1 100
+  EOI
+  added
+  invalid
+  EOO
+
+  : unknown
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login bob@example.org secret 192.0.2.1 100
+  EOI
+  added
+  invalid
+  EOO
+
+  : rehash
+  : Test remaking the password hash made with another cost
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10 16
+  cost alice@example.org
+  login alice@example.org secret 192.0.2.1 100
+  cost alice@example.org
+  login alice@example.org secret 192.0.2.1 110
+  EOI
+  added
+  m=16,t=1,p=1
+  success 86500 alice@example.org
+  m=8,t=1,p=1
+  success 86510 alice@example.org
+  EOO
+}}
+
+: sessions
+:
+{{
+  : several
+  : Test keeping a session per login
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  login alice@example.org secret 192.0.2.2 200
+  logout 1
+  authenticate 1 300
+  authenticate 2 300
+  EOI
+  added
+  success 86500 alice@example.org
+  success 86600 alice@example.org
+  ended
+  none
+  alice@example.org 200 86600
+  EOO
+
+  : idle
+  : Test ending the session that has not been used for an hour
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  authenticate 1 3699
+  authenticate 1 7298
+  authenticate 1 10898
+  list 10898
+  EOI
+  added
+  success 86500 alice@example.org
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  none
+  alice@example.org 10 10 100 0
+  EOO
+
+  : touch
+  : Test only recording the use of a session once a minute
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  authenticate 1 159
+  authenticate 1 3700
+  EOI
+  added
+  success 86500 alice@example.org
+  alice@example.org 100 86500
+  none
+  EOO
+
+  : lifetime
+  : Test ending the session a day after the login, even if in use
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  authenticate 1 3000
+  authenticate 1 6000
+  authenticate 1 9000
+  authenticate 1 12000
+  authenticate 1 15000
+  authenticate 1 18000
+  authenticate 1 21000
+  authenticate 1 24000
+  authenticate 1 27000
+  authenticate 1 30000
+  authenticate 1 33000
+  authenticate 1 36000
+  authenticate 1 39000
+  authenticate 1 42000
+  authenticate 1 45000
+  authenticate 1 48000
+  authenticate 1 51000
+  authenticate 1 54000
+  authenticate 1 57000
+  authenticate 1 60000
+  authenticate 1 63000
+  authenticate 1 66000
+  authenticate 1 69000
+  authenticate 1 72000
+  authenticate 1 75000
+  authenticate 1 78000
+  authenticate 1 81000
+  authenticate 1 84000
+  authenticate 1 86499
+  authenticate 1 86500
+  EOI
+  added
+  success 86500 alice@example.org
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  alice@example.org 100 86500
+  none
+  EOO
+
+  : logout
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  logout 1
+  logout 1
+  authenticate 1 200
+  EOI
+  added
+  success 86500 alice@example.org
+  ended
+  none
+  none
+  EOO
+
+  : password
+  : Test ending the sessions when the password is changed
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  password alice@example.org changed 200
+  authenticate 1 300
+  EOI
+  added
+  success 86500 alice@example.org
+  changed
+  none
+  EOO
+
+  : remove
+  : Test ending the sessions when the administrator is removed
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org secret 192.0.2.1 100
+  remove alice@example.org
+  add alice@example.org secret 200
+  authenticate 1 300
+  EOI
+  added
+  success 86500 alice@example.org
+  removed
+  added
+  none
+  EOO
+
+  : token
+  : Test rejecting the tokens that are not well-formed
+  :
+  $* <<EOI >>EOO
+  token 0123 100
+  token 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF 100
+  token 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 100
+  EOI
+  none
+  none
+  none
+  EOO
+}}
+
+: throttle
+:
+{{
+  : email
+  : Test refusing the logins after 5 failures for the email address, from
+  : any client, until the window that started with the first failure ends
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.2 200
+  login ALICE@example.org wrong 192.0.2.3 300
+  login alice@example.org wrong 192.0.2.4 400
+  login alice@example.org wrong 192.0.2.5 500
+  login alice@example.org secret 192.0.2.6 600
+  login alice@example.org secret 192.0.2.6 999
+  login alice@example.org secret 192.0.2.6 1000
+  EOI
+  added
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  throttled 400
+  throttled 1
+  success 87400 alice@example.org
+  EOO
+
+  : unknown
+  : Test throttling the logins for an unknown email address the same way
+  :
+  $* <<EOI >>EOO
+  login bob@example.org wrong 192.0.2.1 100
+  login bob@example.org wrong 192.0.2.1 100
+  login bob@example.org wrong 192.0.2.1 100
+  login bob@example.org wrong 192.0.2.1 100
+  login bob@example.org wrong 192.0.2.1 100
+  login bob@example.org wrong 192.0.2.1 100
+  EOI
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  throttled 900
+  EOO
+
+  : address
+  : Test refusing the logins after 20 failures from the client IP address,
+  : for any email address
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login a@example.org wrong 192.0.2.1 100
+  login b@example.org wrong 192.0.2.1 100
+  login c@example.org wrong 192.0.2.1 100
+  login d@example.org wrong 192.0.2.1 100
+  login e@example.org wrong 192.0.2.1 100
+  login f@example.org wrong 192.0.2.1 100
+  login g@example.org wrong 192.0.2.1 100
+  login h@example.org wrong 192.0.2.1 100
+  login i@example.org wrong 192.0.2.1 100
+  login j@example.org wrong 192.0.2.1 100
+  login k@example.org wrong 192.0.2.1 100
+  login l@example.org wrong 192.0.2.1 100
+  login m@example.org wrong 192.0.2.1 100
+  login n@example.org wrong 192.0.2.1 100
+  login o@example.org wrong 192.0.2.1 100
+  login p@example.org wrong 192.0.2.1 100
+  login q@example.org wrong 192.0.2.1 100
+  login r@example.org wrong 192.0.2.1 100
+  login s@example.org wrong 192.0.2.1 100
+  login t@example.org wrong 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 200
+  login alice@example.org secret 192.0.2.2 200
+  EOI
+  added
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  invalid
+  throttled 800
+  success 86600 alice@example.org
+  EOO
+
+  : success
+  : Test forgetting the email address failures on a successful login
+  :
+  $* <<EOI >>EOO
+  add alice@example.org secret 10
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org wrong 192.0.2.1 100
+  login alice@example.org secret 192.0.2.1 100
+  EOI
+  added
+  invalid
+  invalid
+  invalid
+  invalid
+  success 86500 alice@example.org
+  invalid
+  invalid
+  invalid
+  invalid
+  success 86500 alice@example.org
+  EOO
+}}
+
+: file
+:
+{{
+  : mode
+  : Test creating the database file readable and writable by its owner only
+  :
+  $* access.sqlite <<EOI >>EOO &access.sqlite &?access.sqlite-wal &?access.sqlite-shm
+  add alice@example.org secret 10
+  mode
+  EOI
+  added
+  600
+  EOO
+
+  : reopen
+  : Test opening the existing database
+  :
+  {
+    $* access.sqlite <'add alice@example.org secret 10' >'added' &access.sqlite &?access.sqlite-wal &?access.sqlite-shm
+    $* access.sqlite <'list 20' >'alice@example.org 10 10 0 0'
+  }
+}}

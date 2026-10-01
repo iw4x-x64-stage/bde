@@ -9,6 +9,10 @@
 #include <odb/sqlite/connection.hxx>
 #include <odb/sqlite/connection-factory.hxx>
 
+#include <fcntl.h>  // open()
+#include <unistd.h> // close()
+
+#include <cerrno>
 #include <stdexcept> // runtime_error
 
 using namespace std;
@@ -82,6 +86,67 @@ namespace obe
       throw runtime_error ("database schema version " + to_string (v) +
                            " is not " + to_string (c) +
                            " (server and module versions differ)");
+
+    return r;
+  }
+
+  shared_ptr<database>
+  open_access_database (const path& p)
+  {
+    // Create the file ourselves, for it to have the permissions we want
+    // regardless of the umask, unless it is in memory (for testing). SQLite
+    // treats an empty file as an empty database.
+    //
+    if (p != ":memory:")
+    {
+      int fd (::open (p.c_str (),
+                      O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+                      0600));
+
+      if (fd != -1)
+        ::close (fd);
+      else if (errno != EEXIST)
+        throw_generic_error (errno, "unable to create " + p.string ());
+    }
+
+    // A connection per thread that needs one (kept for reuse). In memory,
+    // all the threads must share one connection, since each would otherwise
+    // have its own database.
+    //
+    unique_ptr<odb::sqlite::connection_factory> f;
+    if (p == ":memory:")
+      f = make_unique<odb::sqlite::single_connection_factory> ();
+    else
+      f = make_unique<odb::sqlite::connection_pool_factory> (0, 1);
+
+    shared_ptr<database> r (
+      make_shared<database> (
+        p.string (),
+        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE,
+        [] (odb::sqlite::connection& c)
+        {
+          // See open_database() for the journal mode and synchronization.
+          //
+          c.execute ("PRAGMA journal_mode = WAL");
+          c.execute ("PRAGMA synchronous = NORMAL");
+          c.execute ("PRAGMA foreign_keys = ON");
+
+          // Overwrite the deleted content (such as the old password
+          // hashes), rather than leave it in the free pages.
+          //
+          c.execute ("PRAGMA secure_delete = ON");
+
+          // The web server processes write concurrently, if briefly, and so
+          // wait for each other.
+          //
+          c.busy_timeout (5000);
+        },
+        "",
+        move (f)));
+
+    odb::transaction t (r->begin_immediate ());
+    odb::schema_catalog::migrate (*r, 0, "access");
+    t.commit ();
 
     return r;
   }

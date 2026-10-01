@@ -42,5 +42,6 @@ libobe-mod/etc/*.conf -spdx
 obe/obe/pregenerated/** -spdx
 libobe/libobe/pregenerated/** -spdx
 libobe/libobe/storage.xml -spdx
+libobe/libobe/access.xml -spdx
 libobe-mod/libobe/mod/pregenerated/** -spdx
 libobe-mod/www/vendor/** -spdx

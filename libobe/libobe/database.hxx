@@ -49,6 +49,22 @@ namespace obe
   LIBOBE_SYMEXPORT shared_ptr<database>
   open_database_readonly (const path&);
 
+  // Open the access control database file (see access.hxx), possibly from
+  // several threads and processes at once (for example, by the dashboard
+  // module, which writes it as administrators log in), creating it if it
+  // does not exist and bringing its schema up to date.
+  //
+  // The file holds the password hashes and so it is created readable and
+  // writable by its owner only (and SQLite gives the -wal and -shm files
+  // next to it the same permissions). Note that this means it should be
+  // created by the user the web server runs as.
+  //
+  // Throw odb::exception if unable to open or migrate the database and
+  // std::system_error if unable to create the file.
+  //
+  LIBOBE_SYMEXPORT shared_ptr<database>
+  open_access_database (const path&);
+
   // Escape the LIKE pattern special characters (%, _, and \\) with
   // backslashes, for the pattern to be matched with ESCAPE '\\'.
   //

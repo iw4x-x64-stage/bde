@@ -3,7 +3,9 @@
 The `libobe` C++ library implements the parts of the Demonware protocol that
 the IW4x client uses: message framing and encryption, the typed bit and byte
 buffers, and the lobby service tasks. It is the protocol layer of the `obe`
-server.
+server. It also holds the persistent data that the server and its dashboard
+module share, including the dashboard access control: the administrators,
+their password hashes (Argon2id), and their login sessions.
 
 ## Usage
 
