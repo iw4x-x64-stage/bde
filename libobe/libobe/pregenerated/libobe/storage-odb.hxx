@@ -484,6 +484,120 @@ namespace odb
     callback (database&, const object_type&, callback_event);
   };
 
+  // player_view
+  //
+  template <>
+  struct class_traits< ::obe::player_view >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::player_view >
+  {
+    public:
+    typedef ::obe::player_view view_type;
+    typedef ::obe::player_view* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
+  };
+
+  // player_count
+  //
+  template <>
+  struct class_traits< ::obe::player_count >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::player_count >
+  {
+    public:
+    typedef ::obe::player_count view_type;
+    typedef ::obe::player_count* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
+  };
+
+  // online_count
+  //
+  template <>
+  struct class_traits< ::obe::online_count >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::online_count >
+  {
+    public:
+    typedef ::obe::online_count view_type;
+    typedef ::obe::online_count* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
+  };
+
+  // recording_stats
+  //
+  template <>
+  struct class_traits< ::obe::recording_stats >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::recording_stats >
+  {
+    public:
+    typedef ::obe::recording_stats view_type;
+    typedef ::obe::recording_stats* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
+  };
+
+  // metric_bucket
+  //
+  template <>
+  struct class_traits< ::obe::metric_bucket >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::metric_bucket >
+  {
+    public:
+    typedef ::obe::metric_bucket view_type;
+    typedef ::obe::metric_bucket* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
+  };
+
+  // playlist_bucket
+  //
+  template <>
+  struct class_traits< ::obe::playlist_bucket >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits< ::obe::playlist_bucket >
+  {
+    public:
+    typedef ::obe::playlist_bucket view_type;
+    typedef ::obe::playlist_bucket* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
+  };
+
   // friend_view
   //
   template <>
@@ -3103,6 +3217,389 @@ namespace odb
   {
   };
 
+  // player_view
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::player_view, id_sqlite >:
+    public access::view_traits< ::obe::player_view >
+  {
+    public:
+    struct image_type
+    {
+      // id
+      //
+      long long id_value;
+      bool id_null;
+
+      // name
+      //
+      details::buffer name_value;
+      std::size_t name_size;
+      bool name_null;
+
+      // first_seen
+      //
+      long long first_seen_value;
+      bool first_seen_null;
+
+      // last_seen
+      //
+      long long last_seen_value;
+      bool last_seen_null;
+
+      // online_since
+      //
+      long long online_since_value;
+      bool online_since_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 5UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::player_view, id_common >:
+    public access::view_traits_impl< ::obe::player_view, id_sqlite >
+  {
+  };
+
+  // player_count
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::player_count, id_sqlite >:
+    public access::view_traits< ::obe::player_count >
+  {
+    public:
+    struct image_type
+    {
+      // count
+      //
+      long long count_value;
+      bool count_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 1UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::player_count, id_common >:
+    public access::view_traits_impl< ::obe::player_count, id_sqlite >
+  {
+  };
+
+  // online_count
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::online_count, id_sqlite >:
+    public access::view_traits< ::obe::online_count >
+  {
+    public:
+    struct image_type
+    {
+      // count
+      //
+      long long count_value;
+      bool count_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 1UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::online_count, id_common >:
+    public access::view_traits_impl< ::obe::online_count, id_sqlite >
+  {
+  };
+
+  // recording_stats
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::recording_stats, id_sqlite >:
+    public access::view_traits< ::obe::recording_stats >
+  {
+    public:
+    struct image_type
+    {
+      // count
+      //
+      long long count_value;
+      bool count_null;
+
+      // size
+      //
+      long long size_value;
+      bool size_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 2UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::recording_stats, id_common >:
+    public access::view_traits_impl< ::obe::recording_stats, id_sqlite >
+  {
+  };
+
+  // metric_bucket
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::metric_bucket, id_sqlite >:
+    public access::view_traits< ::obe::metric_bucket >
+  {
+    public:
+    struct image_type
+    {
+      // time
+      //
+      long long time_value;
+      bool time_null;
+
+      // players
+      //
+      long long players_value;
+      bool players_null;
+
+      // connections
+      //
+      long long connections_value;
+      bool connections_null;
+
+      // playing
+      //
+      long long playing_value;
+      bool playing_null;
+
+      // sessions
+      //
+      long long sessions_value;
+      bool sessions_null;
+
+      // loop_busy
+      //
+      long long loop_busy_value;
+      bool loop_busy_null;
+
+      // loop_max
+      //
+      long long loop_max_value;
+      bool loop_max_null;
+
+      // handler_max
+      //
+      long long handler_max_value;
+      bool handler_max_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 8UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::metric_bucket, id_common >:
+    public access::view_traits_impl< ::obe::metric_bucket, id_sqlite >
+  {
+  };
+
+  // playlist_bucket
+  //
+  template <>
+  class LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::playlist_bucket, id_sqlite >:
+    public access::view_traits< ::obe::playlist_bucket >
+  {
+    public:
+    struct image_type
+    {
+      // time
+      //
+      long long time_value;
+      bool time_null;
+
+      // playlist
+      //
+      long long playlist_value;
+      bool playlist_null;
+
+      // players
+      //
+      long long players_value;
+      bool players_null;
+
+      std::size_t version;
+    };
+
+    typedef sqlite::view_statements<view_type> statements_type;
+
+    typedef sqlite::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          bool*);
+
+    static void
+    bind (sqlite::bind*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 3UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::obe::playlist_bucket, id_common >:
+    public access::view_traits_impl< ::obe::playlist_bucket, id_sqlite >
+  {
+  };
+
   // friend_view
   //
   template <>
@@ -3378,6 +3875,92 @@ namespace odb
   //
   // playlist_sample
   //
+  // player_view
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::player_view, id_sqlite >::query_columns
+  {
+    // known_user
+    //
+    typedef
+    odb::pointer_query_columns<
+      ::obe::known_user,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::known_user, id_sqlite > >
+    known_user;
+
+    // online_user
+    //
+    typedef
+    odb::pointer_query_columns<
+      ::obe::online_user,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::online_user, id_sqlite > >
+    online_user;
+  };
+
+  // player_count
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::player_count, id_sqlite >::query_columns
+  {
+    // known_user
+    //
+    typedef
+    odb::pointer_query_columns<
+      ::obe::known_user,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::known_user, id_sqlite > >
+    known_user;
+
+    // online_user
+    //
+    typedef
+    odb::pointer_query_columns<
+      ::obe::online_user,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::online_user, id_sqlite > >
+    online_user;
+  };
+
+  // online_count
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::online_count, id_sqlite >::query_columns:
+    odb::pointer_query_columns<
+      ::obe::online_user,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::online_user, id_sqlite > >
+  {
+  };
+
+  // recording_stats
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::recording_stats, id_sqlite >::query_columns:
+    odb::pointer_query_columns<
+      ::obe::recording,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::recording, id_sqlite > >
+  {
+  };
+
+  // metric_bucket
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::metric_bucket, id_sqlite >::query_columns:
+    odb::pointer_query_columns<
+      ::obe::metric_sample,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::metric_sample, id_sqlite > >
+  {
+  };
+
+  // playlist_bucket
+  //
+  struct LIBOBE_SYMEXPORT access::view_traits_impl< ::obe::playlist_bucket, id_sqlite >::query_columns:
+    odb::pointer_query_columns<
+      ::obe::playlist_sample,
+      id_sqlite,
+      odb::access::object_traits_impl< ::obe::playlist_sample, id_sqlite > >
+  {
+  };
+
   // friend_view
   //
   template <>

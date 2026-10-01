@@ -230,6 +230,108 @@ namespace obe
     #pragma db index("playlist_sample_time_i") member(time)
   };
 
+  // A user with whether they are online (and since when, otherwise 0).
+  //
+  #pragma db view object(known_user) \
+    object(online_user: known_user::user_id == online_user::user_id)
+  struct player_view
+  {
+    #pragma db column(known_user::user_id)
+    std::uint64_t id;
+
+    #pragma db column(known_user::username)
+    std::string name;
+
+    #pragma db column(known_user::first_seen)
+    std::int64_t first_seen;
+
+    #pragma db column(known_user::seen_at)
+    std::int64_t last_seen;
+
+    #pragma db column("COALESCE(" + online_user::since + ", 0)")
+    std::int64_t online_since;
+  };
+
+  // The number of users (matching a query of player_view).
+  //
+  #pragma db view object(known_user) \
+    object(online_user: known_user::user_id == online_user::user_id)
+  struct player_count
+  {
+    #pragma db column("count(" + known_user::user_id + ")")
+    std::uint64_t count;
+  };
+
+  // The number of users online.
+  //
+  #pragma db view object(online_user)
+  struct online_count
+  {
+    #pragma db column("count(" + online_user::user_id + ")")
+    std::uint64_t count;
+  };
+
+  // The number and total size of the recordings (matching a query).
+  //
+  #pragma db view object(recording)
+  struct recording_stats
+  {
+    #pragma db column("count(" + recording::id + ")")
+    std::uint64_t count;
+
+    #pragma db column("COALESCE(SUM(" + recording::size + "), 0)")
+    std::uint64_t size;
+  };
+
+  // The metrics over periods that are multiples of the recorded ones (chosen
+  // when querying, by grouping the samples on their time divided by the
+  // period), combined like the metric samples (see metric_sample). The time
+  // is of the earliest sample in the period.
+  //
+  #pragma db view object(metric_sample)
+  struct metric_bucket
+  {
+    #pragma db column("MIN(" + metric_sample::time + ")")
+    std::int64_t time;
+
+    #pragma db column("MAX(" + metric_sample::players + ")")
+    std::uint32_t players;
+
+    #pragma db column("MAX(" + metric_sample::connections + ")")
+    std::uint32_t connections;
+
+    #pragma db column("MAX(" + metric_sample::playing + ")")
+    std::uint32_t playing;
+
+    #pragma db column("MAX(" + metric_sample::sessions + ")")
+    std::uint32_t sessions;
+
+    #pragma db column("CAST(AVG(" + metric_sample::loop_busy + ") AS INTEGER)")
+    std::int64_t loop_busy;
+
+    #pragma db column("MAX(" + metric_sample::loop_max + ")")
+    std::int64_t loop_max;
+
+    #pragma db column("MAX(" + metric_sample::handler_max + ")")
+    std::int64_t handler_max;
+  };
+
+  // The most players in each playlist over periods chosen when querying
+  // (see metric_bucket).
+  //
+  #pragma db view object(playlist_sample)
+  struct playlist_bucket
+  {
+    #pragma db column("MIN(" + playlist_sample::time + ")")
+    std::int64_t time;
+
+    #pragma db column(playlist_sample::playlist)
+    std::uint32_t playlist;
+
+    #pragma db column("MAX(" + playlist_sample::players + ")")
+    std::uint32_t players;
+  };
+
   // A user's friend, with their name (if known) and whether they have
   // befriended the user back.
   //

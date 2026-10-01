@@ -308,6 +308,78 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (e);
   }
 
+  // player_view
+  //
+
+  inline
+  void access::view_traits< ::obe::player_view >::
+  callback (database& db, view_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // player_count
+  //
+
+  inline
+  void access::view_traits< ::obe::player_count >::
+  callback (database& db, view_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // online_count
+  //
+
+  inline
+  void access::view_traits< ::obe::online_count >::
+  callback (database& db, view_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // recording_stats
+  //
+
+  inline
+  void access::view_traits< ::obe::recording_stats >::
+  callback (database& db, view_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // metric_bucket
+  //
+
+  inline
+  void access::view_traits< ::obe::metric_bucket >::
+  callback (database& db, view_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
+  // playlist_bucket
+  //
+
+  inline
+  void access::view_traits< ::obe::playlist_bucket >::
+  callback (database& db, view_type& x, callback_event e)
+  {
+    ODB_POTENTIALLY_UNUSED (db);
+    ODB_POTENTIALLY_UNUSED (x);
+    ODB_POTENTIALLY_UNUSED (e);
+  }
+
   // friend_view
   //
 
@@ -583,6 +655,24 @@ namespace odb
     ODB_POTENTIALLY_UNUSED (sts);
     ODB_POTENTIALLY_UNUSED (obj);
   }
+
+  // player_view
+  //
+
+  // player_count
+  //
+
+  // online_count
+  //
+
+  // recording_stats
+  //
+
+  // metric_bucket
+  //
+
+  // playlist_bucket
+  //
 
   // friend_view
   //

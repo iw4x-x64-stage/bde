@@ -9,6 +9,8 @@
 #include <odb/sqlite/connection.hxx>
 #include <odb/sqlite/connection-factory.hxx>
 
+#include <stdexcept> // runtime_error
+
 using namespace std;
 
 namespace obe
@@ -43,6 +45,43 @@ namespace obe
     odb::transaction t (r->begin ());
     odb::schema_catalog::migrate (*r);
     t.commit ();
+
+    return r;
+  }
+
+  shared_ptr<database>
+  open_database_readonly (const path& p)
+  {
+    // A connection per thread that needs one (kept for reuse).
+    //
+    shared_ptr<database> r (
+      make_shared<database> (
+        p.string (),
+        SQLITE_OPEN_READONLY,
+        [] (odb::sqlite::connection& c)
+        {
+          // In case the read-only open is ever relaxed.
+          //
+          c.execute ("PRAGMA query_only = ON");
+
+          // Wait for the server's checkpoint rather than fail right away.
+          //
+          c.busy_timeout (1000);
+        },
+        "",
+        make_unique<odb::sqlite::connection_pool_factory> (0, 1)));
+
+    odb::transaction t (r->begin ());
+
+    odb::schema_version v (r->schema_version ());
+    odb::schema_version c (odb::schema_catalog::current_version (*r));
+
+    t.commit ();
+
+    if (v != c)
+      throw runtime_error ("database schema version " + to_string (v) +
+                           " is not " + to_string (c) +
+                           " (server and module versions differ)");
 
     return r;
   }
