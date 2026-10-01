@@ -1,0 +1,11 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The data obe reads at run time: the disposable email domains and mail
+# hosts that the sign-ups are refused from (see etc/update-disposable-mail).
+#
+./: file{disposable-domains disposable-mail-hosts}
+
+# Install into, say, /usr/share/obe/.
+#
+file{*}: install = data/

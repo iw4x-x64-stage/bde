@@ -30,6 +30,7 @@ libobe-mod/libobe/mod/pregenerated/** linguist-generated=true
 # files, which are ignored for the repository's language statistics.
 #
 libobe-mod/www/vendor/** linguist-vendored=true
+obe/data/disposable-domains linguist-vendored=true
 
 # Files that carry no SPDX header (see the headers tool of toolchain).
 #
@@ -45,3 +46,5 @@ libobe/libobe/storage.xml -spdx
 libobe/libobe/access.xml -spdx
 libobe-mod/libobe/mod/pregenerated/** -spdx
 libobe-mod/www/vendor/** -spdx
+obe/data/disposable-domains -spdx
+obe/data/disposable-mail-hosts -spdx

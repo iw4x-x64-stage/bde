@@ -15,6 +15,13 @@ below and say so in their header, which reads:
 
 Modifications made to them for obe are licensed under the same MIT terms.
 
+The list of disposable email domains (obe/data/disposable-domains) is the
+block list of disposable-email-domains
+(https://github.com/disposable-email-domains/disposable-email-domains), as of
+the commit recorded in obe/data/disposable-mail-hosts, which is dedicated to
+the public domain under the Creative Commons CC0 1.0 Universal Public Domain
+Dedication (https://creativecommons.org/publicdomain/zero/1.0/).
+
 The status dashboard (libobe-mod/www/) is built with third-party styles,
 fonts, and scripts, which are copied into libobe-mod/www/vendor/ (see the
 README.md file there for the exact versions and modifications) and remain

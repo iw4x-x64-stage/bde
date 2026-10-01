@@ -1,0 +1,76 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The mail hosts that serve legitimate domains as well as disposable ones
+# (for example, hosting and forwarding providers), which are therefore never
+# derived as disposable (see update-disposable-mail). Each line is a host
+# name suffix.
+#
+# Note that blocking a legitimate host locks real players out, while missing
+# a disposable one is mostly made up for by the domain list, so when in doubt
+# a host goes here.
+#
+above.com
+aliyun.com
+amazonaws.com
+bofhland.org
+cloudflare.net
+cpsinet.net
+den.yt
+dynadot.com
+exolinker.com
+forwardemail.net
+gandi.net
+generic-isp.com
+gmail-smtp-in.l.google.com
+google.com
+googlemail.com
+h-e-s.de
+hostedmxserver.com
+hostinger.com
+icloud.com
+improvmx.com
+infomaniak.ch
+ionos.com
+jellyfish.systems
+lambdaecho.com
+mail.ru
+mailcore.email
+mailgun.org
+mailspamprotection.com
+messagingengine.com
+migadu.com
+mijndomein.nl
+mimecast.com
+namebrightmail.com
+namecheap.com
+outlook.com
+ovh.net
+pickelhost.com
+porkbun.com
+post.tf
+powered.name
+pphosted.com
+privateemail.com
+priyohost.net
+protonmail.ch
+purelymail.com
+qq.com
+regery.net
+registrar-servers.com
+secureserver.net
+sendgrid.net
+smtp99.com
+solpay.gg
+spaceship.net
+stackmail.com
+thirdechelon.net
+timeweb.ru
+tronics.dev
+trouble-free.net
+yahoodns.net
+yandex.net
+yandex.ru
+zoho.com
+zoho.eu
+zohomail.com
