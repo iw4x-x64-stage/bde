@@ -26,18 +26,24 @@
   color: var(--accentTxtColor);
 }
 
-/* The page, laid out like the logs page with the chart above it. */
+/* The chart band, which PocketBase closes by transitioning its height from
+   auto to 0. That needs interpolate-size, which not every browser supports
+   (Firefox, for one), and then the band snaps closed. So keep the height
+   and let the max-height transition close it, the way it opens. */
 
-.page-status {
-  .page-content {
-    padding-top: 0;
-  }
-  .page-header {
-    margin: 10px 0;
-  }
+#chart.logs-chart.pending {
+  height: auto;
 }
 
-/* The server state, labeled like the log levels. */
+/* The counts in the sidebar, where PocketBase has the pins. */
+
+.page-sidebar .nav-item .nav-count {
+  margin-left: auto;
+  font-size: var(--smFontSize);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The state, labeled like the log levels. */
 
 .state-label {
   min-width: 80px;
@@ -62,7 +68,7 @@
   }
 }
 
-/* The metrics, one per row, the selected one charted. */
+/* The metrics (and playlists), one per row, the selected one charted. */
 
 .status-table {
   .col-metric {
@@ -89,50 +95,41 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .missing-value {
-    color: var(--surfaceTxtHintColor);
+}
+
+/* The players, like the PocketBase records. */
+
+.players-table {
+  .col-field-name-name {
+    min-width: 220px;
+    .content-secondary {
+      margin-top: 2px;
+      font-size: var(--smFontSize);
+      line-height: var(--smLineHeight);
+    }
+  }
+  .col-field-name-status {
+    width: 1%;
+    white-space: nowrap;
   }
 }
 
-@media (max-width: 600px) {
-  .page-table-wrapper .status-table {
-    width: 100%;
-    min-width: 0;
-    table-layout: fixed;
-    thead {
-      display: none;
-    }
-    tbody {
-      tr {
-        display: flex;
-        flex-wrap: wrap;
-        padding: 10px 0;
-        border-top: 1px solid var(--surfaceAlt2Color);
-      }
-      td {
-        display: block;
-        height: auto;
-        min-height: 0;
-        padding: 3px var(--spacing);
-        border: 0;
-        background: none !important;
-        &.col-metric {
-          width: 100%;
-          min-width: 0;
-        }
-        &.col-value {
-          width: auto;
-          min-width: 0;
-          padding-right: 0;
-          &::before {
-            content: attr(data-label) ": ";
-            color: var(--surfaceTxtHintColor);
-          }
-        }
-        &.col-meta {
-          display: none;
-        }
-      }
-    }
+/* The player details. */
+
+.modal {
+  .section-heading {
+    gap: 5px;
+    margin-bottom: 10px;
+    color: var(--surfaceTxtColor);
+  }
+  table {
+    margin-bottom: var(--smSpacing);
+  }
+  table + p,
+  p + .section-heading {
+    margin-top: 0;
+  }
+  th.min-width {
+    color: var(--surfaceTxtHintColor);
   }
 }

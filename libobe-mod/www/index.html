@@ -3,16 +3,16 @@
 <!-- Copyright (c) the IW4x authors (see the AUTHORS file). -->
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 
-<!-- The status dashboard, built with the PocketBase superuser UI styles and
-     components (see vendor/README.md). The metric rows and the chart are
-     filled in by obe.js. -->
+<!-- The dashboard, built with the PocketBase superuser UI styles and
+     components (see vendor/README.md). The pages are rendered into the shell
+     below by js/app.js. -->
 
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Status - obe</title>
+  <title>obe</title>
 
   <link rel="stylesheet" href="vendor/pocketbase/fonts.css">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css">
@@ -25,28 +25,30 @@
   <link rel="stylesheet" href="vendor/pocketbase/table.css">
   <link rel="stylesheet" href="vendor/pocketbase/form.css">
   <link rel="stylesheet" href="vendor/pocketbase/dropdown.css">
+  <link rel="stylesheet" href="vendor/pocketbase/modal.css">
   <link rel="stylesheet" href="vendor/pocketbase/layout.css">
   <link rel="stylesheet" href="vendor/pocketbase/logs.css">
   <link rel="stylesheet" href="vendor/uplot/uplot.css">
   <link rel="stylesheet" href="obe.css">
 
-  <!-- Note that obe.js is loaded synchronously so that it applies the color
-       scheme before the page is first shown. -->
+  <!-- Note that the color scheme is applied synchronously, before the page
+       is first shown. -->
 
+  <script src="js/scheme.js"></script>
   <script src="vendor/uplot/uplot.iife.js" defer></script>
-  <script src="obe.js"></script>
+  <script src="js/app.js" type="module"></script>
 </head>
 <body>
   <main class="app">
     <header class="app-header accent-surface">
-      <a class="logo" href="./" aria-label="obe">
+      <a class="logo" href="#/status" aria-label="obe">
         <span class="logo-txt" aria-hidden="true">obe</span>
       </a>
 
       <nav class="app-main-nav">
-        <a class="header-link active" href="./" aria-current="page">
-          <i class="ri-pulse-line" aria-hidden="true"></i>
-          <span class="txt">Status</span>
+        <a class="header-link active" href="#/status">
+          <i class="ri-dashboard-3-line" aria-hidden="true"></i>
+          <span class="txt">Dashboard</span>
         </a>
       </nav>
 
@@ -76,83 +78,55 @@
       </div>
     </header>
 
-    <div class="logs-chart-container accent-surface">
-      <div id="chart" class="logs-chart ready nonempty-list" role="img"
-           aria-label="The selected metric over time"></div>
+    <!-- The chart of the page, if it has one. -->
+
+    <div id="chart-band" class="logs-chart-container accent-surface">
+      <div id="chart" class="logs-chart ready nonempty-list pending"
+           role="img"></div>
     </div>
 
-    <div class="page page-status">
-      <div class="page-content full-height">
-        <header class="page-header">
-          <nav class="breadcrumbs">
-            <div class="breadcrumb-item">Status</div>
-          </nav>
-
-          <div class="inline-flex gap-sm">
-            <button type="button" id="refresh"
-                    class="btn transparent secondary circle rotate-btn"
-                    aria-label="Refresh" data-tooltip="Refresh"
-                    data-tooltip-position="right">
-              <i class="ri-refresh-line" aria-hidden="true"></i>
-            </button>
-          </div>
-
-          <div class="meta m-l-auto inline-flex gap-sm">
-            <span id="updated" class="txt-sm txt-hint"></span>
-            <span id="state" class="label state-label" data-state="unknown"
-                  role="status" aria-live="polite">Connecting</span>
-          </div>
-        </header>
-
-        <div id="alert" class="alert m-b-sm" role="alert" hidden></div>
-
-        <div class="page-table-wrapper">
-          <table class="status-table">
-            <thead>
-              <tr>
-                <th class="col-metric">
-                  <div class="inline-flex gap-5">
-                    <i class="ri-dashboard-3-line" aria-hidden="true"></i>
-                    <span>Metric</span>
-                  </div>
-                </th>
-                <th class="col-value">
-                  <div class="inline-flex gap-5">
-                    <i class="ri-pulse-line" aria-hidden="true"></i>
-                    <span>Current</span>
-                  </div>
-                </th>
-                <th class="col-value">
-                  <div class="inline-flex gap-5">
-                    <i class="ri-arrow-up-line" aria-hidden="true"></i>
-                    <span>Peak</span>
-                  </div>
-                </th>
-                <th class="col-value">
-                  <div class="inline-flex gap-5">
-                    <i class="ri-equalizer-line" aria-hidden="true"></i>
-                    <span>Average</span>
-                  </div>
-                </th>
-                <th class="col-meta"></th>
-              </tr>
-            </thead>
-            <tbody id="metrics"></tbody>
-          </table>
-        </div>
-
-        <footer class="page-footer">
-          <span id="since"></span>
-          <div class="credits">
-            <a class="credit-item" href="https://github.com/iw4x-x64/obe"
-               target="_blank" rel="noopener noreferrer">
-              <i class="ri-github-line" aria-hidden="true"></i>
-              <span id="version" class="txt">obe</span>
+    <div class="page">
+      <aside id="sidebar" class="page-sidebar">
+        <nav class="sidebar-content scrollable">
+          <details class="nav-group" open>
+            <summary tabindex="-1">Server</summary>
+            <a class="nav-item responsive-close" href="#/status"
+               data-route="status">
+              <i class="ri-pulse-line" aria-hidden="true"></i>
+              <span class="txt">Status</span>
             </a>
-          </div>
-        </footer>
-      </div>
+            <a class="nav-item responsive-close" href="#/playlists"
+               data-route="playlists">
+              <i class="ri-play-list-2-line" aria-hidden="true"></i>
+              <span class="txt">Playlists</span>
+            </a>
+          </details>
+
+          <details class="nav-group" open>
+            <summary tabindex="-1">Players</summary>
+            <a class="nav-item responsive-close" href="#/players"
+               data-route="players">
+              <i class="ri-group-line" aria-hidden="true"></i>
+              <span class="txt">All players</span>
+              <span id="known-count" class="nav-count txt-hint"></span>
+            </a>
+            <a class="nav-item responsive-close" href="#/players?online"
+               data-route="online">
+              <i class="ri-user-follow-line" aria-hidden="true"></i>
+              <span class="txt">Online</span>
+              <span id="online-count" class="nav-count txt-hint"></span>
+            </a>
+          </details>
+        </nav>
+      </aside>
+
+      <div id="content" class="page-content full-height"></div>
     </div>
   </main>
+
+  <!-- The details panel (see js/players.js). -->
+
+  <div id="modal" class="modal" tabindex="-1" role="dialog"
+       aria-modal="true"></div>
 </body>
 </html>
