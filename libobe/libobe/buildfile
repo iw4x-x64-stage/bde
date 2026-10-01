@@ -13,6 +13,12 @@ import intf_libs += libodb-sqlite%lib{odb-sqlite}
 
 import impl_libs  = libcrypto%lib{crypto}
 
+# The resolver (see dns.hxx), which is part of libc since glibc 2.34 but is
+# still found in libresolv, which remains for compatibility.
+#
+if ($cxx.target.class == 'linux')
+  cxx.libs += -lresolv
+
 # The persistent classes (see storage.hxx and access.hxx) with their ODB
 # changelogs.
 #

@@ -1,0 +1,51 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The responses to the query for the MX records of example.org, in hex.
+
+: compressed
+: Test parsing the compressed names, lower-casing them, and ordering the
+: records by preference
+:
+$* parse 123481800001000200000000076578616d706c65036f726700000f0001c00c000f00010000012c00130014034d5832074578616d706c65036f726700c00c000f00010000012c0008000a036d7831c00c >>EOO
+mx1.example.org
+mx2.example.org
+EOO
+
+: other-types
+: Test skipping the records of other types (here, a CNAME)
+:
+$* parse 123481800001000200000000076578616d706c65036f726700000f0001c00c000500010000012c001305616c696173076578616d706c65036e657400c00c000f00010000012c00120005026d78076578616d706c65036e657400 >'mx.example.net'
+
+: null
+: Test parsing the null MX (RFC 7505)
+:
+$* parse 123481800001000100000000076578616d706c65036f726700000f0001c00c000f00010000012c0003000000 >'.'
+
+: empty
+: Test parsing the response without answers
+:
+$* parse 123481800001000000000000076578616d706c65036f726700000f0001 >:''
+
+: malformed
+:
+{{
+  : truncated
+  :
+  $* parse 123481800001000200000000076578616d706c65036f726700000f0001c00c000f00010000012c00130014034d5832074578616d706c65036f726700c00c000f00010000012c0008000a036d78 >'invalid'
+
+  : loop
+  : Test rejecting the pointer that points to itself
+  :
+  $* parse 123481800001000100000000076578616d706c65036f726700000f0001c00c000f00010000012c0004000ac02b >'invalid'
+
+  : forward
+  : Test rejecting the pointer that points forward
+  :
+  $* parse 123481800001000100000000076578616d706c65036f726700000f0001c00c000f00010000012c0004000ac0ff >'invalid'
+
+  : header
+  : Test rejecting the response shorter than the header
+  :
+  $* parse 1234818000010000 >'invalid'
+}}
