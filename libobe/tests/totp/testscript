@@ -1,0 +1,61 @@
+# Copyright (c) the IW4x authors (see the AUTHORS file).
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The secret of the RFC test vectors, in ASCII and base32.
+#
+k = 12345678901234567890
+b = GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ
+
+: hotp
+: Test the vectors from RFC 4226, appendix D
+:
+{{
+  $* hotp $k 0 >'755224'                                        : 0
+  $* hotp $k 1 >'287082'                                        : 1
+  $* hotp $k 2 >'359152'                                        : 2
+  $* hotp $k 3 >'969429'                                        : 3
+  $* hotp $k 4 >'338314'                                        : 4
+  $* hotp $k 5 >'254676'                                        : 5
+  $* hotp $k 6 >'287922'                                        : 6
+  $* hotp $k 7 >'162583'                                        : 7
+  $* hotp $k 8 >'399871'                                        : 8
+  $* hotp $k 9 >'520489'                                        : 9
+}}
+
+: totp
+: Test the SHA-1 vectors from RFC 6238, appendix B
+:
+{{
+  $* totp $k 59          8 >'94287082'                          : 59
+  $* totp $k 1111111109  8 >'07081804'                          : 1111111109
+  $* totp $k 1111111111  8 >'14050471'                          : 1111111111
+  $* totp $k 1234567890  8 >'89005924'                          : 1234567890
+  $* totp $k 2000000000  8 >'69279037'                          : 2000000000
+  $* totp $k 20000000000 8 >'65353130'                          : 20000000000
+}}
+
+# At 1111111109 (step 37037036) the codes for the steps 37037035, 37037036,
+# and 37037037 are 731029, 081804, and 050471 (the code at 1111111111
+# above, which is in the next step).
+#
+: verify
+:
+{{
+  $* verify $b 081804   1111111109 0 >'37037036'                : current
+  $* verify $b '081 804' 1111111109 0 >'37037036'               : spaces
+  $* verify $b 731029   1111111109 0 >'37037035'                : previous
+  $* verify $b 050471   1111111109 0 >'37037037'                : next
+  $* verify $b 081804   1111111169 0 >'invalid'                 : outside
+  $* verify $b 081804   1111111109 37037036 >'invalid'          : replayed
+  $* verify $b 081805   1111111109 0 >'invalid'                 : wrong
+  $* verify $b 81804    1111111109 0 >'invalid'                 : short
+  $* verify $b 0818044  1111111109 0 >'invalid'                 : long
+  $* verify $b 08180a   1111111109 0 >'invalid'                 : character
+}}
+
+: uri
+: Test encoding the label and the parameters
+:
+$* uri 'obe' 'alice@example.org' $b >>EOO
+otpauth://totp/obe:alice%40example.org?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=obe&algorithm=SHA1&digits=6&period=30
+EOO
