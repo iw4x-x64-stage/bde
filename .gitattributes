@@ -17,12 +17,18 @@
 # Use `binary` to make sure certain files are never auto-detected as text.
 #
 #*.png binary
+*.woff2 binary
 
 # Use `linguist-generated` attribute to mark or unmark paths to be ignored for
 # the repository's language statistics and hidden by default in diffs.
 #
 obe/obe/pregenerated/** linguist-generated=true
 libobe-mod/libobe/mod/pregenerated/** linguist-generated=true
+
+# Use `linguist-vendored` attribute to mark paths that contain third-party
+# files, which are ignored for the repository's language statistics.
+#
+libobe-mod/www/vendor/** linguist-vendored=true
 
 # Files that carry no SPDX header (see the headers tool of toolchain).
 #
@@ -35,3 +41,4 @@ libobe-mod/etc/*.conf -spdx
 obe/obe/storage.xml -spdx
 obe/obe/pregenerated/** -spdx
 libobe-mod/libobe/mod/pregenerated/** -spdx
+libobe-mod/www/vendor/** -spdx
