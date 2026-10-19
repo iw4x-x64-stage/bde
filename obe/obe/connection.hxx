@@ -90,8 +90,10 @@ namespace obe
     steady_clock::time_point held_until;
     bool                     held_closing = false;
 
-    // When the connection last received something.
+    // When the connection was accepted and when it last received
+    // something.
     //
+    steady_clock::time_point accepted;
     steady_clock::time_point active;
 
     // The rest is only used by the lobby connections.

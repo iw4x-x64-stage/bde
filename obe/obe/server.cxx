@@ -715,16 +715,26 @@ namespace obe
 
             loop_busy = loop_max = handler_max = nanoseconds (0);
 
-            // Close the connections that went silent.
+            // Close the connections that went silent, and the lobby
+            // connections that never got around to authenticating (see
+            // lobby_handshake_timeout), however talkative.
             //
             for (size_t i (0); i != slots.size (); ++i)
             {
               connection_slot& s (slots[i]);
 
-              if (s.used &&
-                  now - s.c.active > (s.c.proto == protocol::lobby
-                                      ? cf.lobby_idle_timeout
-                                      : cf.http_idle_timeout))
+              if (!s.used)
+                continue;
+
+              const connection& c (s.c);
+
+              bool lobby (c.proto == protocol::lobby);
+
+              if (now - c.active > (lobby
+                                    ? cf.lobby_idle_timeout
+                                    : cf.http_idle_timeout) ||
+                  (lobby && !c.session &&
+                   now - c.accepted > cf.lobby_handshake_timeout))
                 disconnect (static_cast<uint32_t> (i));
             }
 
@@ -830,7 +840,7 @@ namespace obe
               c.peer = format_address (a);
               c.host = format_host (a, c.loopback);
               c.ipv4 = ipv4_address (a);
-              c.active = now;
+              c.accepted = c.active = now;
 
               // The messages are small and latency matters more than the
               // number of packets.

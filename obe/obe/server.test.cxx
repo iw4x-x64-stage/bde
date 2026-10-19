@@ -83,6 +83,9 @@ receive_data (const auto_fd& fd, const vector<uint8_t>& e)
 
     if (r == -1)
     {
+      if (errno == ECONNRESET)
+        return received::closed;
+
       assert (errno == EAGAIN || errno == EWOULDBLOCK);
       return received::timeout;
     }
@@ -187,7 +190,8 @@ main ()
     c.bandwidth = datagram_socket ("127.0.0.1", 0);
     c.db = open_database (db);
     c.max_connections = 2;
-    c.lobby_idle_timeout = chrono::seconds (1);
+    c.lobby_idle_timeout = chrono::seconds (3);
+    c.lobby_handshake_timeout = chrono::seconds (1);
 
     uint16_t port (local_port (c.lobby));
     uint16_t http_port (local_port (c.http));
@@ -394,11 +398,32 @@ main ()
         assert (receive_data (a, keepalive) == received::closed);
       }
 
-      // Test that a silent connection is closed.
+      // Test that a silent connection is closed, and that one that keeps
+      // talking but never authenticates is closed just the same, both by
+      // the handshake deadline (before the idle timeout would).
       //
       {
         auto_fd a (connect_to (port, milliseconds (5000)));
+        chrono::steady_clock::time_point s (chrono::steady_clock::now ());
         assert (receive_data (a, keepalive) == received::closed);
+        assert (chrono::steady_clock::now () - s < chrono::seconds (3));
+      }
+
+      {
+        auto_fd a (connect_to (port, milliseconds (200)));
+        chrono::steady_clock::time_point s (chrono::steady_clock::now ());
+        send_data (a, hello);
+        assert (receive_data (a, keepalive) == received::data);
+
+        // Keep sending keepalives (which are echoed) until closed. Note
+        // that one may be sent after the server closed (and be reset),
+        // which is what the next receive then reports.
+        //
+        while (receive_data (a, keepalive) != received::closed)
+        {
+          assert (chrono::steady_clock::now () - s < chrono::seconds (3));
+          send (a.get (), keepalive.data (), keepalive.size (), MSG_NOSIGNAL);
+        }
       }
 
       // Test that the connections and loop load are published, holding a

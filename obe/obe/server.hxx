@@ -89,8 +89,15 @@ namespace obe
     // connection is never silent for longer than that. An HTTP connection is
     // only kept around in case the client makes another request soon.
     //
+    // A lobby connection that has not authenticated gets less: the client
+    // sends its handshake, with the ticket it already holds, the moment the
+    // connection is made (bdLobbyServiceImpl::onConnect), so one without a
+    // session this long after connecting is not the game, and anyone can
+    // open one without saying anything at all.
+    //
     std::chrono::seconds lobby_idle_timeout {180};
     std::chrono::seconds http_idle_timeout {60};
+    std::chrono::seconds lobby_handshake_timeout {15};
   };
 
   // Run the server until it receives SIGINT or SIGTERM.
