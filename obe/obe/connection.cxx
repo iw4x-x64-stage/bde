@@ -38,8 +38,20 @@ namespace obe
 
     if (r > 0)
     {
-      c.in.resize (n + static_cast<size_t> (r));
-      c.active = now;
+      // What arrives once the connection is closing is ignored (see
+      // connection::closing), so there is no keeping it. Nor does it count
+      // as activity: a peer that keeps talking without reading the reply
+      // that closes would otherwise hold its slot, and grow this buffer,
+      // for as long as it pleased; this way the idle sweep ends it.
+      //
+      if (c.closing)
+        c.in.resize (n);
+      else
+      {
+        c.in.resize (n + static_cast<size_t> (r));
+        c.active = now;
+      }
+
       return receive_result::data;
     }
 
