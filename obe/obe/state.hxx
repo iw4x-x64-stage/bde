@@ -177,9 +177,11 @@ namespace obe
     path            publisher_files;
     publisher_cache publisher;
 
-    // The directory to store the recordings in (see recording-service.hxx).
+    // The directory to store the recordings in and the room the recordings
+    // being received have spoken for (see recording-service.hxx).
     //
-    path recordings;
+    path     recordings;
+    uint64_t recordings_reserved = 0;
 
     // The port the bandwidth test datagrams are sent to (see
     // bandwidth-service.hxx).

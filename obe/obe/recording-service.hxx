@@ -52,14 +52,22 @@ namespace obe
   // if the system crashes.
   //
   // Return the sink to stream the recording to or the response to refuse
-  // it with.
+  // it with. The sizes of the recordings being received are added up in
+  // reserved (and taken off as each is done with), so that the uploads in
+  // flight together are held to the room on the filesystem, not each on
+  // its own.
   //
   http_body_handling
   start_recording (const path& directory,
                    database&,
+                   uint64_t& reserved,
                    const http_request_header&);
 
-  const uint64_t max_recording_size       = 512ULL << 20;
+  // The largest recording accepted. Of the thousands uploaded so far, the
+  // median is 9 MB, the 99th percentile 32 MB and the largest 42 MB, so
+  // this leaves room for a match several times as long.
+  //
+  const uint64_t max_recording_size       = 128ULL << 20;
   const uint64_t min_recording_free_space = 1ULL << 30;
 
   // The magic that a recording starts with.

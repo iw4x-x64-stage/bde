@@ -147,11 +147,13 @@ main ()
     return r;
   };
 
-  http_body_router route ([&dir, &db] (const http_request_header& h)
+  uint64_t reserved (0);
+
+  http_body_router route ([&dir, &db, &reserved] (const http_request_header& h)
                           -> http_body_handling
   {
     if (h.target () == "/v1/recordings")
-      return start_recording (dir, *db, h);
+      return start_recording (dir, *db, reserved, h);
 
     return monostate ();
   });
@@ -251,6 +253,25 @@ main ()
 
     receive (c, s, route, h);
     assert (statuses (c) == vector<unsigned> {413});
+  }
+
+  // Test that a recording being received has its room spoken for until it
+  // is done with (here, given up with the connection).
+  //
+  {
+    string u (upload (rec));
+
+    {
+      connection c;
+      http_state s;
+
+      receive (c, s, route, u.substr (0, u.size () - 1));
+      assert (reserved == rec.size ());
+      assert (statuses (c).empty ());
+    }
+
+    assert (reserved == 0);
+    assert (files (dir).empty ());
   }
 
   // Test refusing a chunked upload.

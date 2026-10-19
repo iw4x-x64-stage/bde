@@ -177,17 +177,28 @@ namespace obe
                       recording r,
                       path file,
                       path part,
-                      auto_fd fd)
+                      auto_fd fd,
+                      uint64_t& reserved,
+                      uint64_t size)
           : db_ (db),
             recording_ (move (r)),
             file_ (move (file)),
             part_ (move (part)),
-            fd_ (move (fd))
+            fd_ (move (fd)),
+            reserved_ (reserved),
+            size_ (size)
       {
+        reserved_ += size_;
       }
 
+      // Whether the recording was stored or not, its room is no longer
+      // spoken for: what was written is now in the filesystem's own count
+      // and the rest is given up.
+      //
       ~recording_sink () override
       {
+        reserved_ -= size_;
+
         if (!done_)
         {
           fd_.reset ();
@@ -295,6 +306,8 @@ namespace obe
       path        file_;
       path        part_;
       auto_fd     fd_;
+      uint64_t&   reserved_;
+      uint64_t    size_;
       magic_check check_;
       bool        done_ = false;
     };
@@ -303,6 +316,7 @@ namespace obe
   http_body_handling
   start_recording (const path& dir,
                    database& db,
+                   uint64_t& reserved,
                    const http_request_header& h)
   {
     string map (sanitize (field (h, "X-IW4x-Map")));
@@ -342,7 +356,9 @@ namespace obe
                     "unable to store recording");
     }
 
-    // Leave some room on the filesystem for everything else.
+    // Leave some room on the filesystem for everything else, counting the
+    // recordings still coming in as though they were already there: they
+    // all passed this check, and together they would fill it.
     //
     {
       struct statvfs v;
@@ -350,7 +366,7 @@ namespace obe
       {
         uint64_t a (static_cast<uint64_t> (v.f_bavail) * v.f_frsize);
 
-        if (a < min_recording_free_space + size.value_or (0))
+        if (a < min_recording_free_space + reserved + size.value_or (0))
           return plain (http::status::insufficient_storage,
                         "not enough room for recording");
       }
@@ -394,6 +410,8 @@ namespace obe
                                         move (r),
                                         move (file),
                                         move (part),
-                                        move (fd));
+                                        move (fd),
+                                        reserved,
+                                        size.value_or (0));
   }
 }
