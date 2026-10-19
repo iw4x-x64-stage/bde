@@ -111,6 +111,13 @@ namespace obe
   constexpr std::chrono::seconds social_invite_for     {300};
   constexpr std::chrono::seconds social_activity_for   {86400};
 
+  // How long a friend request waits to be accepted before it is forgotten
+  // (the requester may ask again). A request costs its sender nothing and
+  // the recipient need never answer, so left alone the unanswered ones
+  // would pile up without end.
+  //
+  constexpr std::chrono::seconds social_request_for {30 * 86400};
+
   // How many Xbox POSTs (activities and invitations) a client address may
   // make in a window. A player makes a few a minute at most, and even a
   // household behind one address stays well within.

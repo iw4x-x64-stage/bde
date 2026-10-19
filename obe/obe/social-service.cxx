@@ -1283,8 +1283,11 @@ namespace obe
 
     // The expired invitations were never shown, so nobody's state changes
     // when they go; the activities expired are of users not online (see
-    // social_activity_for), whose watchers see no activity either way.
+    // social_activity_for), whose watchers see no activity either way. The
+    // friend requests expired are shown to both parties, who are told.
     //
+    vector<uint64_t> told;
+
     try
     {
       odb::transaction t (db.begin ());
@@ -1295,6 +1298,21 @@ namespace obe
       db.erase_query<activity> (
         odb::query<activity>::updated_at < now - social_activity_for.count ());
 
+      {
+        using query = odb::query<friend_request>;
+
+        query q (query::created_at < now - social_request_for.count ());
+
+        for (const friend_request& r: db.query<friend_request> (q))
+        {
+          told.push_back (r.from_id);
+          told.push_back (r.to_id);
+        }
+
+        if (!told.empty ())
+          db.erase_query<friend_request> (q);
+      }
+
       t.commit ();
     }
     catch (const odb::exception& e)
@@ -1302,6 +1320,9 @@ namespace obe
       cerr << "warning: unable to prune the social state: " << e.what ()
            << endl;
     }
+
+    for (uint64_t u: told)
+      bump (st.social, u);
 
     prune_throttles (st.social.throttles, now);
   }

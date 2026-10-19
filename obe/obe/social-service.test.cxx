@@ -408,11 +408,28 @@ main ()
 
       prune_social_state (st, t + social_activity_for.count () + 1);
       assert (!activity_of (*db, 5));
+      assert (!activity_of (*db, 3)); // Set at the same time.
 
-      // Bob's went with it (set at the same time); the tests below expect
-      // him in a game.
+      // An unanswered friend request lasts longer, and both are told when
+      // it goes.
       //
-      assert (!activity_of (*db, 3));
+      assert (post (st, "request", R"({"user":"4","id":"5"})") ==
+              http::status::ok);
+      assert (incoming_requests (*db, 5).size () == 1);
+
+      uint64_t v4 (social_revision (st.social, 4));
+      uint64_t v5 (social_revision (st.social, 5));
+
+      prune_social_state (st, t + social_request_for.count ());
+      assert (incoming_requests (*db, 5).size () == 1);
+
+      prune_social_state (st, t + social_request_for.count () + 1);
+      assert (incoming_requests (*db, 5).empty ());
+      assert (social_revision (st.social, 4) != v4);
+      assert (social_revision (st.social, 5) != v5);
+
+      // The tests below expect Bob in a game.
+      //
       assert (call (st, http::verb::put, "/titles/1/users/xuid(3)/activities",
                     json::serialize (o)).status == http::status::ok);
     }
