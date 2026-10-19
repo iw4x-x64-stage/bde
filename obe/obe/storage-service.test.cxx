@@ -245,27 +245,52 @@ main ()
 
       assert (publisher_file_id ("motd.txt") == 0xf5910dbeecf3a433);
 
-      assert ((names (list_publisher_files (d, iw4, 0, 10, nullopt)) ==
+      publisher_cache c;
+      steady_clock::time_point n (steady_clock::now ());
+
+      auto files = [&c, &d, &n] (int64_t since,
+                                 size_t max,
+                                 const optional<string>& prefix)
+      {
+        return names (list_publisher_files (publisher_files_of (c, d, iw4, n),
+                                            since, max, prefix));
+      };
+
+      auto load = [&c, &d, &n] (const char* f)
+      {
+        return load_publisher_file (publisher_files_of (c, d, iw4, n),
+                                    publisher_file_id (f));
+      };
+
+      assert ((files (0, 10, nullopt) ==
                vector<string> {"motd.txt", "playlists.info"}));
-      assert ((names (list_publisher_files (d, iw4, 0, 10, "play")) ==
-               vector<string> {"playlists.info"}));
-      assert (list_publisher_files (d, iw4, 0, 1, nullopt).size () == 1);
+      assert ((files (0, 10, "play") == vector<string> {"playlists.info"}));
+      assert (files (0, 1, nullopt).size () == 1);
 
       fs::last_write_time (
         t / "motd.txt",
         std::chrono::clock_cast<fs::file_time_type::clock> (
           system_clock::time_point (std::chrono::seconds (1000))));
 
-      assert ((names (list_publisher_files (d, iw4, 2000, 10, nullopt)) ==
+      // Not seen until the files are read again.
+      //
+      assert ((files (2000, 10, nullopt) ==
+               vector<string> {"motd.txt", "playlists.info"}));
+
+      n += publisher_refresh;
+      assert ((files (2000, 10, nullopt) ==
                vector<string> {"playlists.info"}));
 
-      auto f (load_publisher_file (d, iw4, publisher_file_id ("motd.txt")));
+      auto f (load ("motd.txt"));
       assert (f && f->first.name == "motd.txt" && f->first.owner == 0);
       assert (f->first.modified == 1000 && f->second == bytes ("hello"));
 
-      assert (!load_publisher_file (d, iw4, publisher_file_id ("big")));
-      assert (!load_publisher_file (d, iw4, publisher_file_id ("none")));
-      assert (list_publisher_files (d / "none", iw4, 0, 10, nullopt).empty ());
+      assert (!load ("big"));
+      assert (!load ("none"));
+
+      publisher_cache x;
+      assert (list_publisher_files (publisher_files_of (x, d / "none", iw4, n),
+                                    0, 10, nullopt).empty ());
     }
 
     // Test the messages.

@@ -213,32 +213,70 @@ namespace obe
     return file_info {publisher_file_id (n), 0, n, m, m, true, s};
   }
 
+  const publisher_snapshot&
+  publisher_files_of (publisher_cache& c,
+                      const path& d,
+                      title_id title,
+                      steady_clock::time_point now)
+  {
+    auto i (c.find (title));
+
+    if (i != c.end () && now - i->second.read < publisher_refresh)
+      return i->second;
+
+    // Read the files anew into a fresh snapshot and only then replace the
+    // old one, so that a file that cannot be read (say, one being replaced
+    // just now) is left out of this snapshot rather than served partially.
+    //
+    publisher_snapshot s {now, {}};
+
+    error_code ec;
+    for (const fs::directory_entry& e:
+           fs::directory_iterator (title_directory (d, title), ec))
+    {
+      optional<file_info> fi (publisher_file_info (e));
+
+      if (!fi)
+        continue;
+
+      ifstream f (e.path (), ios::binary);
+      vector<uint8_t> b (fi->size);
+
+      if (!f.read (reinterpret_cast<char*> (b.data ()),
+                   static_cast<streamsize> (b.size ())))
+        continue;
+
+      s.files.push_back (publisher_file {move (*fi), move (b)});
+    }
+
+    sort (s.files.begin (), s.files.end (),
+          [] (const publisher_file& x, const publisher_file& y)
+          {
+            return x.info.name < y.info.name;
+          });
+
+    if (i == c.end ())
+      i = c.emplace (title, move (s)).first;
+    else
+      i->second = move (s);
+
+    return i->second;
+  }
+
   vector<file_info>
-  list_publisher_files (const path& d,
-                        title_id title,
+  list_publisher_files (const publisher_snapshot& s,
                         int64_t since,
                         size_t max,
                         const optional<string>& prefix)
   {
     vector<file_info> r;
 
-    error_code ec;
-    for (const fs::directory_entry& e:
-           fs::directory_iterator (title_directory (d, title), ec))
+    for (const publisher_file& f: s.files)
     {
-      optional<file_info> i (publisher_file_info (e));
-
-      if (i                                                     &&
-          i->created >= since                                   &&
-          (!prefix || i->name.starts_with (*prefix)))
-        r.push_back (move (*i));
+      if (f.info.created >= since &&
+          (!prefix || f.info.name.starts_with (*prefix)))
+        r.push_back (f.info);
     }
-
-    sort (r.begin (), r.end (),
-          [] (const file_info& x, const file_info& y)
-          {
-            return x.name < y.name;
-          });
 
     if (r.size () > min (max, max_listed_files))
       r.resize (min (max, max_listed_files));
@@ -247,25 +285,12 @@ namespace obe
   }
 
   optional<pair<file_info, vector<uint8_t>>>
-  load_publisher_file (const path& d, title_id title, uint64_t id)
+  load_publisher_file (const publisher_snapshot& s, uint64_t id)
   {
-    error_code ec;
-    for (const fs::directory_entry& e:
-           fs::directory_iterator (title_directory (d, title), ec))
+    for (const publisher_file& f: s.files)
     {
-      optional<file_info> i (publisher_file_info (e));
-
-      if (!i || i->id != id)
-        continue;
-
-      ifstream f (e.path (), ios::binary);
-      vector<uint8_t> b (i->size);
-
-      if (!f.read (reinterpret_cast<char*> (b.data ()),
-                   static_cast<streamsize> (b.size ())))
-        return nullopt;
-
-      return make_pair (move (*i), move (b));
+      if (f.info.id == id)
+        return make_pair (f.info, f.data);
     }
 
     return nullopt;
@@ -390,7 +415,12 @@ namespace obe
             write_file_info (w, user_file_info_of (*f));
             w.write_blob (f->data.data (), f->data.size ());
           }
-          else if ((p = load_publisher_file (st.publisher_files, s.title, id)))
+          else if ((p = load_publisher_file (
+                      publisher_files_of (st.publisher,
+                                          st.publisher_files,
+                                          s.title,
+                                          steady_clock::now ()),
+                      id)))
           {
             reply (lobby_error::no_error);
             write_file_info (w, p->first);
@@ -427,9 +457,12 @@ namespace obe
           uint16_t max (r.read_uint16 ());
           optional<string> prefix (read_prefix (r));
 
-          vector<file_info> files (list_publisher_files (st.publisher_files,
-                                                         s.title,
-                                                         since, max, prefix));
+          vector<file_info> files (
+            list_publisher_files (publisher_files_of (st.publisher,
+                                                      st.publisher_files,
+                                                      s.title,
+                                                      steady_clock::now ()),
+                                  since, max, prefix));
 
           // Note that no publisher files is an error, unlike no user files.
           //

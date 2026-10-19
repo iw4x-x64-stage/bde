@@ -43,19 +43,6 @@ namespace obe
   const size_t max_publisher_file_size = 64000;
   const size_t max_listed_files        = 256;
 
-  // A file's metadata as the client sees it (without the data).
-  //
-  struct file_info
-  {
-    uint64_t id;
-    uint64_t owner;    // 0 for a publisher file.
-    string   name;
-    int64_t  created;  // Unix times.
-    int64_t  modified;
-    bool     shared;
-    uint64_t size;
-  };
-
   // The data operations, which the handler is a (de)serializing shell
   // around. They throw odb::exception if the database fails.
   //
@@ -105,21 +92,32 @@ namespace obe
   uint64_t
   publisher_file_id (const string& name) noexcept;
 
-  // List the title's publisher files (in the name order) modified since the
-  // time, with the names starting with the prefix, if specified.
+  // Return the title's publisher files, read from the directory if the
+  // cache has none or has had them for publisher_refresh (see
+  // publisher_cache). An operator's change thus shows within that time.
+  //
+  const publisher_snapshot&
+  publisher_files_of (publisher_cache&,
+                      const path& dir,
+                      title_id,
+                      steady_clock::time_point now);
+
+  constexpr std::chrono::seconds publisher_refresh {10};
+
+  // List the publisher files (which are in the name order) modified since
+  // the time, with the names starting with the prefix, if specified.
   //
   vector<file_info>
-  list_publisher_files (const path& dir,
-                        title_id,
+  list_publisher_files (const publisher_snapshot&,
                         int64_t since,
                         size_t max,
                         const optional<string>& prefix);
 
-  // Return the title's publisher file with its data, or nullopt if there is
-  // no such file.
+  // Return the publisher file with its data, or nullopt if there is no such
+  // file.
   //
   optional<pair<file_info, vector<uint8_t>>>
-  load_publisher_file (const path& dir, title_id, uint64_t id);
+  load_publisher_file (const publisher_snapshot&, uint64_t id);
 }
 
 #endif // OBE_STORAGE_SERVICE_HXX

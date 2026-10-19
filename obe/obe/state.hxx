@@ -99,6 +99,40 @@ namespace obe
     std::unordered_map<uint64_t, uint64_t>     hosts;
   };
 
+  // A file's metadata as the storage service's client sees it (without the
+  // data; see storage-service.hxx).
+  //
+  struct file_info
+  {
+    uint64_t id;
+    uint64_t owner;    // 0 for a publisher file.
+    string   name;
+    int64_t  created;  // Unix times.
+    int64_t  modified;
+    bool     shared;
+    uint64_t size;
+  };
+
+  // A title's publisher files as last read from their directory (in the
+  // name order), and when. Every client asks for the same few files (the
+  // playlists, the message of the day), so they are read once and served
+  // from here for a while (see publisher_files_of()) rather than the
+  // directory listed and the files read for each of them.
+  //
+  struct publisher_file
+  {
+    file_info       info;
+    vector<uint8_t> data;
+  };
+
+  struct publisher_snapshot
+  {
+    steady_clock::time_point read;
+    vector<publisher_file>   files;
+  };
+
+  using publisher_cache = std::map<title_id, publisher_snapshot>;
+
   // The state of the services.
   //
   // This is plain data owned by the server loop, which is the only one to
@@ -135,11 +169,13 @@ namespace obe
     matchmaking_state matchmaking;
     social_state      social;
 
-    // The storage service database and the directory with the publisher
-    // files (see storage-service.hxx).
+    // The storage service database, the directory with the publisher files
+    // and the publisher files as last read from it (see
+    // storage-service.hxx).
     //
-    database* db = nullptr;
-    path      publisher_files;
+    database*       db = nullptr;
+    path            publisher_files;
+    publisher_cache publisher;
 
     // The directory to store the recordings in (see recording-service.hxx).
     //

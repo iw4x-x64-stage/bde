@@ -1015,7 +1015,8 @@ namespace obe
                           //
                           try
                           {
-                            handle_message (state, c, *m, system_clock::now ());
+                            handle_message (state, c, *m,
+                                            system_clock::now ());
                           }
                           catch (const service_failure& x)
                           {
@@ -1058,7 +1059,8 @@ namespace obe
                         // and the next one likely cannot either; still,
                         // closing it beats taking the server down with it.
                         //
-                        warn (c, string ("cryptography failure: ") + x.what ());
+                        warn (c,
+                              string ("cryptography failure: ") + x.what ());
                         ok = false;
                       }
 
