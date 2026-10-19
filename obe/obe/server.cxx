@@ -407,34 +407,70 @@ namespace obe
     for (size_t i (slots.size ()); i != 0; --i)
       vacant.push_back (static_cast<uint32_t> (i - 1));
 
-    // Pause accepting the connections while there is no room for them (or
-    // no descriptors left), leaving them in the listening backlog, and
-    // resume once there is.
+    // The game's connections held by each host (see
+    // max_connections_per_host).
     //
-    bool accepting (true);
+    unordered_map<string, uint32_t> held_by;
 
-    auto set_accepting = [ep, &listeners, &accepting] (bool v)
+    // Whether a listener has room for another connection: the account
+    // listener while there is any, the game's while there is more than the
+    // account's reserve.
+    //
+    auto room = [&cf, &vacant] (protocol p)
     {
-      if (accepting != v)
+      size_t r (p != protocol::account && cf.account ? cf.account_reserve : 0);
+      return vacant.size () > r;
+    };
+
+    // Pause accepting a listener's connections while there is no room for
+    // them (or no descriptors left), leaving them in the listening backlog,
+    // and resume once there is.
+    //
+    bool accepting[3] {true, true, true}; // By protocol.
+
+    auto set_accepting = [ep, &listeners, &accepting] (protocol p, bool v)
+    {
+      bool& a (accepting[static_cast<size_t> (p)]);
+
+      if (a != v)
       {
         for (const auto& l: listeners)
-          rewatch (ep,
-                   l.first->get (),
-                   v ? static_cast<uint32_t> (EPOLLIN) : 0,
-                   event_data (event_source::listener,
-                               static_cast<uint32_t> (l.second)));
+        {
+          if (l.second == p)
+            rewatch (ep,
+                     l.first->get (),
+                     v ? static_cast<uint32_t> (EPOLLIN) : 0,
+                     event_data (event_source::listener,
+                                 static_cast<uint32_t> (l.second)));
+        }
 
-        accepting = v;
+        a = v;
       }
     };
 
-    auto disconnect = [&state, &slots, &vacant, &set_accepting] (uint32_t i)
+    // Resume the listeners that have room (or pause them all).
+    //
+    auto set_all_accepting = [&listeners, &room, &set_accepting] (bool v)
+    {
+      for (const auto& l: listeners)
+        set_accepting (l.second, v && room (l.second));
+    };
+
+    auto disconnect = [&state, &slots, &vacant, &held_by, &set_all_accepting]
+      (uint32_t i)
     {
       connection_slot& s (slots[i]);
 
       end_session (state, s.c);
       forget_social_waiter (state, s.c);
       forget_replies (state, s.c);
+
+      if (s.c.proto != protocol::account)
+      {
+        auto h (held_by.find (s.c.host));
+        if (h != held_by.end () && --h->second == 0)
+          held_by.erase (h);
+      }
 
       // Closing the descriptor also removes it from the epoll set.
       //
@@ -445,7 +481,7 @@ namespace obe
       s.writing = false;
 
       vacant.push_back (i);
-      set_accepting (true);
+      set_all_accepting (true);
     };
 
     // Send what the connection has produced and watch for writability while
@@ -741,7 +777,7 @@ namespace obe
             // Retry accepting if we ran out of descriptors.
             //
             if (!vacant.empty ())
-              set_accepting (true);
+              set_all_accepting (true);
 
             // Answer the social state waiters whose time is up (and forget
             // the users gone quiet).
@@ -791,7 +827,7 @@ namespace obe
                               p == protocol::http  ? cf.http    :
                                                      cf.account);
 
-            while (!vacant.empty ())
+            while (room (p))
             {
               sockaddr_storage a;
               socklen_t an (sizeof (a));
@@ -820,11 +856,32 @@ namespace obe
                   cerr << "warning: unable to accept connection: "
                        << strerror (x) << endl;
 
-                  set_accepting (false);
+                  set_all_accepting (false);
                   break;
                 }
 
                 throw_generic_error (x, "unable to accept connection");
+              }
+
+              // Hold the host to its share of the game's connections (see
+              // max_connections_per_host), closing the ones beyond at once:
+              // the peer sees a close (or a reset, if it has sent already)
+              // and knows it is not getting served.
+              //
+              bool loopback;
+              string host (format_host (a, loopback));
+
+              if (p != protocol::account)
+              {
+                uint32_t& n (held_by[host]);
+
+                if (n >= cf.max_connections_per_host)
+                {
+                  close (fd);
+                  continue;
+                }
+
+                n++;
               }
 
               uint32_t i (vacant.back ());
@@ -838,7 +895,8 @@ namespace obe
               c.slot = i;
               c.fd.reset (fd);
               c.peer = format_address (a);
-              c.host = format_host (a, c.loopback);
+              c.host = move (host);
+              c.loopback = loopback;
               c.ipv4 = ipv4_address (a);
               c.accepted = c.active = now;
 
@@ -854,8 +912,8 @@ namespace obe
                      event_data (event_source::connection, i, s.generation));
             }
 
-            if (vacant.empty ())
-              set_accepting (false);
+            if (!room (p))
+              set_accepting (p, false);
 
             break;
           }

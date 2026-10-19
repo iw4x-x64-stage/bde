@@ -82,7 +82,19 @@ namespace obe
     // The maximum number of connections to serve at once. The connections
     // beyond it wait (in the listening backlog) for others to close.
     //
+    // The last few of them are kept for the account listener, so that the
+    // accounts and the dashboard (which come through the local reverse
+    // proxy) stay reachable while the game's listeners are full.
+    //
+    // A host may hold only so many of the game's connections (the account
+    // listener's are all the proxy's); the ones beyond are closed as they
+    // arrive rather than left waiting, so that a game among them learns at
+    // once. A household or a LAN party behind one address plays well within
+    // it: a player holds a lobby connection and an HTTP connection or two.
+    //
     size_t max_connections = 4096;
+    size_t account_reserve = 16;
+    size_t max_connections_per_host = 64;
 
     // How long a connection may stay silent before we close it. The client
     // sends a keepalive after 90 seconds of silence, so a live lobby

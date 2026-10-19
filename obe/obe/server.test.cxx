@@ -30,10 +30,13 @@ using namespace std;
 using namespace obe;
 
 // Connect to the server on the loopback port, giving up on receiving after
-// the specified time.
+// the specified time, from the loopback address specified (so that the
+// connections can come from different hosts).
 //
 static auto_fd
-connect_to (uint16_t port, chrono::milliseconds timeout)
+connect_to (uint16_t port,
+            chrono::milliseconds timeout,
+            const char* from = "127.0.0.1")
 {
   auto_fd fd (socket (AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0));
   assert (fd);
@@ -46,6 +49,10 @@ connect_to (uint16_t port, chrono::milliseconds timeout)
 
   sockaddr_in a {};
   a.sin_family = AF_INET;
+  assert (inet_pton (AF_INET, from, &a.sin_addr) == 1);
+  assert (bind (fd.get (), reinterpret_cast<sockaddr*> (&a), sizeof (a))
+          == 0);
+
   a.sin_port = htons (port);
   a.sin_addr.s_addr = htonl (INADDR_LOOPBACK);
 
@@ -189,7 +196,8 @@ main ()
     c.http = listen_socket ("127.0.0.1", 0);
     c.bandwidth = datagram_socket ("127.0.0.1", 0);
     c.db = open_database (db);
-    c.max_connections = 2;
+    c.max_connections = 3;
+    c.max_connections_per_host = 2;
     c.lobby_idle_timeout = chrono::seconds (3);
     c.lobby_handshake_timeout = chrono::seconds (1);
 
@@ -340,18 +348,61 @@ main ()
       {
         auto_fd a (connect_to (port, milliseconds (5000)));
         auto_fd b (connect_to (port, milliseconds (5000)));
+        auto_fd x (connect_to (port, milliseconds (5000), "127.0.0.2"));
 
-        send_data (a, hello);
-        assert (receive_data (a, keepalive) == received::data);
-        send_data (b, hello);
-        assert (receive_data (b, keepalive) == received::data);
+        for (const auto_fd* f: {&a, &b, &x})
+        {
+          send_data (*f, hello);
+          assert (receive_data (*f, keepalive) == received::data);
+        }
 
-        auto_fd x (connect_to (port, milliseconds (500)));
-        send_data (x, hello);
-        assert (receive_data (x, keepalive) == received::timeout);
+        auto_fd y (connect_to (port, milliseconds (500), "127.0.0.2"));
+        send_data (y, hello);
+        assert (receive_data (y, keepalive) == received::timeout);
 
         a.reset ();
-        assert (receive_data (x, keepalive) == received::data);
+        assert (receive_data (y, keepalive) == received::data);
+      }
+
+      // Test that a host's connections beyond its share are closed at once
+      // (with room to spare for another host's).
+      //
+      {
+        // Wait for the server to see the connections above go, as a status
+        // published from now on shows.
+        //
+        timestamp since (system_clock::now ());
+
+        for (;; this_thread::sleep_for (milliseconds (10)))
+        {
+          optional<status> s (read_status (r));
+
+          if (s && s->updated >= since && s->connections == 0)
+            break;
+        }
+
+        auto_fd a (connect_to (port, milliseconds (5000)));
+        auto_fd b (connect_to (port, milliseconds (5000)));
+
+        for (const auto_fd* f: {&a, &b})
+        {
+          send_data (*f, hello);
+          assert (receive_data (*f, keepalive) == received::data);
+        }
+
+        auto_fd z (connect_to (port, milliseconds (5000)));
+        assert (receive_data (z, keepalive) == received::closed);
+
+        auto_fd w (connect_to (port, milliseconds (5000), "127.0.0.2"));
+        send_data (w, hello);
+        assert (receive_data (w, keepalive) == received::data);
+
+        // And the share is given back.
+        //
+        a.reset ();
+        auto_fd v (connect_to (port, milliseconds (5000)));
+        send_data (v, hello);
+        assert (receive_data (v, keepalive) == received::data);
       }
 
       // Test that the lobby messages are dispatched to the services, which
