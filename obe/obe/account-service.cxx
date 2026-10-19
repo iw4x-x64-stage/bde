@@ -29,8 +29,8 @@ namespace obe
   // The throttling policies: the mail sent (sign-ups and password resets)
   // to an address and from a client, the failed sign-ins for a login from
   // a client, for a login from anywhere, and from a client for any login,
-  // and the codes tried from a client (each code also allows only a few
-  // attempts, see account_policy).
+  // the codes tried from a client (each code also allows only a few
+  // attempts, see account_policy), and the tickets issued to a client.
   //
   // The failed sign-ins for a login are counted per client first: the
   // logins are public (they are the names seen in the game), so counting
@@ -44,6 +44,7 @@ namespace obe
   const throttle_policy signin_login_policy   {50, 900};
   const throttle_policy signin_client_policy  {20, 900};
   const throttle_policy code_client_policy    {20, 900};
+  const throttle_policy ticket_client_policy  {10, 60};
 
   // The size of the tickets in bytes (twice as many hex digits).
   //
@@ -571,6 +572,15 @@ namespace obe
     optional<account_info> a (session (st, rq, ri));
     if (!a)
       return unauthorized ();
+
+    // The tickets are kept in memory until they expire, so hold a client to
+    // a few a minute: the game asks for one per sign-in.
+    //
+    if (int64_t r = throttle (st.accounts.throttles,
+                              key ("ticket-client", ri.address),
+                              ticket_client_policy,
+                              ri.now))
+      return throttled (r);
 
     array<uint8_t, ticket_size> b;
     random_bytes (b.data (), b.size ());

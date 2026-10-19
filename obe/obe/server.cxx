@@ -616,7 +616,10 @@ namespace obe
         uint32_t j (w->slot);
         connection_slot& s (slots[j]);
 
-        if (!s.used)
+        // Skip the connection closed since it was woken: reset, its slot
+        // reads as 0, which is somebody else's.
+        //
+        if (!s.used || &s.c != w)
           continue;
 
         bool ok (w->proto == protocol::lobby || w->waiting || serve (s));
@@ -939,6 +942,9 @@ namespace obe
             //
             for (job_continuation& k: take_completions (workers))
               k (state);
+
+            if (state.social.bumped)
+              answer_social_waiters (state, now);
 
             flush_woken ();
             break;
