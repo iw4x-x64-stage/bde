@@ -167,7 +167,8 @@ call (fixture& x,
       const string& target,
       const json::object& body = json::object (),
       const string& token = string (),
-      int64_t now = 1700000000)
+      int64_t now = 1700000000,
+      const char* host = "192.0.2.1")
 {
   http_request rq (m, target, 11);
   rq.keep_alive (true);
@@ -179,7 +180,7 @@ call (fixture& x,
     rq.set (http::field::authorization, "Bearer " + token);
 
   connection c;
-  c.host = "192.0.2.1";
+  c.host = host;
 
   timestamp t {std::chrono::seconds (now)};
   optional<http_response> r (handle_account_request (x.st, c, rq, t));
@@ -468,17 +469,23 @@ main ()
     assert (r.status == 401);
   }
 
-  // Throttle the failed sign-ins for a login, until the window ends.
+  // Throttle the failed sign-ins for a login from a client, until the
+  // window ends, without locking the login for the other clients (the
+  // logins are public), but locking it once the guessing from everywhere
+  // adds up.
   //
   {
     fixture x ("signin-throttle");
 
     create (x, "alice@example.org", "Alice", pass);
 
-    auto signin = [&x] (const char* p, int64_t now)
+    auto signin = [&x] (const char* p,
+                        int64_t now,
+                        const char* host = "192.0.2.1")
     {
       return call (x, verb::post, "/v1/account/signin",
-                   obj ({{"login", "alice"}, {"password", p}}), {}, now);
+                   obj ({{"login", "alice"}, {"password", p}}), {}, now,
+                   host);
     };
 
     for (int i (0); i != 5; ++i)
@@ -487,7 +494,21 @@ main ()
     result r (signin (pass, 1700000000));
     assert (r.status == 429 && r.retry_after == "900");
 
+    assert (signin (pass, 1700000000, "192.0.2.2").status == 200);
     assert (signin (pass, 1700000900).status == 200);
+
+    // Five guesses from each of ten clients lock the login for all.
+    //
+    for (int i (0); i != 50; ++i)
+    {
+      string h ("192.0.2." + to_string (10 + i / 5));
+      assert (signin ("wrong password", 1700001000, h.c_str ()).status ==
+              401);
+    }
+
+    r = signin (pass, 1700001000, "192.0.2.99");
+    assert (r.status == 429 && r.retry_after == "900");
+    assert (signin (pass, 1700001900, "192.0.2.99").status == 200);
   }
 
   // Reset the password.

@@ -27,13 +27,21 @@ namespace json = boost::json;
 namespace obe
 {
   // The throttling policies: the mail sent (sign-ups and password resets)
-  // to an address and from a client, the failed sign-ins for a login and
-  // from a client, and the codes tried from a client (each code also allows
-  // only a few attempts, see account_policy).
+  // to an address and from a client, the failed sign-ins for a login from
+  // a client, for a login from anywhere, and from a client for any login,
+  // and the codes tried from a client (each code also allows only a few
+  // attempts, see account_policy).
+  //
+  // The failed sign-ins for a login are counted per client first: the
+  // logins are public (they are the names seen in the game), so counting
+  // them for the login alone would let anyone lock a player out with a
+  // few wrong passwords. The count for the login alone is looser, enough
+  // to bound the guessing spread over many clients.
   //
   const throttle_policy mail_address_policy   {3,  3600};
   const throttle_policy mail_client_policy    {10, 3600};
-  const throttle_policy signin_login_policy   {5,  900};
+  const throttle_policy signin_guess_policy   {5,  900};
+  const throttle_policy signin_login_policy   {50, 900};
   const throttle_policy signin_client_policy  {20, 900};
   const throttle_policy code_client_policy    {20, 900};
 
@@ -457,17 +465,25 @@ namespace obe
     if (!o || !(l = field (*o, "login")) || !(p = field (*o, "password")))
       return invalid_request ("login and password are required");
 
+    string gk (key ("signin", *l + '@' + ri.address));
     string lk (key ("signin", *l));
     string ck (key ("signin-client", ri.address));
 
     // Count the attempt as a failure until it turns out right, so that the
     // concurrent attempts cannot get around the throttling.
     //
-    if (int64_t r = throttle (as.throttles, lk, signin_login_policy, ri.now))
+    if (int64_t r = throttle (as.throttles, gk, signin_guess_policy, ri.now))
       return throttled (r);
+
+    if (int64_t r = throttle (as.throttles, lk, signin_login_policy, ri.now))
+    {
+      unthrottle (as.throttles, gk);
+      return throttled (r);
+    }
 
     if (int64_t r = throttle (as.throttles, ck, signin_client_policy, ri.now))
     {
+      unthrottle (as.throttles, gk);
       unthrottle (as.throttles, lk);
       return throttled (r);
     }
@@ -476,7 +492,7 @@ namespace obe
 
     return defer (
       st, c, rq.keep_alive (),
-      [a, password = *p, lk, ck, ri] () -> http_continuation
+      [a, password = *p, gk, lk, ck, ri] () -> http_continuation
       {
         // If there is no such account, then hash the password instead,
         // which takes as long, so that the time does not tell.
@@ -494,7 +510,7 @@ namespace obe
         else
           hash_password (password);
 
-        return [a, ok, rehash, lk, ck, ri] (service_state& st)
+        return [a, ok, rehash, gk, lk, ck, ri] (service_state& st)
         {
           account_state& as (st.accounts);
 
@@ -507,6 +523,7 @@ namespace obe
             return error (http::status::unauthorized, "invalid_credentials",
                           "invalid login or password");
 
+          unthrottle (as.throttles, gk);
           unthrottle (as.throttles, lk);
           unthrottle (as.throttles, ck);
 
@@ -697,11 +714,12 @@ namespace obe
       return error (http::status::unprocessable_entity, "invalid_password",
                     *x);
 
-    // The current password counts as a sign-in attempt.
+    // The current password counts as a sign-in attempt (from this client;
+    // the caller holds a session, so this is nobody else's lockout).
     //
-    string lk (key ("signin", a->email));
+    string lk (key ("signin", a->email + '@' + ri.address));
 
-    if (int64_t r = throttle (as.throttles, lk, signin_login_policy, ri.now))
+    if (int64_t r = throttle (as.throttles, lk, signin_guess_policy, ri.now))
       return throttled (r);
 
     optional<account_credentials> cr (find_account (*st.db, a->email));
