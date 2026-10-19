@@ -21,6 +21,8 @@
 
 #include <odb/exception.hxx>
 
+#include <libobe/crypto.hxx> // crypto_error
+
 #include <obe/http.hxx>
 #include <obe/metrics.hxx>
 #include <obe/presence.hxx>
@@ -566,6 +568,19 @@ namespace obe
           x.body = "database failure\n";
           p = move (x);
         }
+        catch (const crypto_error& e)
+        {
+          // Nor does a failure of the cryptography library (see
+          // crypto.hxx), which the auth and account services rely on.
+          //
+          warn (c, string ("cryptography failure: ") + e.what ());
+
+          http_response x;
+          x.status = http::status::internal_server_error;
+          x.content_type = "text/plain";
+          x.body = "cryptography failure\n";
+          p = move (x);
+        }
 
         if (p)
         {
@@ -992,7 +1007,20 @@ namespace obe
                           if (!m)
                             break;
 
-                          handle_message (state, c, *m, system_clock::now ());
+                          // A service that failed has told the client and
+                          // the connection is fine, so go on to the
+                          // messages behind this one (the engine pipelines
+                          // its tasks and times each out on its own) rather
+                          // than leave them for the next event.
+                          //
+                          try
+                          {
+                            handle_message (state, c, *m, system_clock::now ());
+                          }
+                          catch (const service_failure& x)
+                          {
+                            warn (c, x.what ());
+                          }
                         }
                       }
                       catch (const frame_error& x)
@@ -1004,12 +1032,6 @@ namespace obe
                       {
                         warn (c, string ("malformed message: ") + x.what ());
                         ok = false;
-                      }
-                      catch (const service_failure& x)
-                      {
-                        // The client is told and the connection is fine.
-                        //
-                        warn (c, x.what ());
                       }
                       catch (const invalid_message& x)
                       {
@@ -1027,6 +1049,16 @@ namespace obe
                         // state.
                         //
                         warn (c, string ("database failure: ") + x.what ());
+                        ok = false;
+                      }
+                      catch (const crypto_error& x)
+                      {
+                        // The library failed, not the data (see
+                        // crypto.hxx), so this connection cannot be served
+                        // and the next one likely cannot either; still,
+                        // closing it beats taking the server down with it.
+                        //
+                        warn (c, string ("cryptography failure: ") + x.what ());
                         ok = false;
                       }
 
