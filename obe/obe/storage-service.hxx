@@ -36,12 +36,15 @@ namespace obe
 
   // The limits, beyond which the client could not make use of a file: it
   // only has room for 127 characters of the name and a larger file would not
-  // fit into a message. A list is limited by the message size as well.
+  // fit into a message. A list is limited by the message size as well. And
+  // the files a user may keep per title, well beyond the one or two the
+  // game does (see store_user_file()).
   //
   const size_t max_file_name_size      = 127;
   const size_t max_user_file_size      = 50000;
   const size_t max_publisher_file_size = 64000;
   const size_t max_listed_files        = 256;
+  const size_t max_user_files          = 32;
 
   // The data operations, which the handler is a (de)serializing shell
   // around. They throw odb::exception if the database fails.

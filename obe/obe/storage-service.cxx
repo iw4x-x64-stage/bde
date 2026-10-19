@@ -62,6 +62,21 @@ namespace obe
     }
     else
     {
+      // The names are the user's to make up and nothing authenticates the
+      // user, so hold each to a few: the game keeps a file or two (the
+      // stats). Counted by iterating the infos, of which there are at most
+      // that many.
+      //
+      size_t n (0);
+      for (const user_file_info& i:
+             db.query<user_file_info> (info_query::owner == owner &&
+                                       info_query::title == t))
+      {
+        (void)i;
+        if (++n >= max_user_files)
+          return lobby_error::permission_denied;
+      }
+
       f.reset (
         new user_file {0, owner, t, name, now, now, false, move (data)});
       db.persist (*f);

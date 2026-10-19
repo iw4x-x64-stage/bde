@@ -194,6 +194,22 @@ main ()
       d.push_back ('d');
       assert (store_user_file (*db, 3, iw4, "big", move (d), 1, id) ==
               lobby_error::file_too_large);
+
+      // So many files per user and title; replacing one is always fine.
+      //
+      for (size_t i (1); i != max_user_files; ++i)
+        assert (store_user_file (*db, 3, iw4, "f" + to_string (i),
+                                 bytes ("x"), 1, id) ==
+                lobby_error::no_error);
+
+      assert (store_user_file (*db, 3, iw4, "one too many", bytes ("x"), 1,
+                               id) ==
+              lobby_error::permission_denied);
+      assert (store_user_file (*db, 3, iw4, "f1", bytes ("y"), 2, id) ==
+              lobby_error::no_error);
+      assert (store_user_file (*db, 3, title_id (2011), "f1", bytes ("y"), 2,
+                               id) ==
+              lobby_error::no_error);
     }
 
     // Test listing the user files.
