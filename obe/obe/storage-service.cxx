@@ -4,6 +4,7 @@
 #include <obe/storage-service.hxx>
 
 #include <fstream>
+#include <iostream>
 #include <algorithm> // sort()
 
 #include <odb/database.hxx>
@@ -199,19 +200,26 @@ namespace obe
   }
 
   // Return the info of the publisher file, or nullopt if it is not a
-  // regular file (or too large to serve).
+  // regular file (or too large to serve, which is noted in oversized).
   //
   static optional<file_info>
-  publisher_file_info (const fs::directory_entry& e)
+  publisher_file_info (const fs::directory_entry& e, bool& oversized)
   {
     error_code ec;
+    oversized = false;
 
     if (!e.is_regular_file (ec))
       return nullopt;
 
     uint64_t s (e.file_size (ec));
-    if (ec || s > max_publisher_file_size)
+    if (ec)
       return nullopt;
+
+    if (s > max_publisher_file_size)
+    {
+      oversized = true;
+      return nullopt;
+    }
 
     fs::file_time_type t (e.last_write_time (ec));
     if (ec)
@@ -249,7 +257,25 @@ namespace obe
     for (const fs::directory_entry& e:
            fs::directory_iterator (title_directory (d, title), ec))
     {
-      optional<file_info> fi (publisher_file_info (e));
+      bool oversized;
+      optional<file_info> fi (publisher_file_info (e, oversized));
+
+      // A file too large to serve is as good as absent to the client, who
+      // keeps waiting for it (the playlists, say), so tell the operator,
+      // once per file rather than at every refresh.
+      //
+      if (oversized)
+      {
+        string n (e.path ().filename ().string ());
+
+        if (i == c.end () || !i->second.oversized.contains (n))
+          cerr << "warning: publisher file " << e.path ().string ()
+               << " is larger than " << max_publisher_file_size
+               << " bytes and cannot be served" << endl;
+
+        s.oversized.insert (move (n));
+        continue;
+      }
 
       if (!fi)
         continue;

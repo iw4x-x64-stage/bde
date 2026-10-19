@@ -302,6 +302,8 @@ main ()
       assert (f->first.modified == 1000 && f->second == bytes ("hello"));
 
       assert (!load ("big"));
+      assert (publisher_files_of (c, d, iw4, n).oversized ==
+              set<string> {"big"});
       assert (!load ("none"));
 
       publisher_cache x;

@@ -8,6 +8,7 @@
 #include <libobe/utility.hxx>
 
 #include <map>
+#include <set>
 #include <unordered_map>
 
 #include <libobe/auth.hxx>
@@ -129,6 +130,11 @@ namespace obe
   {
     steady_clock::time_point read;
     vector<publisher_file>   files;
+
+    // The files too large to serve, warned about once (see
+    // max_publisher_file_size).
+    //
+    std::set<string> oversized;
   };
 
   using publisher_cache = std::map<title_id, publisher_snapshot>;
