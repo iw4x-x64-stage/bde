@@ -593,7 +593,8 @@ namespace obe
 
     publish_status (f, st);
 
-    // When the accounts were last pruned (see the timer).
+    // When the social state and the accounts were last pruned (see the
+    // timer).
     //
     int64_t pruned (0);
 
@@ -739,26 +740,32 @@ namespace obe
 
             // Hand the mail that is due over for delivery (including the
             // mail to try again) and, every minute, forget what has ended
-            // in the accounts.
+            // in the social state and the accounts.
             //
-            if (cf.account)
             {
               int64_t t (std::chrono::duration_cast<std::chrono::seconds> (
                            st.updated.time_since_epoch ()).count ());
 
-              try
+              if (cf.account)
               {
-                deliver_mail (state, t);
-              }
-              catch (const odb::exception& e)
-              {
-                cerr << "warning: unable to deliver mail: " << e.what ()
-                     << endl;
+                try
+                {
+                  deliver_mail (state, t);
+                }
+                catch (const odb::exception& e)
+                {
+                  cerr << "warning: unable to deliver mail: " << e.what ()
+                       << endl;
+                }
               }
 
               if (t - pruned >= 60)
               {
-                prune_account_state (state, t);
+                prune_social_state (state, t);
+
+                if (cf.account)
+                  prune_account_state (state, t);
+
                 pruned = t;
               }
             }

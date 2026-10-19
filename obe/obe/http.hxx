@@ -154,6 +154,13 @@ namespace obe
   //
   void
   release_body (connection&);
+
+  // Return the client's address: the last entry of X-Forwarded-For if the
+  // peer is a local proxy (the only one trusted to set it), and the peer's
+  // otherwise.
+  //
+  string
+  client_address (const connection&, const http_request&);
 }
 
 #endif // OBE_HTTP_HXX

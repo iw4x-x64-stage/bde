@@ -72,6 +72,10 @@ namespace obe
     // Whether any revision changed since the waiters were last checked.
     //
     bool bumped = false;
+
+    // The Xbox POSTs per client address (see social_post_policy).
+    //
+    throttle_table throttles;
   };
 
   struct worker_pool; // See worker.hxx.

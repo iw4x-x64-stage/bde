@@ -201,32 +201,6 @@ namespace obe
     int64_t now;
   };
 
-  // Return the client's address: the last entry of X-Forwarded-For if the
-  // peer is a local proxy, and the peer's otherwise.
-  //
-  static string
-  client_address (const connection& c, const http_request& rq)
-  {
-    if (c.loopback)
-    {
-      auto i (rq.find ("X-Forwarded-For"));
-      if (i != rq.end ())
-      {
-        string_view v (i->value ().data (), i->value ().size ());
-        size_t p (v.rfind (','));
-        v = p != string_view::npos ? v.substr (p + 1) : v;
-
-        while (!v.empty () && v.front () == ' ') v.remove_prefix (1);
-        while (!v.empty () && v.back () == ' ') v.remove_suffix (1);
-
-        if (!v.empty () && v.size () <= 64)
-          return string (v);
-      }
-    }
-
-    return c.host;
-  }
-
   static request_info
   info (const connection& c, const http_request& rq, timestamp now)
   {

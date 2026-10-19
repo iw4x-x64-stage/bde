@@ -306,6 +306,156 @@ main ()
     assert (r.at ("invites").as_array ().size () == 1);
   }
 
+  // Test the bounds on the activities and invitations.
+  //
+  {
+    const string session (
+      R"({"dw_sec_kid":"0102030405060708",)"
+      R"("dw_sec_key":"0102030405060708090a0b0c0d0e0f10"})");
+
+    const string from ("IW4x1.0 xuid=0000000000000005 gamertag=carol");
+
+    auto invites = [&st] (uint64_t u)
+    {
+      return object (call (st, http::verb::get,
+                           "/iw4x/invites/" + to_string (u))).
+        at ("invites").as_array ().size ();
+    };
+
+    // A session string longer than the game's is neither published nor
+    // sent along, in either request.
+    //
+    {
+      json::object o;
+      o["connectionString"] = session +
+        string (social_max_connection, ' ');
+
+      string target ("/titles/1/users/xuid(5)/activities");
+      assert (call (st, http::verb::put, target, json::serialize (o)).
+              status == http::status::ok);
+      assert (!activity_of (*db, 5));
+
+      o["invitedUsers"] = json::array {"xuid(1)"};
+      assert (call (st, http::verb::post, "/titles/1/invites",
+                    json::serialize (o), from).status == http::status::ok);
+      assert (invites (1) == 0);
+    }
+
+    // Only a lobby's worth of users are invited at once, and a sender has
+    // at most so many invitations waiting (renewing one is fine).
+    //
+    {
+      json::object o;
+      o["connectionString"] = session;
+
+      json::array us;
+      for (uint64_t u (100); u != 100 + social_max_invited + 1; ++u)
+        us.push_back (u);
+      o["invitedUsers"] = us;
+
+      assert (call (st, http::verb::post, "/titles/1/invites",
+                    json::serialize (o), from).status == http::status::ok);
+      assert (invites (100 + social_max_invited - 1) == 1);
+      assert (invites (100 + social_max_invited) == 0);
+
+      // Fill the sender up (the picked up ones above are gone).
+      //
+      for (uint64_t b (200); b < 200 + social_max_invites; b += 10)
+      {
+        us.clear ();
+        for (uint64_t u (b); u != b + 10; ++u)
+          us.push_back (u);
+        o["invitedUsers"] = us;
+
+        assert (call (st, http::verb::post, "/titles/1/invites",
+                      json::serialize (o), from).status == http::status::ok);
+      }
+
+      o["invitedUsers"] = json::array {300, 200};
+      assert (call (st, http::verb::post, "/titles/1/invites",
+                    json::serialize (o), from).status == http::status::ok);
+      assert (invites (300) == 0);
+      assert (invites (200) == 1);
+
+      // Now that one is picked up, there is room for one more.
+      //
+      o["invitedUsers"] = json::array {300, 301};
+      assert (call (st, http::verb::post, "/titles/1/invites",
+                    json::serialize (o), from).status == http::status::ok);
+      assert (invites (300) == 1);
+      assert (invites (301) == 0);
+    }
+
+    // The invitations nobody picked up and the activities nobody updated
+    // expire, but not before their time.
+    //
+    {
+      int64_t t (std::chrono::duration_cast<std::chrono::seconds> (
+                   now.time_since_epoch ()).count ());
+
+      json::object o;
+      o["connectionString"] = session;
+      assert (call (st, http::verb::put, "/titles/1/users/xuid(5)/activities",
+                    json::serialize (o)).status == http::status::ok);
+
+      prune_social_state (st, t + social_invite_for.count ());
+      assert (invites (201) == 1);
+      assert (activity_of (*db, 5));
+
+      prune_social_state (st, t + social_invite_for.count () + 1);
+      assert (invites (202) == 0);
+      assert (activity_of (*db, 5));
+
+      prune_social_state (st, t + social_activity_for.count () + 1);
+      assert (!activity_of (*db, 5));
+
+      // Bob's went with it (set at the same time); the tests below expect
+      // him in a game.
+      //
+      assert (!activity_of (*db, 3));
+      assert (call (st, http::verb::put, "/titles/1/users/xuid(3)/activities",
+                    json::serialize (o)).status == http::status::ok);
+    }
+
+    // The Xbox writes from one address are throttled, and not the others'.
+    //
+    {
+      json::object o;
+      o["connectionString"] = session;
+      const string body (json::serialize (o));
+
+      auto put = [&st, &body] (const string& host)
+      {
+        http_request rq (http::verb::put,
+                         "/titles/1/users/xuid(5)/activities",
+                         11);
+        rq.body () = body;
+
+        connection c;
+        c.host = host;
+
+        string_view p ("/titles/1/users/xuid(5)/activities");
+        optional<http_response> r (handle_social (st, c, rq, p, now));
+        assert (r);
+        return r->status;
+      };
+
+      for (uint32_t i (0); i != social_post_policy.max; ++i)
+        assert (put ("203.0.113.9") == http::status::ok);
+
+      assert (put ("203.0.113.9") == http::status::too_many_requests);
+      assert (put ("203.0.113.10") == http::status::ok);
+
+      // Once the window has passed, the address is welcome again.
+      //
+      prune_social_state (st, std::chrono::duration_cast<
+                            std::chrono::seconds> (
+                              now.time_since_epoch ()).count () +
+                          social_post_policy.window + 1);
+      assert (put ("203.0.113.9") == http::status::ok);
+    }
+  }
+
   // Test the long-poll.
   //
   {

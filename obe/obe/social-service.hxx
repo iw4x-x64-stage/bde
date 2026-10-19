@@ -9,6 +9,7 @@
 
 #include <obe/http.hxx>
 #include <obe/state.hxx>
+#include <obe/throttle.hxx>
 #include <libobe/storage.hxx>
 #include <libobe/database.hxx>
 #include <obe/connection.hxx>
@@ -35,7 +36,13 @@ namespace obe
   //
   // Note that IW4x identifies the players by what they claim to be (the
   // /iw4x/ interface names the user in the request body), which is all
-  // there is to go on.
+  // there is to go on. The activities and invitations are therefore bounded
+  // rather than authenticated: the session string and the number of people
+  // invited at once are capped at what the game sends, a sender has at most
+  // so many invitations waiting, the rows expire (see prune_social_state()),
+  // and the Xbox POSTs are throttled per client address (see
+  // social_post_policy). Everything the game does fits comfortably within
+  // these limits, so it never sees them; a flood of forged requests does.
   //
   // Return nullopt if the response is deferred (the long-poll), in which
   // case the connection is marked as waiting until the response is sent
@@ -72,12 +79,43 @@ namespace obe
   void
   note_user (service_state&, uint64_t user, const string& name, timestamp);
 
+  // Expire the invitations nobody picked up and the activities nobody
+  // updated, and forget the throttling windows that have ended. Call it
+  // periodically (every minute is plenty).
+  //
+  void
+  prune_social_state (service_state&, int64_t now);
+
   // The limits: the longest the long-poll waits, how long a user who stops
   // asking is considered online, and how many players a search finds.
   //
   constexpr std::chrono::seconds social_max_wait   {30};
   constexpr std::chrono::seconds social_online_for {45};
   const size_t                   social_max_found = 64;
+
+  // The bounds on what the Xbox activity and invitation requests store.
+  //
+  // A session string as the game writes it (the serialized address, the
+  // host's xuid, the security id and key, and the executable name, as JSON)
+  // is some 250 bytes. A lobby holds 18 players, so an invitation to more
+  // is not the game's; the users beyond are ignored. An invitation is to a
+  // game that is on now, and a recipient who is online picks it up within
+  // the long-poll's wait, so one that waited for minutes is to nobody. An
+  // activity is a session; the game replaces or deletes it when the player
+  // moves on and the sessions do not last for days, so one untouched for a
+  // day is a leftover (say, of a crash).
+  //
+  const size_t                   social_max_connection = 1024;
+  const size_t                   social_max_invited    = 18;
+  const size_t                   social_max_invites    = 64; // Per sender.
+  constexpr std::chrono::seconds social_invite_for     {300};
+  constexpr std::chrono::seconds social_activity_for   {86400};
+
+  // How many Xbox POSTs (activities and invitations) a client address may
+  // make in a window. A player makes a few a minute at most, and even a
+  // household behind one address stays well within.
+  //
+  const throttle_policy social_post_policy {60, 300};
 
   // A user's friend, requester, or requestee, with their name and whether
   // they are friends both ways.

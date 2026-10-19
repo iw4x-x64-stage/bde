@@ -384,7 +384,10 @@ namespace obe
       bump_watchers_of (st, u);
   }
 
-  static void
+  // Send the invitation, returning false if the sender has as many waiting
+  // already (renewing one they already sent is always allowed).
+  //
+  static bool
   send_invite (service_state& st,
                uint64_t from,
                uint64_t to,
@@ -408,13 +411,26 @@ namespace obe
     }
     else
     {
-      invite n {0, to, from, c, unix_time (now)};
-      db.persist (n);
+      // Count the sender's rows rather than keep a count view for it: there
+      // are at most social_max_invites of them and this runs once per
+      // (throttled) request.
+      //
+      size_t n (0);
+      for (const invite& x: db.query<invite> (query::from_id == from))
+      {
+        (void)x;
+        if (++n >= social_max_invites)
+          return false;
+      }
+
+      invite r {0, to, from, c, unix_time (now)};
+      db.persist (r);
     }
 
     t.commit ();
 
     bump (st.social, to);
+    return true;
   }
 
   // Return (and forget) the invitations to the user.
@@ -848,6 +864,18 @@ namespace obe
       return result (http::status::bad_request, "invalid request");
     };
 
+    // Whether this Xbox write is one too many from its client address (see
+    // social_post_policy). The game never gets here, so the refusal needs
+    // no explanation and does not count the time until it is accepted.
+    //
+    auto throttled = [&st, &c, &rq, now] ()
+    {
+      return throttle (st.social.throttles,
+                       client_address (c, rq),
+                       social_post_policy,
+                       unix_time (now)) != 0;
+    };
+
     // The Xbox friends list: /users/xuid(<id>)/people.
     //
     if (s.size () == 3 && s[0] == "users" && s[2] == "people")
@@ -909,15 +937,20 @@ namespace obe
       if (m != http::verb::put && m != http::verb::post)
         return empty (http::status::method_not_allowed);
 
+      if (throttled ())
+        return empty (http::status::too_many_requests);
+
       // Note that a session with placeholders or no session at all is
-      // accepted (the game does not care) but not published.
+      // accepted (the game does not care) but not published. Nor is one
+      // longer than the game writes, which is nobody's session.
       //
       if (optional<json::object> o = body ())
       {
         const json::value* v (o->if_contains ("connectionString"));
         const json::string* cs (v != nullptr ? v->if_string () : nullptr);
 
-        if (cs != nullptr && !cs->empty ())
+        if (cs != nullptr && !cs->empty () &&
+            cs->size () <= social_max_connection)
         {
           string x (cs->data (), cs->size ());
 
@@ -947,6 +980,9 @@ namespace obe
       if (!from)
         return empty (http::status::unauthorized);
 
+      if (throttled ())
+        return empty (http::status::too_many_requests);
+
       boost::system::error_code ec;
       json::value v (json::parse (rq.body (), ec));
 
@@ -963,7 +999,7 @@ namespace obe
       else
         cs = activity_of (db, from->user_id);
 
-      if (!cs || !usable_session (*cs))
+      if (!cs || cs->size () > social_max_connection || !usable_session (*cs))
         return empty ();
 
       if (const json::object* o = v.if_object ())
@@ -972,8 +1008,15 @@ namespace obe
 
         if (us != nullptr && us->is_array ())
         {
+          // The users beyond a lobby's worth are ignored, and so is the
+          // rest once the sender has their fill of invitations waiting.
+          //
+          size_t n (0);
           for (const json::value& x: us->get_array ())
           {
+            if (n++ == social_max_invited)
+              break;
+
             optional<uint64_t> to;
 
             if (const json::string* xs = x.if_string ())
@@ -983,8 +1026,8 @@ namespace obe
             else if (x.is_int64 () && x.get_int64 () >= 0)
               to = static_cast<uint64_t> (x.get_int64 ());
 
-            if (to)
-              send_invite (st, from->user_id, *to, *cs, now);
+            if (to && !send_invite (st, from->user_id, *to, *cs, now))
+              break;
           }
         }
       }
@@ -1231,5 +1274,35 @@ namespace obe
                          ws.end (),
                          [&c] (const social_waiter& w) {return w.c == &c;}),
               ws.end ());
+  }
+
+  void
+  prune_social_state (service_state& st, int64_t now)
+  {
+    database& db (*st.db);
+
+    // The expired invitations were never shown, so nobody's state changes
+    // when they go; the activities expired are of users not online (see
+    // social_activity_for), whose watchers see no activity either way.
+    //
+    try
+    {
+      odb::transaction t (db.begin ());
+
+      db.erase_query<invite> (
+        odb::query<invite>::created_at < now - social_invite_for.count ());
+
+      db.erase_query<activity> (
+        odb::query<activity>::updated_at < now - social_activity_for.count ());
+
+      t.commit ();
+    }
+    catch (const odb::exception& e)
+    {
+      cerr << "warning: unable to prune the social state: " << e.what ()
+           << endl;
+    }
+
+    prune_throttles (st.social.throttles, now);
   }
 }
