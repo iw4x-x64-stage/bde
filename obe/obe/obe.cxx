@@ -12,6 +12,7 @@
 #include <libobe/types.hxx>
 #include <libobe/utility.hxx>
 
+#include <libobe/crypto.hxx> // check_ciphers()
 #include <libobe/status.hxx>
 #include <libobe/email.hxx>
 #include <libobe/version.hxx>
@@ -185,6 +186,11 @@ namespace obe
     c.recordings = ops.recordings ();
     c.metrics_period = std::chrono::seconds (ops.metrics_period ());
     c.metrics_retention = std::chrono::days (ops.metrics_retention ());
+
+    // Better to learn now than with the first encrypted message that this
+    // OpenSSL lacks a cipher the protocol needs (see crypto.hxx).
+    //
+    check_ciphers ();
 
     path sf (ops.status ());
 

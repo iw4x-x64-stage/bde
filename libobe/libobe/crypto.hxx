@@ -20,6 +20,14 @@ namespace obe
     using runtime_error::runtime_error;
   };
 
+  // Make sure the ciphers the functions below use are available, throwing
+  // crypto_error if one is not (as on a host whose OpenSSL is built without
+  // the legacy DES), so that this is found out at startup rather than with
+  // the first message.
+  //
+  LIBOBE_SYMEXPORT void
+  check_ciphers ();
+
   // Fill the buffer with cryptographically secure random bytes.
   //
   LIBOBE_SYMEXPORT void

@@ -146,6 +146,16 @@ namespace obe
     return *r;
   }
 
+  void
+  check_ciphers ()
+  {
+    // Note that a static whose initialization threw is initialized again on
+    // the next call, so a failure here is not sticky.
+    //
+    des_ede3_cbc ();
+    aes_256_gcm ();
+  }
+
   // Encrypt or decrypt the whole number of blocks in place without padding.
   //
   static void
