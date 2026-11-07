@@ -806,12 +806,122 @@ namespace obe
     return nullopt;
   }
 
+  // Return the string cut to at most n bytes without splitting a UTF-8
+  // sequence.
+  //
+  static string
+  truncated (string s, size_t n)
+  {
+    if (s.size () <= n)
+      return s;
+
+    // Back up to the start of the sequence the cut would split.
+    //
+    while (n != 0 && (static_cast<unsigned char> (s[n]) & 0xc0) == 0x80)
+      --n;
+
+    s.resize (n);
+    return s;
+  }
+
+  // Return true if the string has a control character.
+  //
+  static bool
+  has_control (const string& s) noexcept
+  {
+    for (unsigned char c: s)
+    {
+      if (c < 0x20 || c == 0x7f)
+        return true;
+    }
+
+    return false;
+  }
+
+  // Return the query parameter value with the percent-encoding and the plus
+  // signs decoded.
+  //
+  static string
+  decoded (string_view s)
+  {
+    auto hex = [] (char c) -> int
+    {
+      if (c >= '0' && c <= '9') return c - '0';
+      if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+      if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+      return -1;
+    };
+
+    string r;
+    for (size_t i (0); i != s.size (); ++i)
+    {
+      int h, l;
+      if (s[i] == '%' && i + 2 < s.size () &&
+          (h = hex (s[i + 1])) >= 0 && (l = hex (s[i + 2])) >= 0)
+      {
+        r += static_cast<char> (h * 16 + l);
+        i += 2;
+      }
+      else
+        r += s[i] == '+' ? ' ' : s[i];
+    }
+
+    return r;
+  }
+
+  // Return true if the strings are equal, ASCII case aside.
+  //
+  static bool
+  equal_nocase (string_view a, string_view b) noexcept
+  {
+    if (a.size () != b.size ())
+      return false;
+
+    for (size_t i (0); i != a.size (); ++i)
+    {
+      auto l = [] (char c) {return c >= 'A' && c <= 'Z' ? c + 32 : c;};
+
+      if (l (a[i]) != l (b[i]))
+        return false;
+    }
+
+    return true;
+  }
+
+  // Drop the co-op sessions whose host has not refreshed them for long
+  // enough, clearing the activity they mirrored.
+  //
+  static void
+  expire_coop (service_state& st, int64_t now)
+  {
+    auto& m (st.social.coop);
+
+    for (auto i (m.begin ()); i != m.end (); )
+    {
+      if (now - i->second.refreshed < social_coop_for.count ())
+      {
+        ++i;
+        continue;
+      }
+
+      uint64_t u (i->first);
+      bool mirrored (i->second.join != "invite");
+      i = m.erase (i);
+
+      if (mirrored)
+        clear_activity (st, u);
+    }
+  }
+
   bool
   social_path (string_view p) noexcept
   {
     return p.starts_with ("/iw4x/social/")  ||
            p.starts_with ("/iw4x/friends/") ||
            p.starts_with ("/iw4x/invites/") ||
+           p.starts_with ("/iw4x/users/")   ||
+           p.starts_with ("/iw4x/activity/") ||
+           p.starts_with ("/iw4x/coop/")    ||
            p.starts_with ("/users/")        ||
            p.starts_with ("/titles/");
   }
@@ -1040,7 +1150,214 @@ namespace obe
     if (s.size () != 3 || s[0] != "iw4x")
       return result (http::status::not_found, "not found");
 
-    // The actions: /iw4x/friends/{request,accept,remove,search,join}.
+    // The name the user declares: PUT /iw4x/users/<who>. It is how the
+    // players that never authenticate (the singleplayer client) become
+    // known to the roster and the searches.
+    //
+    if (s[1] == "users")
+    {
+      if (m != http::verb::put)
+        return empty (http::status::method_not_allowed);
+
+      optional<uint64_t> u (parse_decimal (s[2]));
+      optional<json::object> o (body ());
+      optional<string> n (o ? member (*o, "name") : nullopt);
+
+      if (!u || !n || n->empty () || has_control (*n))
+        return bad_request ();
+
+      if (throttled ())
+        return empty (http::status::too_many_requests);
+
+      note_user (st, *u, truncated (move (*n), social_max_name), now);
+      return empty ();
+    }
+
+    // The co-op session the user hosts: PUT and DELETE
+    // /iw4x/activity/<who>.
+    //
+    if (s[1] == "activity")
+    {
+      optional<uint64_t> u (parse_decimal (s[2]));
+
+      if (!u)
+        return bad_request ();
+
+      if (m == http::verb::delete_)
+      {
+        if (throttled ())
+          return empty (http::status::too_many_requests);
+
+        // Note that the activity is cleared even if the session is gone
+        // already (it may have expired), which is what the client asks.
+        //
+        st.social.coop.erase (*u);
+        clear_activity (st, *u);
+        return empty ();
+      }
+
+      if (m != http::verb::put)
+        return empty (http::status::method_not_allowed);
+
+      optional<json::object> o (body ());
+
+      if (!o)
+        return bad_request ();
+
+      // The client sends every member as a string. The user must be the
+      // one in the path, as the platform has nothing else to tell who is
+      // asking.
+      //
+      optional<string> user (member (*o, "user")), kind (member (*o, "kind")),
+        connection (member (*o, "connection")), join (member (*o, "join"));
+
+      if (!user || parse_decimal (*user) != u || !kind || *kind != "coop" ||
+          !connection || connection->empty () ||
+          connection->size () > social_max_connection ||
+          !usable_session (*connection) ||
+          !join || (*join != "public" && *join != "friends" &&
+                    *join != "invite"))
+        return bad_request ();
+
+      optional<string> name (member (*o, "name")), map (member (*o, "map"));
+
+      if ((name && has_control (*name)) || (map && has_control (*map)))
+        return bad_request ();
+
+      // The rest is clamped rather than refused: a co-op session has two
+      // players and four difficulties, and the client sends nothing else.
+      //
+      auto number = [&o] (const char* k, uint64_t max, uint64_t def)
+      {
+        optional<string> v (member (*o, k));
+        optional<uint64_t> n (v ? parse_decimal (*v) : nullopt);
+        return static_cast<uint8_t> (min (n.value_or (def), max));
+      };
+
+      coop_session x;
+      x.name = truncated (name.value_or (string ()), social_max_name);
+      x.connection = move (*connection);
+      x.map = truncated (map.value_or (string ()), social_max_map);
+      x.join = move (*join);
+      x.difficulty = number ("difficulty", 3, 0);
+      x.max_players = max<uint8_t> (1, number ("max_players", 2, 2));
+      x.players = max<uint8_t> (1, min (number ("players", 2, 1),
+                                         x.max_players));
+      x.refreshed = unix_time (now);
+
+      if (throttled ())
+        return empty (http::status::too_many_requests);
+
+      // The friends' watch shows the host as joinable, and a join returns
+      // the connection, through the activity the Xbox route writes too
+      // (see activity_of()), unless the session is for the invited only.
+      //
+      if (x.join == "invite")
+        clear_activity (st, *u);
+      else
+        set_activity (st, *u, x.connection, now);
+
+      st.social.coop.insert_or_assign (*u, move (x));
+      return empty ();
+    }
+
+    // The co-op sessions a guest may join: GET /iw4x/coop/sessions
+    // ?map=&difficulty=&limit=.
+    //
+    if (s[1] == "coop")
+    {
+      if (s[2] != "sessions")
+        return result (http::status::not_found, "not found");
+
+      if (m != http::verb::get)
+        return empty (http::status::method_not_allowed);
+
+      optional<string> map;
+      if (optional<string_view> v = parameter (target, "map"))
+        map = decoded (*v);
+
+      optional<uint64_t> difficulty;
+      if (optional<string_view> v = parameter (target, "difficulty"))
+      {
+        difficulty = parse_decimal (*v);
+
+        if (!difficulty || *difficulty > 3)
+          return bad_request ();
+      }
+
+      size_t limit (social_coop_max_found);
+      if (optional<string_view> v = parameter (target, "limit"))
+      {
+        optional<uint64_t> x (parse_decimal (*v));
+
+        if (!x || *x == 0)
+          return bad_request ();
+
+        limit = min<uint64_t> (*x, social_coop_max_found);
+      }
+
+      int64_t t (unix_time (now));
+      expire_coop (st, t);
+
+      // The sessions open to anybody, the newest first. Those for friends
+      // are listed to nobody: the client does not say who is asking, so
+      // there is nobody to be a friend of. Those for the invited are never
+      // listed.
+      //
+      vector<pair<uint64_t, const coop_session*>> found;
+      for (const auto& p: st.social.coop)
+      {
+        const coop_session& x (p.second);
+
+        if (x.join != "public")
+          continue;
+
+        if (map && !map->empty () && !equal_nocase (x.map, *map))
+          continue;
+
+        if (difficulty && x.difficulty != *difficulty)
+          continue;
+
+        found.emplace_back (p.first, &x);
+      }
+
+      sort (found.begin (), found.end (),
+            [] (const auto& a, const auto& b)
+            {
+              return a.second->refreshed != b.second->refreshed
+                     ? a.second->refreshed > b.second->refreshed
+                     : a.first < b.first;
+            });
+
+      if (found.size () > limit)
+        found.resize (limit);
+
+      // The members are strings as the client reads them, and the body is
+      // never empty, which the client takes for a platform without sessions.
+      //
+      json::array ss;
+      for (const auto& f: found)
+      {
+        const coop_session& x (*f.second);
+
+        json::object o;
+        o["host"] = to_string (f.first);
+        o["name"] = x.name;
+        o["map"] = x.map;
+        o["difficulty"] = to_string (x.difficulty);
+        o["players"] = to_string (x.players);
+        o["max_players"] = to_string (x.max_players);
+        o["connection"] = x.connection;
+        o["age"] = to_string (t - x.refreshed);
+        ss.push_back (move (o));
+      }
+
+      json::object r;
+      r["sessions"] = move (ss);
+      return json_response (r);
+    }
+
+    // The actions: /iw4x/friends/{request,accept,remove,search,join,invite}.
     //
     if (m == http::verb::post && s[1] == "friends")
     {
@@ -1078,13 +1395,43 @@ namespace obe
 
       parties p (get<parties> (v));
 
+      auto mutual_friends = [&db, &p] ()
+      {
+        bool r (false);
+        for (const social_person& f: list_friends (db, p.user))
+          r = r || (f.id == p.other && f.mutual);
+
+        return r;
+      };
+
+      if (s[2] == "invite")
+      {
+        // Invite a friend to the session in the request, which is what
+        // the client does for its co-op game (the Xbox route does the
+        // same for the multiplayer one).
+        //
+        optional<string> c (member (*o, "connection"));
+
+        if (!c || c->empty () || c->size () > social_max_connection ||
+            !usable_session (*c))
+          return bad_request ();
+
+        if (!mutual_friends ())
+          return result (http::status::forbidden, "you are not friends");
+
+        if (!online (st.social, p.other, sn))
+          return result (http::status::not_found, "they are offline");
+
+        if (!send_invite (st, p.user, p.other, *c, now))
+          return result (http::status::too_many_requests,
+                         "too many invitations waiting");
+
+        return result (http::status::ok, "invited");
+      }
+
       if (s[2] == "join")
       {
-        bool mutual (false);
-        for (const social_person& f: list_friends (db, p.user))
-          mutual = mutual || (f.id == p.other && f.mutual);
-
-        if (!mutual)
+        if (!mutual_friends ())
           return result (http::status::forbidden, "you are not friends");
 
         if (!online (st.social, p.other, sn))
@@ -1323,6 +1670,16 @@ namespace obe
 
     for (uint64_t u: told)
       bump (st.social, u);
+
+    try
+    {
+      expire_coop (st, now);
+    }
+    catch (const odb::exception& e)
+    {
+      cerr << "warning: unable to expire the co-op sessions: " << e.what ()
+           << endl;
+    }
 
     prune_throttles (st.social.throttles, now);
   }

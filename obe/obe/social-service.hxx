@@ -31,8 +31,12 @@ namespace obe
   // the social state (friends with their presence, requests, and
   // invitations), which the client long-polls (GET /iw4x/social/<who>), the
   // friends and invitations (GET /iw4x/friends/<who> and /iw4x/invites/<who>),
-  // and the requests, acceptances, removals, searches, and joins (POST
-  // /iw4x/friends/{request,accept,remove,search,join}).
+  // and the requests, acceptances, removals, searches, joins, and
+  // invitations (POST /iw4x/friends/{request,accept,remove,search,join,
+  // invite}), the name a user declares (PUT /iw4x/users/<who>), and the
+  // singleplayer co-op sessions: a host advertises its session (PUT and
+  // DELETE /iw4x/activity/<who>) and a guest searches them (GET
+  // /iw4x/coop/sessions).
   //
   // Note that IW4x identifies the players by what they claim to be (the
   // /iw4x/ interface names the user in the request body), which is all
@@ -106,10 +110,22 @@ namespace obe
   // day is a leftover (say, of a crash).
   //
   const size_t                   social_max_connection = 1024;
+  const size_t                   social_max_name       = 63;
+  const size_t                   social_max_map        = 63;
   const size_t                   social_max_invited    = 18;
   const size_t                   social_max_invites    = 64; // Per sender.
   constexpr std::chrono::seconds social_invite_for     {300};
   constexpr std::chrono::seconds social_activity_for   {86400};
+
+  // How long a co-op session lives without its host refreshing it. The
+  // client refreshes every 30 seconds, so three missed refreshes mean the
+  // host is gone.
+  //
+  constexpr std::chrono::seconds social_coop_for {90};
+
+  // The most co-op sessions a search returns.
+  //
+  const size_t social_coop_max_found = 100;
 
   // How long a friend request waits to be accepted before it is forgotten
   // (the requester may ask again). A request costs its sender nothing and

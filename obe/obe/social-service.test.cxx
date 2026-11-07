@@ -562,6 +562,218 @@ main ()
     assert (lookup_users (*db, "dave smith") == vector<uint64_t> {16});
   }
 
+  // Test the names the clients declare, the invitations of the IW4x
+  // interface, and the co-op sessions.
+  //
+  {
+    st.social.throttles.clear ();
+
+    auto put = [&st] (const string& target, const string& body)
+    {
+      return call (st, http::verb::put, target, body);
+    };
+
+    // A user that never authenticated becomes known by declaring a name.
+    //
+    assert (lookup_users (*db, "Host Hal").empty ());
+    assert (put ("/iw4x/users/100", R"({"name":"Host Hal"})").status ==
+            http::status::ok);
+    assert (put ("/iw4x/users/101", R"({"name":"Guest Gus"})").status ==
+            http::status::ok);
+    assert (lookup_users (*db, "host hal") == vector<uint64_t> {100});
+
+    assert (put ("/iw4x/users/100", R"({"name":""})").status ==
+            http::status::bad_request);
+    assert (put ("/iw4x/users/100", "not json").status ==
+            http::status::bad_request);
+    assert (put ("/iw4x/users/x", R"({"name":"a"})").status ==
+            http::status::bad_request);
+    assert (call (st, http::verb::get, "/iw4x/users/100").status ==
+            http::status::method_not_allowed);
+
+    // The name is cut to its limit without splitting a character.
+    //
+    assert (put ("/iw4x/users/102",
+                 R"({"name":")" + string (62, 'a') + "\u00e9\u00e9\"}").
+            status == http::status::ok);
+    assert (lookup_users (*db, string (62, 'a')) == vector<uint64_t> {102});
+
+    // An invitation needs friends, and an invitee that is online.
+    //
+    const string session (R"({"sp_host_xuid":"0000000000000064"})");
+
+    auto invite = [&] ()
+    {
+      json::object o;
+      o["user"] = "100";
+      o["other"] = "101";
+      o["connection"] = session;
+      return call (st, http::verb::post, "/iw4x/friends/invite",
+                   json::serialize (o));
+    };
+
+    assert (invite ().status == http::status::forbidden);
+
+    assert (post (st, "request", R"({"user":"100","other":"101"})") ==
+            http::status::ok);
+    assert (post (st, "accept", R"({"user":"101","other":"100"})") ==
+            http::status::ok);
+
+    http_response r (invite ());
+    assert (r.status == http::status::not_found);
+    assert (object (r).at ("result").as_string () == "they are offline");
+
+    assert (call (st, http::verb::get, "/iw4x/friends/101").status ==
+            http::status::ok);
+
+    r = invite ();
+    assert (r.status == http::status::ok);
+    assert (object (r).at ("result").as_string () == "invited");
+
+    r = call (st, http::verb::get, "/iw4x/invites/101");
+    json::array is (object (r).at ("invites").as_array ());
+    assert (is.size () == 1);
+    assert (is[0].at ("connection").as_string () == session);
+
+    assert (post (st, "invite", R"({"user":"100","other":"101"})") ==
+            http::status::bad_request);
+
+    // The co-op sessions.
+    //
+    auto session_body = [&] (const string& user,
+                             const string& map,
+                             const string& difficulty,
+                             const string& join,
+                             const string& connection = string ())
+    {
+      json::object o;
+      o["user"] = user;
+      o["name"] = "Host Hal";
+      o["kind"] = "coop";
+      o["connection"] = connection.empty () ? session : connection;
+      o["map"] = map;
+      o["difficulty"] = difficulty;
+      o["players"] = "1";
+      o["max_players"] = "2";
+      o["join"] = join;
+      return json::serialize (o);
+    };
+
+    auto search = [&] (const string& query)
+    {
+      return object (call (st,
+                           http::verb::get,
+                           "/iw4x/coop/sessions?" + query));
+    };
+
+    // Nothing is hosted, which is an empty list rather than an empty body.
+    //
+    assert (search ("limit=10").at ("sessions").as_array ().empty ());
+
+    // The refusals.
+    //
+    assert (put ("/iw4x/activity/100",
+                 session_body ("101", "m", "2", "public")).status ==
+            http::status::bad_request);
+
+    assert (put ("/iw4x/activity/100",
+                 session_body ("100", "m", "2", "everyone")).status ==
+            http::status::bad_request);
+
+    assert (put ("/iw4x/activity/100",
+                 session_body ("100", "m", "2", "public", "x")).status ==
+            http::status::ok);
+
+    assert (call (st, http::verb::post, "/iw4x/activity/100").status ==
+            http::status::method_not_allowed);
+
+    assert (call (st, http::verb::delete_, "/iw4x/activity/100").status ==
+            http::status::ok);
+    assert (search ("limit=10").at ("sessions").as_array ().empty ());
+
+    // A public session is found, filtered by map (case aside, percent-
+    // decoded) and difficulty, and is the host's activity to the friends.
+    //
+    assert (put ("/iw4x/activity/100",
+                 session_body ("100", "mp_Museum Hall", "2", "public")).
+            status == http::status::ok);
+    assert (activity_of (*db, 100) == session);
+
+    json::array ss (search ("limit=10").at ("sessions").as_array ());
+    assert (ss.size () == 1);
+    assert (ss[0].at ("host").as_string () == "100");
+    assert (ss[0].at ("name").as_string () == "Host Hal");
+    assert (ss[0].at ("map").as_string () == "mp_Museum Hall");
+    assert (ss[0].at ("difficulty").as_string () == "2");
+    assert (ss[0].at ("players").as_string () == "1");
+    assert (ss[0].at ("max_players").as_string () == "2");
+    assert (ss[0].at ("connection").as_string () == session);
+    assert (ss[0].at ("age").as_string () == "0");
+
+    assert (search ("map=MP_museum%20hall&limit=1").at ("sessions").
+            as_array ().size () == 1);
+    assert (search ("map=other&limit=1").at ("sessions").as_array ().empty ());
+    assert (search ("difficulty=2&limit=1").at ("sessions").as_array ().
+            size () == 1);
+    assert (search ("difficulty=1&limit=1").at ("sessions").as_array ().
+            empty ());
+
+    assert (call (st, http::verb::get, "/iw4x/coop/sessions?limit=0").status ==
+            http::status::bad_request);
+    assert (call (st, http::verb::get,
+                  "/iw4x/coop/sessions?difficulty=4&limit=1").status ==
+            http::status::bad_request);
+
+    // Another host, listed newest first and cut to the limit.
+    //
+    assert (put ("/iw4x/activity/101",
+                 session_body ("101", "mp_Museum Hall", "2", "public")).
+            status == http::status::ok);
+
+    assert (search ("limit=10").at ("sessions").as_array ().size () == 2);
+    assert (search ("limit=1").at ("sessions").as_array ().size () == 1);
+
+    // The sessions for friends and for the invited are not listed, and the
+    // latter are not the friends' activity.
+    //
+    assert (put ("/iw4x/activity/100",
+                 session_body ("100", "mp_Museum Hall", "2", "friends")).
+            status == http::status::ok);
+    assert (search ("limit=10").at ("sessions").as_array ().size () == 1);
+    assert (activity_of (*db, 100));
+
+    assert (put ("/iw4x/activity/100",
+                 session_body ("100", "mp_Museum Hall", "2", "invite")).
+            status == http::status::ok);
+    assert (search ("limit=10").at ("sessions").as_array ().size () == 1);
+    assert (!activity_of (*db, 100));
+
+    // The session of a host that stops refreshing expires, and with it the
+    // activity.
+    //
+    {
+      st.social.throttles.clear ();
+
+      assert (put ("/iw4x/activity/100",
+                   session_body ("100", "mp_Museum Hall", "2", "public")).
+              status == http::status::ok);
+      assert (activity_of (*db, 100));
+
+      http_request rq (http::verb::get, "/iw4x/coop/sessions?limit=10", 11);
+      connection c;
+      timestamp later (now + social_coop_for - std::chrono::seconds (1));
+      optional<http_response> x (
+        handle_social (st, c, rq, "/iw4x/coop/sessions", later));
+      assert (x && object (*x).at ("sessions").as_array ().size () == 2);
+
+      later += std::chrono::seconds (1);
+      x = handle_social (st, c, rq, "/iw4x/coop/sessions", later);
+      assert (x && object (*x).at ("sessions").as_array ().empty ());
+      assert (!activity_of (*db, 100));
+      assert (!activity_of (*db, 101));
+    }
+  }
+
   // Test the unknown paths and methods.
   //
   assert (call (st, http::verb::get, "/iw4x/nothing/1").status ==

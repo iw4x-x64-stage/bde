@@ -52,6 +52,23 @@ namespace obe
     bool                     keep_alive;
   };
 
+  // A singleplayer co-op session its host advertises through the IW4x
+  // platform interface (see PUT /iw4x/activity/<host> in
+  // social-service.hxx). The strings are what the client sent, within the
+  // limits the service checks.
+  //
+  struct coop_session
+  {
+    string  name;
+    string  connection;
+    string  map;
+    string  join;       // public, friends, or invite.
+    uint8_t difficulty; // 0 to 3.
+    uint8_t players;
+    uint8_t max_players;
+    int64_t refreshed;  // Unix time of the last PUT.
+  };
+
   struct social_state
   {
     // Each user's social state revision, which changes whenever anything
@@ -73,6 +90,13 @@ namespace obe
     // Whether any revision changed since the waiters were last checked.
     //
     bool bumped = false;
+
+    // The co-op sessions by the xuid of their host. They are not persisted
+    // (a restart loses them, as the hosts refresh them within the
+    // heartbeat) and a session whose host stopped refreshing is dropped
+    // when it is read (see social_coop_for).
+    //
+    std::unordered_map<uint64_t, coop_session> coop;
 
     // The Xbox POSTs per client address (see social_post_policy).
     //
