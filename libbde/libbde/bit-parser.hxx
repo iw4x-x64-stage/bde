@@ -165,13 +165,6 @@ namespace bde
     uint64_t
     read (size_t n);
 
-    // Throw bit_parsing for the current position with the description
-    // formatted from the arguments.
-    //
-    template <formattable_argument... A>
-    [[noreturn]] void
-    fail (std::format_string<A...>, A&&...) const;
-
   private:
     span<const uint8_t> data_;
     const string        name_;
@@ -180,5 +173,3 @@ namespace bde
     bool                typed_;
   };
 }
-
-#include <libbde/bit-parser.txx>
