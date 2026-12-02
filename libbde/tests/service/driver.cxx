@@ -399,7 +399,7 @@ main (int argc, char* argv[])
       println ("error {}: {}", to_underlying (e.code), e.what ());
       return;
     }
-    catch (const bit_parsing& e)
+    catch (const invalid_bit_parsing& e)
     {
       println ("error {}: {}",
                to_underlying (lsg_error::parameter_parse_error),

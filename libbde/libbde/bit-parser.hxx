@@ -16,31 +16,33 @@ namespace bde
 {
   // The description is formatted from the arguments.
   //
-  class LIBBDE_SYMEXPORT bit_parsing: public std::runtime_error
+  class LIBBDE_SYMEXPORT invalid_bit_parsing: public std::runtime_error
   {
   public:
     template <formattable_argument... A>
-    bit_parsing (const string& n,
-                 uint64_t p,
-                 std::format_string<A...> f,
-                 A&&... a)
-      : bit_parsing (std::format (f, std::forward<A> (a)...), n, p) {}
+    invalid_bit_parsing (const string& n,
+                         uint64_t p,
+                         std::format_string<A...> f,
+                         A&&... a)
+      : invalid_bit_parsing (std::format (f, std::forward<A> (a)...), n, p) {}
 
     string name;
     uint64_t position; // Bit offset from the beginning of the buffer.
     string description;
 
   private:
-    bit_parsing (string description, const string& name, uint64_t position);
+    invalid_bit_parsing (string description,
+                         const string& name,
+                         uint64_t position);
   };
 
   // Parse a bit buffer (see <libbde/bit-types.hxx> for the format).
   //
   // The parser reads the header bit on construction and then returns the
   // values one by one with the next_*() functions, which verify the type
-  // tags if the buffer is type-checked and throw bit_parsing on any mismatch
-  // or if the buffer ends prematurely. After an exception the parser is in
-  // an unspecified state and should no longer be used.
+  // tags if the buffer is type-checked and throw invalid_bit_parsing on any
+  // mismatch or if the buffer ends prematurely. After an exception the parser
+  // is in an unspecified state and should no longer be used.
   //
   // The name is used in diagnostics (for example, the peer's endpoint).
   //
@@ -48,7 +50,7 @@ namespace bde
   {
   public:
     // Parse the buffer contained in the data, which should outlive the
-    // parser. Throw bit_parsing if the data is empty.
+    // parser. Throw invalid_bit_parsing if the data is empty.
     //
     bit_parser (span<const uint8_t> data, const string& name);
 

@@ -54,7 +54,7 @@ namespace bde
     session_info () = default;
 
     // Parse the information, taking the int32 values that follow the slot
-    // counts as the attributes. Throw bit_parsing on failure.
+    // counts as the attributes. Throw invalid_bit_parsing on failure.
     //
     explicit
     session_info (bit_parser&);

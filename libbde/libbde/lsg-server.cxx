@@ -354,7 +354,7 @@ namespace bde
       seed = in.next_uint32 ();
       in.next_bytes (d);
     }
-    catch (const bit_parsing& e)
+    catch (const invalid_bit_parsing& e)
     {
       throw task_error (lsg_error::protocol_error,
                         "invalid handshake: {}", e.description);
@@ -538,7 +538,7 @@ namespace bde
       else
         r.resize (8);
     }
-    catch (const bit_parsing& e)
+    catch (const invalid_bit_parsing& e)
     {
       LOG_WARNING (logger (),
                    "{}: warning: task {} failed: {}",

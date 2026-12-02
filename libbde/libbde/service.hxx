@@ -87,9 +87,9 @@ namespace bde
   // service's kind) for every task addressed to the service. The handler
   // parses the parameters from the input and serializes the results into
   // the output. To reply with an error it throws task_error, in which case
-  // the gateway discards whatever was serialized. A bit_parsing exception
-  // is replied to with lsg_error::parameter_parse_error. Any other exception
-  // closes the connection.
+  // the gateway discards whatever was serialized. An invalid_bit_parsing
+  // exception is replied to with lsg_error::parameter_parse_error. Any other
+  // exception closes the connection.
   //
   // When a connection closes, the gateway calls disconnect() on every
   // service so that they can drop the state tied to it (for example, the

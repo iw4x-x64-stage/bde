@@ -30,10 +30,10 @@ namespace bde
     auto check = [this, &in] (size_t n)
     {
       if (n == settings_.max_values)
-        throw bit_parsing (in.name (),
-                           in.position (),
-                           "more than {} values",
-                           settings_.max_values);
+        throw invalid_bit_parsing (in.name (),
+                                   in.position (),
+                                   "more than {} values",
+                                   settings_.max_values);
     };
 
     switch (op)

@@ -34,7 +34,7 @@ namespace bde
 
     performance_value (user_id u, int64_t v): user (u), value (v) {}
 
-    // Throw bit_parsing on failure.
+    // Throw invalid_bit_parsing on failure.
     //
     explicit
     performance_value (bit_parser&);

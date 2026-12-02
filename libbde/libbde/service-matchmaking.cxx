@@ -103,10 +103,10 @@ namespace bde
     while (p.peek () == bit_type::int32)
     {
       if (attributes.size () == max_attributes)
-        throw bit_parsing (p.name (),
-                           p.position (),
-                           "more than {} session attributes",
-                           max_attributes);
+        throw invalid_bit_parsing (p.name (),
+                                   p.position (),
+                                   "more than {} session attributes",
+                                   max_attributes);
 
       attributes.push_back (p.next_int32 ());
     }
@@ -263,10 +263,10 @@ namespace bde
     while (in.peek () == bit_type::int32)
     {
       if (ps.size () == session_info::max_attributes)
-        throw bit_parsing (in.name (),
-                           in.position (),
-                           "more than {} query parameters",
-                           session_info::max_attributes);
+        throw invalid_bit_parsing (in.name (),
+                                   in.position (),
+                                   "more than {} query parameters",
+                                   session_info::max_attributes);
 
       ps.push_back (in.next_int32 ());
     }

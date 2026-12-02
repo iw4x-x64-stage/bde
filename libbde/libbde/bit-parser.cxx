@@ -9,7 +9,7 @@ using namespace std;
 
 namespace bde
 {
-  // bit_parsing
+  // invalid_bit_parsing
   //
   static inline string
   message (const string& n, uint64_t p, const string& d)
@@ -19,8 +19,8 @@ namespace bde
       : std::format ("{}:{}: error: {}", n, p, d);
   }
 
-  bit_parsing::
-  bit_parsing (string d, const string& n, uint64_t p)
+  invalid_bit_parsing::
+  invalid_bit_parsing (string d, const string& n, uint64_t p)
     : std::runtime_error (message (n, p, d)),
       name (n), position (p), description (move (d))
   {
@@ -37,7 +37,7 @@ namespace bde
       typed_ (false)
   {
     if (d.empty ())
-      throw bit_parsing (name_, position_, "empty bit buffer");
+      throw invalid_bit_parsing (name_, position_, "empty bit buffer");
 
     typed_ = read (1) != 0;
   }
@@ -48,7 +48,9 @@ namespace bde
     LIBBDE_PRE (n <= 64);
 
     if (n > remaining ())
-      throw bit_parsing (name_, position_, "unexpected end of bit buffer");
+      throw invalid_bit_parsing (name_,
+                                 position_,
+                                 "unexpected end of bit buffer");
 
     // Gather the bits a byte (or less) at a time.
     //
@@ -94,7 +96,7 @@ namespace bde
     const bit_type a (static_cast<bit_type> (read (bit_type_size)));
 
     if (a != t)
-      throw bit_parsing (name_, p, "expected {} instead of {}", t, a);
+      throw invalid_bit_parsing (name_, p, "expected {} instead of {}", t, a);
   }
 
   bool bit_parser::
@@ -193,20 +195,20 @@ namespace bde
       const uint32_t re (next_uint32 ());
 
       if (rb != b || re != e)
-        throw bit_parsing (name_,
-                           p,
-                           "expected range [{} {}] instead of [{} {}]",
-                           b, e, rb, re);
+        throw invalid_bit_parsing (name_,
+                                   p,
+                                   "expected range [{} {}] instead of [{} {}]",
+                                   b, e, rb, re);
     }
 
     const uint64_t p (position_);
     const uint64_t v (b + read (bit_width (e - b)));
 
     if (v > e)
-      throw bit_parsing (name_,
-                         p,
-                         "ranged value {} out of range [{} {}]",
-                         v, b, e);
+      throw invalid_bit_parsing (name_,
+                                 p,
+                                 "ranged value {} out of range [{} {}]",
+                                 v, b, e);
 
     return static_cast<uint32_t> (v);
   }
@@ -225,10 +227,10 @@ namespace bde
         break;
 
       if (r.size () == max)
-        throw bit_parsing (name_,
-                           position_,
-                           "string longer than {} characters",
-                           max);
+        throw invalid_bit_parsing (name_,
+                                   position_,
+                                   "string longer than {} characters",
+                                   max);
 
       r += c;
     }
@@ -245,10 +247,10 @@ namespace bde
     const uint32_t n (next_uint32 ());
 
     if (n > max)
-      throw bit_parsing (name_,
-                         p,
-                         "blob of {} bytes larger than {} bytes",
-                         n, max);
+      throw invalid_bit_parsing (name_,
+                                 p,
+                                 "blob of {} bytes larger than {} bytes",
+                                 n, max);
 
     bytes r (n);
     next_bytes (r);
@@ -264,10 +266,10 @@ namespace bde
     const uint32_t n (next_uint32 ());
 
     if (n != r.size ())
-      throw bit_parsing (name_,
-                         p,
-                         "blob of {} bytes instead of {} bytes",
-                         n, r.size ());
+      throw invalid_bit_parsing (name_,
+                                 p,
+                                 "blob of {} bytes instead of {} bytes",
+                                 n, r.size ());
 
     next_bytes (r);
   }
@@ -286,7 +288,9 @@ namespace bde
     // Check upfront so that we don't fail half way through.
     //
     if (r.size () > remaining () / 8)
-      throw bit_parsing (name_, position_, "unexpected end of bit buffer");
+      throw invalid_bit_parsing (name_,
+                                 position_,
+                                 "unexpected end of bit buffer");
 
     for (uint8_t& b: r)
       b = static_cast<uint8_t> (read (8));

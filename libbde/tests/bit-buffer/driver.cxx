@@ -266,7 +266,7 @@ main (int argc, char* argv[])
     for (const string& l: lines)
       parse (p, l);
   }
-  catch (const bit_parsing& e)
+  catch (const invalid_bit_parsing& e)
   {
     println (cerr, "{}", e.what ());
     return 1;
