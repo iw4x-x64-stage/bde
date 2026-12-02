@@ -4,9 +4,8 @@
 #include <libbde/auth.hxx>
 
 #include <format>
-#include <limits>       // numeric_limits
-#include <charconv>     // from_chars
-#include <system_error> // errc
+#include <limits>   // numeric_limits
+#include <charconv> // from_chars
 
 #include <boost/json.hpp>
 
@@ -100,7 +99,7 @@ namespace bde
       uint64_t u;
       from_chars_result c (from_chars (s.data (), e, u));
 
-      if (c.ec == errc () && c.ptr == e)
+      if (c && c.ptr == e)
         r = u;
     }
 

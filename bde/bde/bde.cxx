@@ -267,7 +267,7 @@ namespace bde
         const char* e (b + tn.size ());
         const from_chars_result fr (from_chars (b, e, t));
 
-        if (!is_directory (td) || fr.ec != errc () || fr.ptr != e)
+        if (!is_directory (td) || !fr || fr.ptr != e)
         {
           LOG_ERROR (logger (),
                      "error: invalid publisher files title directory {}\n"

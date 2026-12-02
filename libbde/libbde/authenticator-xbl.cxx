@@ -404,8 +404,9 @@ namespace bde
     const string_view xs (string_member (*u, "xid", "user claims"));
 
     uint64_t xid (0);
-    if (auto [e, ec] = from_chars (xs.data (), xs.data () + xs.size (), xid);
-        ec != errc () || e != xs.data () + xs.size ())
+    const char* e (xs.data () + xs.size ());
+    if (from_chars_result r (from_chars (xs.data (), e, xid));
+        !r || r.ptr != e)
       throw invalid_input ("invalid token XUID '{}'", xs);
 
     if (const user_id k (xbl_user (x, y)); xid != to_underlying (k))
