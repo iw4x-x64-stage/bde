@@ -773,15 +773,14 @@ namespace bde
         if (!e)
           return;
 
-        // Network errors are routine (the client went away, etc), so we
-        // keep quiet about them.
-        //
         try
         {
           rethrow_exception (e);
         }
         catch (const boost::system::system_error&)
         {
+          // Ignore the network errors: they are routine (the client went
+          // away, etc) and logging them would only drown the real ones.
         }
         catch (const std::exception& x)
         {

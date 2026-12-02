@@ -221,15 +221,15 @@ namespace bde
 
       ~unlock ()
       {
-        // If this fails, then the connection is likely broken, in which
-        // case the server releases the lock when the session ends.
-        //
         try
         {
           execute (c, "SELECT pg_advisory_unlock ({})", migration_lock);
         }
         catch (const odb::exception&)
         {
+          // Nothing to do here since a destructor cannot throw. Besides, the
+          // connection is then likely broken, in which case the server
+          // releases the lock when the session ends.
         }
       }
     } u {*c};
