@@ -7,8 +7,6 @@ namespace bde
   void bit_parser::
   fail (std::format_string<A...> f, A&&... a) const
   {
-    throw bit_parsing (name_,
-                       position_,
-                       std::format (f, std::forward<A> (a)...));
+    throw bit_parsing (name_, position_, f, std::forward<A> (a)...);
   }
 }

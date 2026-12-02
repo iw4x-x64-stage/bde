@@ -32,8 +32,8 @@ namespace bde
       if (n == settings_.max_values)
         throw bit_parsing (in.name (),
                            in.position (),
-                           format ("more than {} values",
-                                   settings_.max_values));
+                           "more than {} values",
+                           settings_.max_values);
     };
 
     switch (op)

@@ -20,9 +20,9 @@ namespace bde
   }
 
   bit_parsing::
-  bit_parsing (const string& n, uint64_t p, const string& d)
+  bit_parsing (string d, const string& n, uint64_t p)
     : std::runtime_error (message (n, p, d)),
-      name (n), position (p), description (d)
+      name (n), position (p), description (move (d))
   {
   }
 

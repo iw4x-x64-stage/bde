@@ -105,8 +105,8 @@ namespace bde
       if (attributes.size () == max_attributes)
         throw bit_parsing (p.name (),
                            p.position (),
-                           format ("more than {} session attributes",
-                                   max_attributes));
+                           "more than {} session attributes",
+                           max_attributes);
 
       attributes.push_back (p.next_int32 ());
     }
@@ -265,8 +265,8 @@ namespace bde
       if (ps.size () == session_info::max_attributes)
         throw bit_parsing (in.name (),
                            in.position (),
-                           format ("more than {} query parameters",
-                                   session_info::max_attributes));
+                           "more than {} query parameters",
+                           session_info::max_attributes);
 
       ps.push_back (in.next_int32 ());
     }

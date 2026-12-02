@@ -14,16 +14,24 @@
 
 namespace bde
 {
+  // The description is formatted from the arguments.
+  //
   class LIBBDE_SYMEXPORT bit_parsing: public std::runtime_error
   {
   public:
-    bit_parsing (const string& name,
-                 uint64_t position,
-                 const string& description);
+    template <formattable_argument... A>
+    bit_parsing (const string& n,
+                 uint64_t p,
+                 std::format_string<A...> f,
+                 A&&... a)
+      : bit_parsing (std::format (f, std::forward<A> (a)...), n, p) {}
 
     string name;
     uint64_t position; // Bit offset from the beginning of the buffer.
     string description;
+
+  private:
+    bit_parsing (string description, const string& name, uint64_t position);
   };
 
   // Parse a bit buffer (see <libbde/bit-types.hxx> for the format).
