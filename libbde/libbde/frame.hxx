@@ -103,16 +103,24 @@ namespace bde
     bytes    payload;  // Plaintext (with padding if encrypted).
   };
 
+  // The description is formatted from the arguments.
+  //
   class LIBBDE_SYMEXPORT frame_parsing: public std::runtime_error
   {
   public:
-    frame_parsing (const string& name,
-                   uint64_t position,
-                   const string& description);
+    template <formattable_argument... A>
+    frame_parsing (const string& n,
+                   uint64_t p,
+                   std::format_string<A...> f,
+                   A&&... a)
+      : frame_parsing (std::format (f, std::forward<A> (a)...), n, p) {}
 
     string name;
     uint64_t position; // Byte offset of the frame in the stream.
     string description;
+
+  private:
+    frame_parsing (string description, const string& name, uint64_t position);
   };
 
   // Parse the client frames from the connection byte stream.
@@ -150,11 +158,6 @@ namespace bde
     //
     optional<frame>
     next (const frame_cipher*);
-
-  private:
-    template <formattable_argument... A>
-    [[noreturn]] void
-    fail (std::format_string<A...>, A&&...) const;
 
   private:
     const string name_;
@@ -205,5 +208,3 @@ namespace bde
     bytes& out_;
   };
 }
-
-#include <libbde/frame.txx>
