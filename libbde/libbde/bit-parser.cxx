@@ -21,7 +21,7 @@ namespace bde
 
   bit_parsing::
   bit_parsing (const string& n, uint64_t p, const string& d)
-    : runtime_error (message (n, p, d)),
+    : std::runtime_error (message (n, p, d)),
       name (n), position (p), description (d)
   {
   }

@@ -201,7 +201,7 @@ namespace bde
       {
         d = base64_decode (v);
       }
-      catch (const invalid_argument& e)
+      catch (const std::invalid_argument& e)
       {
         throw invalid_input ("invalid {}: '{}' member: {}",
                              what, n, e.what ());

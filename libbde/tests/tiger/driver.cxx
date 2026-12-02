@@ -60,9 +60,9 @@ main (int argc, char* argv[])
         v = stoul (l, &n);
 
         if (n != l.size () || v > UINT32_MAX)
-          throw invalid_argument ("trailing junk");
+          throw bde::invalid_argument ("trailing junk");
       }
-      catch (const logic_error&)
+      catch (const std::logic_error&)
       {
         println (cerr, "error: invalid value '{}'", l);
         return 1;

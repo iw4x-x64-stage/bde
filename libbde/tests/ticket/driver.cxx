@@ -21,7 +21,7 @@ static bytes
 parse_hex (const string& s)
 {
   if (s.size () % 2 != 0)
-    throw invalid_argument ("odd number of hex digits");
+    throw bde::invalid_argument ("odd number of hex digits");
 
   bytes r;
   for (size_t i (0); i != s.size (); i += 2)
@@ -30,7 +30,7 @@ parse_hex (const string& s)
     const unsigned long v (stoul (s.substr (i, 2), &n, 16));
 
     if (n != 2)
-      throw invalid_argument ("invalid hex digit");
+      throw bde::invalid_argument ("invalid hex digit");
 
     r.push_back (static_cast<uint8_t> (v));
   }
@@ -58,7 +58,7 @@ parse_array (const string& s)
   const bytes d (parse_hex (s));
 
   if (d.size () != N)
-    throw invalid_argument ("invalid binary data size");
+    throw bde::invalid_argument ("invalid binary data size");
 
   array<uint8_t, N> r;
   copy (d.begin (), d.end (), r.begin ());
@@ -140,7 +140,7 @@ main ()
       {
         uint64_t v;
         if (!(is >> v))
-          throw invalid_argument ("invalid integer");
+          throw bde::invalid_argument ("invalid integer");
         return v;
       };
 
@@ -208,10 +208,10 @@ main ()
         println ("{}", print ((c == "foreign" ? s2 : s1).open (d)));
       }
       else
-        throw invalid_argument ("unknown command '" + c + "'");
+        throw bde::invalid_argument ("unknown command '{}'", c);
     }
   }
-  catch (const invalid_argument& e)
+  catch (const std::invalid_argument& e)
   {
     println (cerr, "error: {}", e.what ());
     return 1;

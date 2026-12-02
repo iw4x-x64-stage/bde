@@ -91,7 +91,7 @@ namespace bde
     {
       d = base64url_decode (s);
     }
-    catch (const invalid_argument& e)
+    catch (const std::invalid_argument& e)
     {
       throw invalid_input ("invalid token {}: {}", what, e.what ());
     }
@@ -151,7 +151,7 @@ namespace bde
     {
       r = base64url_decode (string_member (jwk, n, "key"));
     }
-    catch (const invalid_argument& e)
+    catch (const std::invalid_argument& e)
     {
       throw invalid_input ("invalid token key {}: {}", n, e.what ());
     }
@@ -341,7 +341,7 @@ namespace bde
     {
       sig = base64url_decode (jws.substr (d2 + 1));
     }
-    catch (const invalid_argument& e)
+    catch (const std::invalid_argument& e)
     {
       throw invalid_input ("invalid token signature: {}", e.what ());
     }

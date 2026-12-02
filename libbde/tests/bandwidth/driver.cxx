@@ -60,7 +60,7 @@ static bytes
 parse_hex (const string& s)
 {
   if (s.size () % 2 != 0)
-    throw invalid_argument ("odd number of hex digits");
+    throw bde::invalid_argument ("odd number of hex digits");
 
   bytes r;
   for (size_t i (0); i != s.size (); i += 2)
@@ -212,7 +212,7 @@ main (int argc, char* argv[])
     is >> k >> c;
 
     if (is.fail ())
-      throw invalid_argument ("invalid line '" + l + "'");
+      throw bde::invalid_argument ("invalid line '{}'", l);
 
     if (k == "request")
     {
@@ -363,7 +363,7 @@ main (int argc, char* argv[])
       svc.disconnect (
         lsg_identity {user_id {c}, title, license_id {0}, c, {}});
     else
-      throw invalid_argument ("unknown command '" + k + "'");
+      throw bde::invalid_argument ("unknown command '{}'", k);
   };
 
   // Run the commands and the service until they are done.

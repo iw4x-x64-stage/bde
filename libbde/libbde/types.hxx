@@ -8,8 +8,10 @@
 #include <chrono>
 #include <vector>
 #include <string>
+#include <format>
 #include <memory>        // unique_ptr, shared_ptr
-#include <utility>       // pair
+#include <utility>       // pair, forward()
+#include <concepts>      // derived_from
 #include <cstddef>       // size_t, nullptr_t, byte
 #include <cstdint>       // uint{8,16,32,64}_t
 #include <istream>
@@ -20,7 +22,7 @@
 
 #include <ios>           // ios_base::failure
 #include <exception>     // exception
-#include <stdexcept>     // logic_error, invalid_argument, runtime_error
+#include <stdexcept>     // logic_error, invalid_argument, runtime_error, etc
 #include <system_error>
 
 namespace bde
@@ -69,13 +71,39 @@ namespace bde
   // Exceptions. While <exception> is included, there is no using for
   // std::exception -- use qualified.
   //
-  using std::logic_error;
-  using std::invalid_argument;
-  using std::runtime_error;
   using std::system_error;
   using io_error = std::ios_base::failure;
 
   using std::generic_category;
+
+  // Standard exception with the message formatted from the arguments, for
+  // example:
+  //
+  // throw invalid_argument ("invalid line '{}'", l);
+  //
+  // Note that an alias below doesn't match the std:: exception that the
+  // standard library throws. So catch the std:: type unless only we can
+  // throw it.
+  //
+  template <std::derived_from<std::exception> E>
+  class formattable_exception: public E
+  {
+  public:
+    template <std::formattable<char>... A>
+    explicit
+    formattable_exception (std::format_string<A...> f, A&&... a)
+      : E (std::format (f, std::forward<A> (a)...)) {}
+  };
+
+  using logic_error      = formattable_exception<std::logic_error>;
+  using invalid_argument = formattable_exception<std::invalid_argument>;
+  using domain_error     = formattable_exception<std::domain_error>;
+  using length_error     = formattable_exception<std::length_error>;
+  using out_of_range     = formattable_exception<std::out_of_range>;
+  using runtime_error    = formattable_exception<std::runtime_error>;
+  using range_error      = formattable_exception<std::range_error>;
+  using overflow_error   = formattable_exception<std::overflow_error>;
+  using underflow_error  = formattable_exception<std::underflow_error>;
 
   // <optional>
   //

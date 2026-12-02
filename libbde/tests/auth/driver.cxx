@@ -78,7 +78,7 @@ main ()
       {
         uint64_t v;
         if (!(is >> v) || v > UINT32_MAX)
-          throw invalid_argument ("invalid integer");
+          throw bde::invalid_argument ("invalid integer");
         return static_cast<uint32_t> (v);
       };
 
@@ -148,10 +148,10 @@ main ()
         println ("{}", to_hex (base64url_decode (rest ())));
       }
       else
-        throw invalid_argument ("unknown command '" + c + "'");
+        throw bde::invalid_argument ("unknown command '{}'", c);
     }
   }
-  catch (const invalid_argument& e)
+  catch (const std::invalid_argument& e)
   {
     println (cerr, "error: {}", e.what ());
     return 1;

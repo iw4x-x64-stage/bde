@@ -26,10 +26,7 @@ namespace bde
   class database_error: public runtime_error
   {
   public:
-    template <formattable_argument... A>
-    explicit
-    database_error (std::format_string<A...> f, A&&... a)
-      : runtime_error (std::format (f, std::forward<A> (a)...)) {}
+    using formattable_exception::formattable_exception;
   };
 
   // The PostgreSQL database connection parameters. The empty values (and

@@ -14,7 +14,7 @@
 
 namespace bde
 {
-  class LIBBDE_SYMEXPORT bit_parsing: public runtime_error
+  class LIBBDE_SYMEXPORT bit_parsing: public std::runtime_error
   {
   public:
     bit_parsing (const string& name,

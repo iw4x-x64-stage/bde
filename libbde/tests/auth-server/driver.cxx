@@ -53,10 +53,10 @@ public:
       co_return nullopt;
 
     if (token == "forged")
-      throw invalid_argument ("bad signature");
+      throw bde::invalid_argument ("bad signature");
 
     if (!token.starts_with ("user:"))
-      throw runtime_error ("platform unavailable");
+      throw bde::runtime_error ("platform unavailable");
 
     const size_t p (token.find (':', 5));
     assert (p != string::npos);

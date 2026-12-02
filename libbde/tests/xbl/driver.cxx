@@ -59,13 +59,13 @@ load_key (const char* f)
 
   FILE* s (fopen (f, "r"));
   if (s == nullptr)
-    throw runtime_error (string ("unable to open ") + f);
+    throw bde::runtime_error ("unable to open {}", f);
 
   r.pkey.reset (PEM_read_PrivateKey (s, nullptr, nullptr, nullptr));
   fclose (s);
 
   if (r.pkey == nullptr)
-    throw runtime_error (string ("unable to read key from ") + f);
+    throw bde::runtime_error ("unable to read key from {}", f);
 
   // The public key is the uncompressed point (0x04, x, y).
   //
@@ -75,7 +75,7 @@ load_key (const char* f)
                                        OSSL_PKEY_PARAM_PUB_KEY,
                                        pt.data (), pt.size (),
                                        &n) != 1 || n != 65 || pt[0] != 0x04)
-    throw runtime_error ("unable to get public key");
+    throw bde::runtime_error ("unable to get public key");
 
   copy (pt.begin () + 1, pt.begin () + 33, r.x.begin ());
   copy (pt.begin () + 33, pt.end (), r.y.begin ());
@@ -107,7 +107,7 @@ sign (const key& k, const string& d)
   EVP_MD_CTX_free (c);
 
   if (!ok)
-    throw runtime_error ("unable to sign");
+    throw bde::runtime_error ("unable to sign");
 
   const uint8_t* p (der.data ());
   ECDSA_SIG* s (d2i_ECDSA_SIG (nullptr, &p, static_cast<long> (n)));
@@ -273,7 +273,7 @@ main (int argc, char* argv[])
         assert (to_underlying (id->license) == 0);
         println ("user {} {}", to_underlying (id->user), id->user_name);
       }
-      catch (const invalid_argument& e)
+      catch (const std::invalid_argument& e)
       {
         println ("invalid: {}", e.what ());
       }
@@ -292,7 +292,7 @@ main (int argc, char* argv[])
       }
 
       if (!ov)
-        throw invalid_argument ("expected 'token' instead of '" + l + "'");
+        throw bde::invalid_argument ("expected 'token' instead of '{}'", l);
 
       const size_t p (l.find (' '));
       (*ov)[l.substr (0, p)] = p != string::npos ? l.substr (p + 1) : "";

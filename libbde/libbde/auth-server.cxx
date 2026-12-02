@@ -72,7 +72,7 @@ namespace bde
     {
       rq = auth_request (body);
     }
-    catch (const invalid_argument& e)
+    catch (const std::invalid_argument& e)
     {
       LOG_WARNING (logger (), "{}: warning: {}", n, e.what ());
       co_return auth_reply (auth_code::bad_request);
@@ -99,7 +99,7 @@ namespace bde
     {
       throw;
     }
-    catch (const invalid_argument& e)
+    catch (const std::invalid_argument& e)
     {
       LOG_WARNING (logger (),
                    "{}: warning: invalid platform token: {}",

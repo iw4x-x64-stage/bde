@@ -14,6 +14,7 @@
 #include <iostream>
 #include <stdexcept> // invalid_argument, runtime_error
 
+#include <libbde/types.hxx>
 #include <libbde/contract.hxx>
 
 #undef NDEBUG
@@ -96,7 +97,7 @@ increment (int x, int d, bool fail)
   LIBBDE_POST (r > x);
 
   if (fail)
-    throw runtime_error ("unwound");
+    throw bde::runtime_error ("unwound");
 
   r += d;
   return r;
@@ -117,7 +118,7 @@ struct counter
     value += d;
 
     if (fail)
-      throw runtime_error ("unwound");
+      throw bde::runtime_error ("unwound");
   }
 };
 
@@ -160,12 +161,12 @@ try
     c = argv[2];
 
     if (mode != "--report" && mode != "--returning")
-      throw invalid_argument ("unknown option '" + mode + "'");
+      throw bde::invalid_argument ("unknown option '{}'", mode);
   }
   else if (argc == 2)
     c = argv[1];
   else
-    throw invalid_argument ("case expected");
+    throw bde::invalid_argument ("case expected");
 
   // Install the handler, making sure the previous one is returned.
   //
@@ -197,7 +198,7 @@ try
     else if (c == "invariant-exit")   counter {}.add (-1, false);
     else if (c == "invariant-unwind") counter {}.add (-1, true);
     else
-      throw invalid_argument ("unknown case '" + c + "'");
+      throw bde::invalid_argument ("unknown case '{}'", c);
 
     println ("ok");
   }
@@ -209,12 +210,12 @@ try
       println ("{} '{}': {}",
                contract_kind_name (v.kind), v.expression, v.message);
   }
-  catch (const runtime_error& e)
+  catch (const std::runtime_error& e)
   {
     println ("{}", e.what ());
   }
 }
-catch (const invalid_argument& e)
+catch (const std::invalid_argument& e)
 {
   println (cerr, "error: {}", e.what ());
   return 1;

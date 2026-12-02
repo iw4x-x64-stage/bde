@@ -43,10 +43,7 @@ namespace bde
   class invalid_input: public invalid_argument
   {
   public:
-    template <formattable_argument... A>
-    explicit
-    invalid_input (std::format_string<A...> f, A&&... a)
-      : invalid_argument (std::format (f, std::forward<A> (a)...)) {}
+    using formattable_exception::formattable_exception;
   };
 
   // The enumerations with the to_string() function returning the

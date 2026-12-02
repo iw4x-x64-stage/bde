@@ -91,7 +91,7 @@ static bytes
 parse_hex (const string& s)
 {
   if (s.size () % 2 != 0)
-    throw invalid_argument ("odd number of hex digits");
+    throw bde::invalid_argument ("odd number of hex digits");
 
   bytes r;
   for (size_t i (0); i != s.size (); i += 2)
@@ -100,7 +100,7 @@ parse_hex (const string& s)
     const unsigned long v (stoul (s.substr (i, 2), &n, 16));
 
     if (n != 2)
-      throw invalid_argument ("invalid hex digit");
+      throw bde::invalid_argument ("invalid hex digit");
 
     r.push_back (static_cast<uint8_t> (v));
   }
@@ -127,7 +127,7 @@ blob_data (const string& s, const vector<bytes>& blobs)
     const size_t i (stoul (s.substr (1)));
 
     if (i >= blobs.size ())
-      throw invalid_argument ("no blob " + s);
+      throw bde::invalid_argument ("no blob {}", s);
 
     return blobs[i];
   }
@@ -156,7 +156,7 @@ serialize (bit_serializer& s, const string& l, const vector<bytes>& blobs)
   else if (t == "blob")   s.next_blob (blob_data (v, blobs));
   else if (t == "bytes")  s.next_bytes (parse_hex (v));
   else
-    throw invalid_argument ("unknown type '" + t + "'");
+    throw bde::invalid_argument ("unknown type '{}'", t);
 }
 
 // Print the values of the buffer as value lines, prefixed with the
@@ -187,7 +187,7 @@ print (span<const uint8_t> d, const string& prefix, vector<bytes>& blobs)
         break;
       }
       default:
-        throw invalid_argument (format ("unexpected {} in reply", *t));
+        throw bde::invalid_argument ("unexpected {} in reply", *t);
     }
 
     const char* n (*t == bit_type::boolean ? "bool"  :
@@ -457,7 +457,7 @@ main (int argc, char* argv[])
         }
 
         if (is.fail ())
-          throw invalid_argument ("invalid line '" + l + "'");
+          throw bde::invalid_argument ("invalid line '{}'", l);
       }
       else if (k == "publish")
       {
@@ -467,7 +467,7 @@ main (int argc, char* argv[])
         is >> n >> h;
 
         if (is.fail () || n.empty ())
-          throw invalid_argument ("invalid line '" + l + "'");
+          throw bde::invalid_argument ("invalid line '{}'", l);
 
         file_header r;
         await ([&files, &r, n, d = parse_hex (h)] () -> awaitable<void>
@@ -485,7 +485,7 @@ main (int argc, char* argv[])
 
     flush ();
   }
-  catch (const invalid_argument& e)
+  catch (const std::invalid_argument& e)
   {
     println (cerr, "error: {}", e.what ());
     return 1;

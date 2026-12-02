@@ -367,7 +367,7 @@ namespace bde
     {
       t = server_.sealer_.open (d);
     }
-    catch (const invalid_argument& e)
+    catch (const std::invalid_argument& e)
     {
       throw task_error (lsg_error::access_denied, "{}", e.what ());
     }
@@ -683,7 +683,7 @@ namespace bde
     {
       LOG_WARNING (logger (), "{}: warning: {}", name_, e.description);
     }
-    catch (const invalid_argument& e) // Prelude.
+    catch (const std::invalid_argument& e) // Prelude.
     {
       LOG_WARNING (logger (),
                    "{}: warning: invalid prelude: {}",

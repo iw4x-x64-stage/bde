@@ -43,7 +43,7 @@ static vector<uint8_t>
 parse_hex (const string& s)
 {
   if (s.size () % 2 != 0)
-    throw invalid_argument ("odd number of hex digits");
+    throw bde::invalid_argument ("odd number of hex digits");
 
   vector<uint8_t> r;
   for (size_t i (0); i != s.size (); i += 2)
@@ -52,7 +52,7 @@ parse_hex (const string& s)
     const unsigned long v (stoul (s.substr (i, 2), &n, 16));
 
     if (n != 2)
-      throw invalid_argument ("invalid hex digit");
+      throw bde::invalid_argument ("invalid hex digit");
 
     r.push_back (static_cast<uint8_t> (v));
   }
@@ -129,10 +129,10 @@ serialize (bit_serializer& s, const string& l)
   else if (t == "bytes")   s.next_bytes (parse_hex (rest (is)));
   else if (t == "type")    s.next_type (static_cast<bit_type> (u64 ()));
   else
-    throw invalid_argument ("unknown type '" + t + "'");
+    throw bde::invalid_argument ("unknown type '{}'", t);
 
   if (is.fail ())
-    throw invalid_argument ("invalid value line '" + l + "'");
+    throw bde::invalid_argument ("invalid value line '{}'", l);
 }
 
 // Parse the next value of the type in the line and print it in the value
@@ -188,7 +188,7 @@ parse (bit_parser& p, const string& l)
     v = format ("{}", n);
   }
   else
-    throw invalid_argument ("unknown type '" + t + "'");
+    throw bde::invalid_argument ("unknown type '{}'", t);
 
   if (v.empty ())
     println ("{}", t);
@@ -271,7 +271,7 @@ main (int argc, char* argv[])
     println (cerr, "{}", e.what ());
     return 1;
   }
-  catch (const invalid_argument& e)
+  catch (const std::invalid_argument& e)
   {
     println (cerr, "error: {}", e.what ());
     return 1;

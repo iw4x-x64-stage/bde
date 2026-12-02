@@ -76,7 +76,7 @@ namespace bde
   public:
     template <formattable_argument... A>
     task_error (lsg_error c, std::format_string<A...> f, A&&... a)
-      : runtime_error (std::format (f, std::forward<A> (a)...)), code (c) {}
+      : formattable_exception (f, std::forward<A> (a)...), code (c) {}
 
     lsg_error code;
   };

@@ -67,7 +67,7 @@ namespace bde
 
   frame_parsing::
   frame_parsing (const string& n, uint64_t p, const string& d)
-    : runtime_error (message (n, p, d)),
+    : std::runtime_error (message (n, p, d)),
       name (n), position (p), description (d)
   {
   }

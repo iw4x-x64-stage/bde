@@ -103,7 +103,7 @@ namespace bde
     bytes    payload;  // Plaintext (with padding if encrypted).
   };
 
-  class LIBBDE_SYMEXPORT frame_parsing: public runtime_error
+  class LIBBDE_SYMEXPORT frame_parsing: public std::runtime_error
   {
   public:
     frame_parsing (const string& name,

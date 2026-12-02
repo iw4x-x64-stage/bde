@@ -21,7 +21,7 @@ static bytes
 parse_hex (const string& s)
 {
   if (s.size () % 2 != 0)
-    throw invalid_argument ("odd number of hex digits");
+    throw bde::invalid_argument ("odd number of hex digits");
 
   bytes r;
   for (size_t i (0); i != s.size (); i += 2)
@@ -30,7 +30,7 @@ parse_hex (const string& s)
     const unsigned long v (stoul (s.substr (i, 2), &n, 16));
 
     if (n != 2)
-      throw invalid_argument ("invalid hex digit");
+      throw bde::invalid_argument ("invalid hex digit");
 
     r.push_back (static_cast<uint8_t> (v));
   }
@@ -88,7 +88,7 @@ main ()
       {
         uint64_t v;
         if (!(is >> v) || v > UINT32_MAX)
-          throw invalid_argument ("invalid integer");
+          throw bde::invalid_argument ("invalid integer");
         return static_cast<uint32_t> (v);
       };
 
@@ -103,7 +103,7 @@ main ()
       {
         const bytes k (hex ());
         if (k.size () != session_key ().size ())
-          throw invalid_argument ("invalid key size");
+          throw bde::invalid_argument ("invalid key size");
 
         session_key s;
         copy (k.begin (), k.end (), s.begin ());
@@ -117,7 +117,7 @@ main ()
       {
         const bytes d (hex ());
         if (d.size () != frame_prelude::size)
-          throw invalid_argument ("invalid prelude size");
+          throw bde::invalid_argument ("invalid prelude size");
 
         const frame_prelude p (
           span<const uint8_t, frame_prelude::size> (d.data (), d.size ()));
@@ -160,7 +160,7 @@ main ()
         println ("{}", to_hex (o));
       }
       else
-        throw invalid_argument ("unknown command '" + c + "'");
+        throw bde::invalid_argument ("unknown command '{}'", c);
     }
   }
   catch (const frame_parsing& e)
@@ -168,7 +168,7 @@ main ()
     println (cerr, "{}", e.what ());
     return 1;
   }
-  catch (const invalid_argument& e)
+  catch (const std::invalid_argument& e)
   {
     println (cerr, "error: {}", e.what ());
     return 1;
