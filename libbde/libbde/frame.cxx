@@ -55,7 +55,7 @@ namespace bde
     return "unknown frame type";
   }
 
-  // frame_parsing
+  // invalid_frame_parsing
   //
   static inline string
   message (const string& n, uint64_t p, const string& d)
@@ -65,8 +65,8 @@ namespace bde
       : format ("{}:{}: error: {}", n, p, d);
   }
 
-  frame_parsing::
-  frame_parsing (string d, const string& n, uint64_t p)
+  invalid_frame_parsing::
+  invalid_frame_parsing (string d, const string& n, uint64_t p)
     : std::runtime_error (message (n, p, d)),
       name (n), position (p), description (move (d))
   {
@@ -115,7 +115,7 @@ namespace bde
       const uint32_t n (load32 (d.data ()));
 
       if (n > max_size_)
-        throw frame_parsing (
+        throw invalid_frame_parsing (
           name_,
           position_,
           "frame of {} bytes exceeds maximum size of {} bytes",
@@ -148,7 +148,7 @@ namespace bde
         case 1:
         {
           if (c == nullptr)
-            throw frame_parsing (
+            throw invalid_frame_parsing (
               name_,
               position_,
               "encrypted frame before session key is established");
@@ -157,10 +157,10 @@ namespace bde
           //
           if (n < 5 + frame_cipher::block_size ||
               (n - 5) % frame_cipher::block_size != 0)
-            throw frame_parsing (name_,
-                                 position_,
-                                 "invalid encrypted frame size {}",
-                                 n);
+            throw invalid_frame_parsing (name_,
+                                         position_,
+                                         "invalid encrypted frame size {}",
+                                         n);
 
           r.encrypted = true;
           r.seed = load32 (f.data () + 1);
@@ -174,19 +174,20 @@ namespace bde
             c->authenticate (span (p).subspan (5)));
 
           if (!equal (m.begin (), m.end (), p.begin ()))
-            throw frame_parsing (name_,
-                                 position_,
-                                 "encrypted frame authentication failed");
+            throw invalid_frame_parsing (
+              name_,
+              position_,
+              "encrypted frame authentication failed");
 
           p.erase (p.begin (), p.begin () + 4);
           r.payload = move (p);
           break;
         }
         default:
-          throw frame_parsing (name_,
-                               position_,
-                               "invalid frame encryption flag {}",
-                               f[0]);
+          throw invalid_frame_parsing (name_,
+                                       position_,
+                                       "invalid frame encryption flag {}",
+                                       f[0]);
       }
 
       begin_ += 4 + n;

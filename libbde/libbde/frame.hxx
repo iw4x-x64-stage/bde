@@ -105,31 +105,34 @@ namespace bde
 
   // The description is formatted from the arguments.
   //
-  class LIBBDE_SYMEXPORT frame_parsing: public std::runtime_error
+  class LIBBDE_SYMEXPORT invalid_frame_parsing: public std::runtime_error
   {
   public:
     template <formattable_argument... A>
-    frame_parsing (const string& n,
-                   uint64_t p,
-                   std::format_string<A...> f,
-                   A&&... a)
-      : frame_parsing (std::format (f, std::forward<A> (a)...), n, p) {}
+    invalid_frame_parsing (const string& n,
+                           uint64_t p,
+                           std::format_string<A...> f,
+                           A&&... a)
+      : invalid_frame_parsing (
+          std::format (f, std::forward<A> (a)...), n, p) {}
 
     string name;
     uint64_t position; // Byte offset of the frame in the stream.
     string description;
 
   private:
-    frame_parsing (string description, const string& name, uint64_t position);
+    invalid_frame_parsing (string description,
+                           const string& name,
+                           uint64_t position);
   };
 
   // Parse the client frames from the connection byte stream.
   //
   // The data is appended as it arrives and the complete frames are then
   // extracted one by one with next(), which skips keepalives, decrypts and
-  // authenticates the encrypted frames, and throws frame_parsing if the
-  // stream is invalid. After an exception the stream is out of sync and the
-  // connection should be closed.
+  // authenticates the encrypted frames, and throws invalid_frame_parsing if
+  // the stream is invalid. After an exception the stream is out of sync and
+  // the connection should be closed.
   //
   // Note that the prelude is not part of the frame stream.
   //

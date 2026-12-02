@@ -163,7 +163,7 @@ main ()
         throw bde::invalid_argument ("unknown command '{}'", c);
     }
   }
-  catch (const frame_parsing& e)
+  catch (const invalid_frame_parsing& e)
   {
     println (cerr, "{}", e.what ());
     return 1;

@@ -679,7 +679,7 @@ namespace bde
         rethrow_exception (e.first_exception ());
       }
     }
-    catch (const frame_parsing& e)
+    catch (const invalid_frame_parsing& e)
     {
       LOG_WARNING (logger (), "{}: warning: {}", name_, e.description);
     }
