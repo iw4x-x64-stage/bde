@@ -19,17 +19,19 @@ namespace bde
   {
     LIBBDE_PRE (d.size () <= INT_MAX / 4 * 3);
 
-    // Every 3 bytes become 4 characters plus the terminating '\0' that
-    // EVP_EncodeBlock() writes.
+    // Every 3 bytes become 4 characters. Note that EVP_EncodeBlock() also
+    // writes the terminating '\0', which lands in the slot the string keeps
+    // past its size.
     //
-    string r ((d.size () + 2) / 3 * 4 + 1, '\0');
+    string r;
+    r.resize_and_overwrite ((d.size () + 2) / 3 * 4, [&d] (char* p, size_t)
+    {
+      return static_cast<size_t> (
+        EVP_EncodeBlock (reinterpret_cast<unsigned char*> (p),
+                         d.data (),
+                         static_cast<int> (d.size ())));
+    });
 
-    const int n (
-      EVP_EncodeBlock (reinterpret_cast<unsigned char*> (r.data ()),
-                       d.data (),
-                       static_cast<int> (d.size ())));
-
-    r.resize (static_cast<size_t> (n));
     return r;
   }
 
