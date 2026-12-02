@@ -205,13 +205,14 @@ namespace bde
       if (c == nullptr || EVP_PKEY_fromdata_init (c.get ()) != 1)
         throw_crypto_error ("unable to create key context");
 
-      EVP_PKEY* p (nullptr);
-      if (EVP_PKEY_fromdata (c.get (), &p, EVP_PKEY_PUBLIC_KEY, ps.get ()) != 1)
+      if (EVP_PKEY_fromdata (c.get (),
+                             out_ptr (k),
+                             EVP_PKEY_PUBLIC_KEY,
+                             ps.get ()) != 1)
       {
         ERR_clear_error ();
         throw invalid_input ("invalid token key: point not on curve");
       }
-      k.reset (p);
 
       pkey_ctx cc (EVP_PKEY_CTX_new_from_pkey (nullptr, k.get (), nullptr));
       if (cc == nullptr)
