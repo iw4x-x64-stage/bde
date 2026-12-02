@@ -307,7 +307,7 @@ namespace bde
 
     out.next_uint32 (static_cast<uint32_t> (r.size ()));
 
-    for (const auto& [k, si]: r)
+    for (const auto& [_, si]: r)
       si->serialize (out);
   }
 }

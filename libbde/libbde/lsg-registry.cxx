@@ -86,7 +86,7 @@ namespace bde
       return 0;
 
     size_t r (0);
-    for (auto& [c, s]: i->second)
+    for (auto& [_, s]: i->second)
     {
       if (s (p))
         ++r;

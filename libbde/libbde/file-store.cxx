@@ -89,7 +89,7 @@ namespace bde
         size_t limit)
   {
     vector<file_header> r;
-    for (const auto& [i, e]: files_)
+    for (const auto& [_, e]: files_)
     {
       if (r.size () == limit)
         break;

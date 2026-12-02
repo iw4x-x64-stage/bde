@@ -225,7 +225,7 @@ namespace bde
 
     if (identity_)
     {
-      for (const auto& [id, s]: server_.services_)
+      for (const auto& [_, s]: server_.services_)
         s.get ().disconnect (*identity_);
     }
   }
