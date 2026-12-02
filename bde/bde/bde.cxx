@@ -12,7 +12,7 @@
 #include <csignal>   // SIGINT, SIGTERM
 #include <fstream>
 #include <charconv>  // from_chars()
-#include <algorithm> // sort()
+#include <algorithm> // ranges::sort()
 #include <filesystem>
 #include <sstream>
 #include <utility>   // move()
@@ -54,6 +54,8 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::sort;
+
   namespace asio = boost::asio;
 
   using asio::ip::tcp;
@@ -247,7 +249,7 @@ namespace bde
       for (const directory_entry& e: directory_iterator (p))
         r.push_back (e.path ());
 
-      sort (r.begin (), r.end ());
+      sort (r);
       return r;
     };
 

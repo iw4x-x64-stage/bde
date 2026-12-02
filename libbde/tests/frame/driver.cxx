@@ -106,7 +106,7 @@ main ()
           throw bde::invalid_argument ("invalid key size");
 
         session_key s;
-        copy (k.begin (), k.end (), s.begin ());
+        ranges::copy (k, s.begin ());
         cipher.emplace (s);
       }
       else if (c == "iv")

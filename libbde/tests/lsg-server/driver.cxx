@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <ranges>    // views::reverse
 #include <concepts>  // invocable
 #include <utility>   // to_underlying()
 #include <iostream>
@@ -144,7 +145,7 @@ public:
     const span<const uint8_t> d (in.subspan (1, in[0]));
 
     out.push_back (in[0]);
-    out.insert (out.end (), d.rbegin (), d.rend ());
+    out.append_range (views::reverse (d));
 
     co_return;
   }
@@ -212,7 +213,7 @@ public:
   byte_task (uint8_t service, uint8_t op, span<const uint8_t> d)
   {
     bytes p {service, op};
-    p.insert (p.end (), d.begin (), d.end ());
+    p.append_range (d);
     co_await send (p);
   }
 
@@ -232,7 +233,7 @@ public:
     {
       append32 (static_cast<uint32_t> (p.size () + 1));
       b.push_back (0);
-      b.insert (b.end (), p.begin (), p.end ());
+      b.append_range (p);
     }
     else
     {
@@ -241,19 +242,19 @@ public:
       const size_t n ((p.size () + 11) & ~static_cast<size_t> (7));
 
       bytes pt (4);
-      pt.insert (pt.end (), p.begin (), p.end ());
+      pt.append_range (p);
       pt.resize (n, static_cast<uint8_t> (seed_));
 
       const frame_cipher::mac_type m (
         cipher_->authenticate (span (pt).subspan (5)));
-      copy (m.begin (), m.end (), pt.begin ());
+      ranges::copy (m, pt.begin ());
 
       cipher_->encrypt (seed_, pt);
 
       append32 (static_cast<uint32_t> (n + 5));
       b.push_back (1);
       append32 (seed_++);
-      b.insert (b.end (), pt.begin (), pt.end ());
+      b.append_range (pt);
     }
 
     co_await asio::async_write (socket_, asio::buffer (b), use_awaitable);
@@ -296,7 +297,7 @@ public:
     if (f[0] == 0)
     {
       type = f[1];
-      p.assign (f.begin () + 2, f.end ());
+      p.assign_range (span (f).subspan (2));
     }
     else
     {
@@ -305,13 +306,13 @@ public:
       const uint32_t seed (f[1] | f[2] << 8 | f[3] << 16 |
                            static_cast<uint32_t> (f[4]) << 24);
 
-      bytes pt (f.begin () + 5, f.end ());
+      bytes pt (from_range, span (f).subspan (5));
       cipher_->decrypt (seed, pt);
 
       assert (pt[0] == 0xef && pt[1] == 0xbe && pt[2] == 0xad && pt[3] == 0xde);
 
       type = pt[4];
-      p.assign (pt.begin () + 5, pt.end ());
+      p.assign_range (span (pt).subspan (5));
     }
 
     // Print it.

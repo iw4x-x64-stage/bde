@@ -16,6 +16,8 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::copy;
+
   namespace json = boost::json;
 
   // Parse the JSON text as an object. The what argument names the message
@@ -213,7 +215,7 @@ namespace bde
           what, n, d.size (), ticket_size);
 
       ticket_data r;
-      copy (d.begin (), d.end (), r.begin ());
+      copy (d, r.begin ());
       return r;
     };
 

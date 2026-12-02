@@ -77,8 +77,8 @@ load_key (const char* f)
                                        &n) != 1 || n != 65 || pt[0] != 0x04)
     throw bde::runtime_error ("unable to get public key");
 
-  copy (pt.begin () + 1, pt.begin () + 33, r.x.begin ());
-  copy (pt.begin () + 33, pt.end (), r.y.begin ());
+  ranges::copy (span (pt).subspan (1, 32), r.x.begin ());
+  ranges::copy (span (pt).subspan (33), r.y.begin ());
   return r;
 }
 

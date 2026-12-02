@@ -11,6 +11,9 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::count_if;
+  using std::ranges::stable_sort;
+
   // The search queries of the title.
   //
   // A query takes its parameters and the session's attributes and returns
@@ -200,7 +203,7 @@ namespace bde
       return p.second.connection == id.connection;
     };
 
-    if (ranges::count_if (sessions_, hosted) >=
+    if (count_if (sessions_, hosted) >=
         static_cast<ptrdiff_t> (settings_.max_hosted))
       throw task_error (lsg_error::permission_denied,
                         "more than {} hosted sessions",
@@ -296,9 +299,7 @@ namespace bde
         r.emplace_back (*k, &e.info);
     }
 
-    ranges::stable_sort (r,
-                         {},
-                         &pair<uint64_t, const session_info*>::first);
+    stable_sort (r, {}, &pair<uint64_t, const session_info*>::first);
 
     r.resize (min ({r.size (),
                     settings_.max_results,

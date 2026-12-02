@@ -17,6 +17,8 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::copy;
+
   // Little-endian packing of the ticket fields.
   //
   // The packer appends to a fixed-size buffer and the unpacker reads from
@@ -167,7 +169,7 @@ namespace bde
 
     {
       const span<const uint8_t> k (u.next (key.size ()));
-      copy (k.begin (), k.end (), key.begin ());
+      copy (k, key.begin ());
     }
   }
 
@@ -334,7 +336,7 @@ namespace bde
     r.user    = user_id {u.next<uint64_t> ()};
 
     const span<const uint8_t> k (u.next (r.key.size ()));
-    copy (k.begin (), k.end (), r.key.begin ());
+    copy (k, r.key.begin ());
 
     return r;
   }

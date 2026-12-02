@@ -61,7 +61,7 @@ parse_array (const string& s)
     throw bde::invalid_argument ("invalid binary data size");
 
   array<uint8_t, N> r;
-  copy (d.begin (), d.end (), r.begin ());
+  ranges::copy (d, r.begin ());
   return r;
 }
 

@@ -9,6 +9,9 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::find_if;
+  using std::ranges::count_if;
+
   // Return the timestamp as uint32 seconds since the epoch.
   //
   static uint32_t
@@ -127,11 +130,11 @@ namespace bde
       return owned (p) && p.second.file.header.name == n;
     };
 
-    auto i (ranges::find_if (files_, match));
+    auto i (find_if (files_, match));
 
     if (i == files_.end ())
     {
-      if (static_cast<size_t> (ranges::count_if (files_, owned)) >= limit)
+      if (static_cast<size_t> (count_if (files_, owned)) >= limit)
         co_return nullopt;
 
       const file_id id {++last_id_};

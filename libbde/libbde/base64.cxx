@@ -12,6 +12,8 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::replace;
+
   string
   base64_encode (span<const uint8_t> d)
   {
@@ -76,8 +78,8 @@ namespace bde
     while (!r.empty () && r.back () == '=')
       r.pop_back ();
 
-    ranges::replace (r, '+', '-');
-    ranges::replace (r, '/', '_');
+    replace (r, '+', '-');
+    replace (r, '/', '_');
     return r;
   }
 

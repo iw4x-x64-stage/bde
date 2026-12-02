@@ -20,6 +20,8 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::contains;
+
   namespace asio = boost::asio;
   namespace beast = boost::beast;
   namespace http = beast::http;
@@ -79,7 +81,7 @@ namespace bde
     }
 
     const vector<title_id>& ts (settings_.titles);
-    if (!ts.empty () && !ranges::contains (ts, rq->title))
+    if (!ts.empty () && !contains (ts, rq->title))
     {
       LOG_WARNING (logger (),
                    "{}: warning: title {} not served",

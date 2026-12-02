@@ -25,6 +25,9 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::copy;
+  using std::ranges::any_of;
+
   namespace json = boost::json;
 
   // The token prefix up to the user hash.
@@ -183,8 +186,8 @@ namespace bde
     {
       array<uint8_t, 65> pt;
       pt[0] = 0x04;
-      ranges::copy (x, pt.begin () + 1);
-      ranges::copy (y, pt.begin () + 33);
+      copy (x, pt.begin () + 1);
+      copy (y, pt.begin () + 33);
 
       param_bld b (OSSL_PARAM_BLD_new ());
       if (b == nullptr ||
@@ -419,7 +422,7 @@ namespace bde
 
     if (gtg.empty () ||
         gtg.size () > client_ticket::max_user_name ||
-        ranges::any_of (gtg, control))
+        any_of (gtg, control))
       throw invalid_input ("invalid token gamertag");
 
     return auth_identity {user_id {xid}, license_id {0}, string (gtg)};

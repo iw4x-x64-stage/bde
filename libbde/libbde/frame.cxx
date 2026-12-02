@@ -9,6 +9,8 @@ using namespace std;
 
 namespace bde
 {
+  using std::ranges::equal;
+
   static inline uint32_t
   load32 (const uint8_t* p) noexcept
   {
@@ -96,7 +98,7 @@ namespace bde
       begin_ = 0;
     }
 
-    buffer_.insert (buffer_.end (), d.begin (), d.end ());
+    buffer_.append_range (d);
   }
 
   optional<frame> frame_parser::
@@ -142,7 +144,7 @@ namespace bde
         {
           r.encrypted = false;
           r.seed = 0;
-          r.payload.assign (f.begin () + 1, f.end ());
+          r.payload.assign_range (f.subspan (1));
           break;
         }
         case 1:
@@ -165,7 +167,7 @@ namespace bde
           r.encrypted = true;
           r.seed = load32 (f.data () + 1);
 
-          bytes p (f.begin () + 5, f.end ());
+          bytes p (from_range, f.subspan (5));
           c->decrypt (r.seed, p);
 
           // Verify the MAC (see the format description for the range).
@@ -173,7 +175,7 @@ namespace bde
           const frame_cipher::mac_type m (
             c->authenticate (span (p).subspan (5)));
 
-          if (!equal (m.begin (), m.end (), p.begin ()))
+          if (!equal (m, span (p).first (m.size ())))
             throw invalid_frame_parsing (
               name_,
               position_,
@@ -206,7 +208,7 @@ namespace bde
     append32 (out_, static_cast<uint32_t> (p.size () + 2));
     out_.push_back (0);
     out_.push_back (static_cast<uint8_t> (t));
-    out_.insert (out_.end (), p.begin (), p.end ());
+    out_.append_range (p);
   }
 
   void frame_serializer::
@@ -231,7 +233,7 @@ namespace bde
 
     append32 (out_, server_magic);
     out_.push_back (static_cast<uint8_t> (t));
-    out_.insert (out_.end (), p.begin (), p.end ());
+    out_.append_range (p);
     out_.resize (b + n, 0);
 
     c.encrypt (seed, span (out_).subspan (b));

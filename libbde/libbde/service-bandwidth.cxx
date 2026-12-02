@@ -293,8 +293,8 @@ namespace bde
     append_uint16       (out, port);
 
     const address_v4::bytes_type ab (a->to_bytes ());
-    out.insert (out.end (), ab.begin (), ab.end ());
-    out.insert (out.end (), t.begin (), t.end ());
+    out.append_range (ab);
+    out.append_range (t);
   }
 
   awaitable<void> bandwidth_service::
