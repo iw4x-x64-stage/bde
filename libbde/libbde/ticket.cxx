@@ -137,7 +137,7 @@ namespace bde
       key (k)
   {
     LIBBDE_PRE (user_name.size () <= max_user_name);
-    LIBBDE_PRE (user_name.find ('\0') == string::npos);
+    LIBBDE_PRE (!user_name.contains ('\0'));
     LIBBDE_PRE (representable (issued) && representable (expires));
   }
 

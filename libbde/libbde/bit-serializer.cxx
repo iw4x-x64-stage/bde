@@ -149,7 +149,7 @@ namespace bde
   void bit_serializer::
   next_string (string_view s)
   {
-    LIBBDE_PRE (s.find ('\0') == string_view::npos);
+    LIBBDE_PRE (!s.contains ('\0'));
 
     next_type (bit_type::string);
 
