@@ -2,23 +2,22 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH AdditionRef-IW4x-Exception-1.1
 
 #include <map>
-#include <memory>   // unique_ptr
 #include <optional>
 #include <array>
 #include <print>
 #include <chrono>
 #include <string>
-#include <cstdio>    // fopen(), fclose()
 #include <cstdint>
 #include <utility>   // to_underlying()
+#include <fstream>
 #include <iostream>
+#include <iterator>  // istreambuf_iterator
 #include <exception> // exception_ptr, rethrow_exception()
 #include <stdexcept> // invalid_argument, runtime_error
 
-#include <openssl/ec.h>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <openssl/core_names.h>
+#include <libopenssl-cxx/pkey.hxx>
+#include <libopenssl-cxx/digest.hxx>
+#include <libopenssl-cxx/signature.hxx>
 
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/io_context.hpp>
@@ -39,46 +38,32 @@ static const int64_t fixed_now (1700000000);
 
 // The P-256 key pair.
 //
-struct pkey_deleter
-{
-  void
-  operator() (EVP_PKEY* p) const noexcept {EVP_PKEY_free (p);}
-};
-
 struct key
 {
-  unique_ptr<EVP_PKEY, pkey_deleter> pkey;
-  array<uint8_t, 32>                 x;
-  array<uint8_t, 32>                 y;
+  openssl::pkey      pkey;
+  array<uint8_t, 32> x;
+  array<uint8_t, 32> y;
 };
 
 static key
 load_key (const char* f)
 {
-  key r;
-
-  FILE* s (fopen (f, "r"));
-  if (s == nullptr)
+  ifstream s (f, ios::binary);
+  if (!s)
     throw bde::runtime_error ("unable to open {}", f);
 
-  r.pkey.reset (PEM_read_PrivateKey (s, nullptr, nullptr, nullptr));
-  fclose (s);
+  const string d (istreambuf_iterator<char> (s), {});
 
-  if (r.pkey == nullptr)
-    throw bde::runtime_error ("unable to read key from {}", f);
+  key r {openssl::pkey::load_private (d), {}, {}};
 
   // The public key is the uncompressed point (0x04, x, y).
   //
-  array<uint8_t, 65> pt;
-  size_t n;
-  if (EVP_PKEY_get_octet_string_param (r.pkey.get (),
-                                       OSSL_PKEY_PARAM_PUB_KEY,
-                                       pt.data (), pt.size (),
-                                       &n) != 1 || n != 65 || pt[0] != 0x04)
-    throw bde::runtime_error ("unable to get public key");
+  const string pt (r.pkey.raw_public ());
+  if (pt.size () != 65 || pt[0] != 0x04)
+    throw bde::runtime_error ("unexpected public key in {}", f);
 
-  ranges::copy (span (pt).subspan (1, 32), r.x.begin ());
-  ranges::copy (span (pt).subspan (33), r.y.begin ());
+  ranges::copy (as_uint8s (pt).subspan (1, 32), r.x.begin ());
+  ranges::copy (as_uint8s (pt).subspan (33), r.y.begin ());
   return r;
 }
 
@@ -87,37 +72,12 @@ load_key (const char* f)
 static bytes
 sign (const key& k, const string& d)
 {
-  EVP_MD_CTX* c (EVP_MD_CTX_new ());
-  assert (c != nullptr);
+  static const openssl::digest_algorithm sha256 ("SHA2-256");
 
-  size_t n (0);
-  bool ok (
-    EVP_DigestSignInit (
-      c, nullptr, EVP_sha256 (), nullptr, k.pkey.get ()) == 1 &&
-    EVP_DigestSign (c,
-                    nullptr, &n,
-                    reinterpret_cast<const uint8_t*> (d.data ()),
-                    d.size ()) == 1);
+  const string r (
+    openssl::ecdsa_raw_signature (openssl::sign (k.pkey, sha256, d), 32));
 
-  bytes der (n);
-  ok = ok && EVP_DigestSign (c,
-                             der.data (), &n,
-                             reinterpret_cast<const uint8_t*> (d.data ()),
-                             d.size ()) == 1;
-  EVP_MD_CTX_free (c);
-
-  if (!ok)
-    throw bde::runtime_error ("unable to sign");
-
-  const uint8_t* p (der.data ());
-  ECDSA_SIG* s (d2i_ECDSA_SIG (nullptr, &p, static_cast<long> (n)));
-  assert (s != nullptr);
-
-  bytes r (64);
-  BN_bn2binpad (ECDSA_SIG_get0_r (s), r.data (), 32);
-  BN_bn2binpad (ECDSA_SIG_get0_s (s), r.data () + 32, 32);
-  ECDSA_SIG_free (s);
-  return r;
+  return bytes (r.begin (), r.end ());
 }
 
 static string

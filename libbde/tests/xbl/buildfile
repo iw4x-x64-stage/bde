@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only WITH AdditionRef-IW4x-Exception-1.1
 
 import libs = libbde%lib{bde}
+import libs += libopenssl-cxx%lib{openssl-cxx}
 
 ./: exe{driver}: {hxx ixx txx cxx}{**} $libs testscript
 
