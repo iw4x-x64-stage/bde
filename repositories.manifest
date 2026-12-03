@@ -17,3 +17,11 @@ trust: 70:64:FE:E4:E0:F3:60:F1:B4:51:E1:FA:12:5C:E0:B3:DB:DF:96:33:39:B9:2E:E5:C
 :
 role: prerequisite
 location: https://github.com/iw4x-x64-stage/libopenssl-cxx.git#main
+
+# The libbase64 repository, which the base64 encoding comes from. It is
+# consumed from its git repository until it is published to a package
+# repository.
+#
+:
+role: prerequisite
+location: https://github.com/iw4x-x64-stage/libbase64.git#main

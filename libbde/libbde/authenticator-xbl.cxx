@@ -14,7 +14,9 @@
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 
-#include <libbde/base64.hxx>
+#include <libbase64/encoder.hxx>
+#include <libbase64/decoder.hxx>
+
 #include <libbde/ticket.hxx> // client_ticket::max_user_name
 #include <libbde/contract.hxx>
 
@@ -44,16 +46,34 @@ namespace bde
     return r;
   }
 
+  // The token parts are base64url-encoded without padding (RFC 7515, 2).
+  //
+  static string
+  url_decode (string_view s)
+  {
+    return base64::decode (s,
+                           base64::encoding::base64url,
+                           base64::padding::omitted);
+  }
+
+  static string
+  url_encode (span<const uint8_t> d)
+  {
+    return base64::encode (as_chars (d),
+                           base64::encoding::base64url,
+                           base64::padding::omitted);
+  }
+
   // Parse the base64url-encoded JSON object. Throw invalid_argument if it
   // is not one.
   //
   static json::object
   parse_object (string_view s, const char* what)
   {
-    bytes d;
+    string d;
     try
     {
-      d = base64url_decode (s);
+      d = url_decode (s);
     }
     catch (const std::invalid_argument& e)
     {
@@ -61,10 +81,7 @@ namespace bde
     }
 
     boost::system::error_code ec;
-    json::value v (
-      json::parse (string_view (reinterpret_cast<const char*> (d.data ()),
-                                d.size ()),
-                   ec));
+    json::value v (json::parse (d, ec));
 
     if (ec)
       throw invalid_input ("invalid token {}: {}", what, ec.message ());
@@ -110,21 +127,21 @@ namespace bde
   static bytes
   coordinate (const json::object& jwk, string_view n)
   {
-    bytes r;
+    string d;
     try
     {
-      r = base64url_decode (string_member (jwk, n, "key"));
+      d = url_decode (string_member (jwk, n, "key"));
     }
     catch (const std::invalid_argument& e)
     {
       throw invalid_input ("invalid token key {}: {}", n, e.what ());
     }
 
-    if (r.size () != 32)
+    if (d.size () != 32)
       throw invalid_input ("invalid token key {}: {} bytes instead of 32",
-                           n, r.size ());
+                           n, d.size ());
 
-    return r;
+    return bytes (d.begin (), d.end ());
   }
 
   // Return the P-256 public key with the coordinates. Throw invalid_argument
@@ -158,7 +175,7 @@ namespace bde
   verify_signature (span<const uint8_t> x,
                     span<const uint8_t> y,
                     string_view data,
-                    span<const uint8_t> sig)
+                    string_view sig)
   {
     if (sig.size () != 64)
       throw invalid_input ("invalid token signature: {} bytes instead of 64",
@@ -170,7 +187,7 @@ namespace bde
     if (!openssl::verify (public_key (x, y),
                           sha256 (),
                           data,
-                          openssl::ecdsa_der_signature (as_chars (sig))))
+                          openssl::ecdsa_der_signature (sig)))
       throw invalid_input ("invalid token signature");
   }
 
@@ -183,8 +200,8 @@ namespace bde
     // order without whitespace (RFC 7638, section 3.2).
     //
     const string m (format (R"({{"crv":"P-256","kty":"EC","x":"{}","y":"{}"}})",
-                            base64url_encode (x),
-                            base64url_encode (y)));
+                            url_encode (x),
+                            url_encode (y)));
 
     const string h (openssl::digest (sha256 (), m));
 
@@ -241,10 +258,10 @@ namespace bde
     const bytes x (coordinate (jwk, "x"));
     const bytes y (coordinate (jwk, "y"));
 
-    bytes sig;
+    string sig;
     try
     {
-      sig = base64url_decode (jws.substr (d2 + 1));
+      sig = url_decode (jws.substr (d2 + 1));
     }
     catch (const std::invalid_argument& e)
     {

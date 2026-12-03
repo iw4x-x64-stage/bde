@@ -22,6 +22,7 @@ import intf_libs += libquill%lib{quill}
 import intf_libs += libopenssl-cxx%lib{openssl-cxx}
 
 import impl_libs  = libboost-json%lib{boost_json}
+import impl_libs += libbase64%lib{base64}
 import impl_libs += libboost-beast%lib{boost_beast}
 
 # The PostgreSQL stores use ODB, which is kept out of the public headers.

@@ -9,7 +9,8 @@
 
 #include <boost/json.hpp>
 
-#include <libbde/base64.hxx>
+#include <libbase64/encoder.hxx>
+#include <libbase64/decoder.hxx>
 
 using namespace std;
 
@@ -197,10 +198,10 @@ namespace bde
     {
       const string_view v (string_member (o, n, what));
 
-      bytes d;
+      string d;
       try
       {
-        d = base64_decode (v);
+        d = base64::decode (v);
       }
       catch (const std::invalid_argument& e)
       {
@@ -214,7 +215,7 @@ namespace bde
           what, n, d.size (), ticket_size);
 
       ticket_data r;
-      copy (d, r.begin ());
+      copy (as_uint8s (d), r.begin ());
       return r;
     };
 
@@ -249,8 +250,8 @@ namespace bde
       e["dpi"] = grant->platform;
 
       o["iv_seed"] = grant->iv_seed;
-      o["client_ticket"] = base64_encode (grant->client);
-      o["server_ticket"] = base64_encode (grant->server);
+      o["client_ticket"] = base64::encode (as_chars (grant->client));
+      o["server_ticket"] = base64::encode (as_chars (grant->server));
       o["extra_data"] = boost::json::serialize (e);
     }
 

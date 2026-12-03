@@ -91,14 +91,14 @@ invalid: invalid token key: point not on curve
 invalid: invalid token key x: 3 bytes instead of 32
 invalid: invalid token claims: object expected
 invalid: invalid token claims: integer nbf expected
-invalid: invalid token header: invalid base64 character
+invalid: invalid token header: invalid character '!' at offset 0
 invalid: invalid token header: syntax error
 invalid: invalid token header: string alg expected
 invalid: unsupported token key type
-invalid: invalid token key x: invalid base64 character
+invalid: invalid token key x: invalid character '!' at offset 0
 invalid: invalid token signature form
 invalid: invalid token signature form
-invalid: invalid token signature: invalid base64 character
+invalid: invalid token signature: invalid character '!' at offset 0
 EOO
 
 : signature

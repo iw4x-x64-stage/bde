@@ -3,6 +3,7 @@
 
 import libs = libbde%lib{bde}
 import libs += libopenssl-cxx%lib{openssl-cxx}
+import libs += libbase64%lib{base64}
 
 ./: exe{driver}: {hxx ixx txx cxx}{**} $libs testscript
 

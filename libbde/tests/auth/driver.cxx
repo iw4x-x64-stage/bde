@@ -8,28 +8,15 @@
 #include <iostream>
 #include <stdexcept> // invalid_argument
 
+#include <libbase64/encoder.hxx>
+
 #include <libbde/auth.hxx>
-#include <libbde/base64.hxx>
 
 #undef NDEBUG
 #include <cassert>
 
 using namespace std;
 using namespace bde;
-
-static string
-to_hex (span<const uint8_t> d)
-{
-  static const char map[] = "0123456789abcdef";
-
-  string r;
-  for (uint8_t b: d)
-  {
-    r += map[b >> 4];
-    r += map[b & 0x0f];
-  }
-  return r;
-}
 
 // Usage: argv[0]
 //
@@ -47,13 +34,9 @@ to_hex (span<const uint8_t> d)
 //                           Print the grant reply JSON with the client and
 //                           server tickets consisting of bytes 0 to 127 and
 //                           127 to 0, respectively.
-// encode <hex>              Print the data in base64.
-// decode <base64>           Print the base64 data in hex.
-// encode-url <hex>          Print the data in base64url.
-// decode-url <base64url>    Print the base64url data in hex.
 //
-// Integers are decimal. The JSON and base64 arguments extend to the end of
-// the line. On error print it to stderr and exit with the non-zero status.
+// Integers are decimal. The JSON arguments extend to the end of the line.
+// On error print it to stderr and exit with the non-zero status.
 //
 int
 main ()
@@ -102,8 +85,8 @@ main ()
           println ("{} {} {} {}\n{}\n{}",
                    r.code,
                    g->iv_seed, g->sandbox, g->platform,
-                   base64_encode (g->client),
-                   base64_encode (g->server));
+                   base64::encode (as_chars (g->client)),
+                   base64::encode (as_chars (g->server)));
         else
           println ("{}", r.code);
       }
@@ -124,28 +107,6 @@ main ()
         }
 
         println ("{}", auth_reply (move (g)).json ());
-      }
-      else if (c == "encode" || c == "encode-url")
-      {
-        string h;
-        is >> h;
-
-        bytes d;
-        for (size_t i (0); i + 1 < h.size (); i += 2)
-          d.push_back (static_cast<uint8_t> (stoul (h.substr (i, 2),
-                                                    nullptr,
-                                                    16)));
-
-        println ("{}",
-                 c == "encode" ? base64_encode (d) : base64url_encode (d));
-      }
-      else if (c == "decode")
-      {
-        println ("{}", to_hex (base64_decode (rest ())));
-      }
-      else if (c == "decode-url")
-      {
-        println ("{}", to_hex (base64url_decode (rest ())));
       }
       else
         throw bde::invalid_argument ("unknown command '{}'", c);

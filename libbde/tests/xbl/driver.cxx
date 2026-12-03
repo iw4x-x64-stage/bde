@@ -19,10 +19,11 @@
 #include <libopenssl-cxx/digest.hxx>
 #include <libopenssl-cxx/signature.hxx>
 
+#include <libbase64/encoder.hxx>
+
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/io_context.hpp>
 
-#include <libbde/base64.hxx>
 #include <libbde/authenticator-xbl.hxx>
 
 #undef NDEBUG
@@ -69,22 +70,23 @@ load_key (const char* f)
 
 // Return the ES256 signature of the data in the JWS form (r and s).
 //
-static bytes
+static string
 sign (const key& k, const string& d)
 {
   static const openssl::digest_algorithm sha256 ("SHA2-256");
 
-  const string r (
-    openssl::ecdsa_raw_signature (openssl::sign (k.pkey, sha256, d), 32));
-
-  return bytes (r.begin (), r.end ());
+  return openssl::ecdsa_raw_signature (openssl::sign (k.pkey, sha256, d),
+                                       32);
 }
 
+// Return the data base64url-encoded without padding, as in the token.
+//
 static string
-encode (const string& s)
+encode (string_view s)
 {
-  return base64url_encode (
-    span (reinterpret_cast<const uint8_t*> (s.data ()), s.size ()));
+  return base64::encode (s,
+                         base64::encoding::base64url,
+                         base64::padding::omitted);
 }
 
 // Usage: argv[0] <key> [--xuid|--authenticator]
@@ -166,8 +168,8 @@ main (int argc, char* argv[])
         h = format (R"({{"alg":"{}","jwk":{{"kty":"EC","crv":"P-256",)"
                     R"("x":"{}","y":"{}"}}}})",
                     value ("alg", "ES256"),
-                    value ("x", base64url_encode (k.x)),
-                    base64url_encode (k.y));
+                    value ("x", encode (as_chars (k.x))),
+                    encode (as_chars (k.y)));
 
       if (c.empty ())
       {
@@ -189,7 +191,7 @@ main (int argc, char* argv[])
 
       string s (value ("signature", ""));
       if (s.empty ())
-        s = base64url_encode (sign (k, d));
+        s = encode (sign (k, d));
 
       string jws (d + '.' + s);
 

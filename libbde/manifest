@@ -25,5 +25,6 @@ depends: libodb ~2.6.0
 depends: libodb-pgsql ~2.6.0
 depends: libquill ^13.0.0
 depends: libopenssl-cxx ^0.1.0-a.0.1
+depends: libbase64 ^0.1.0-a.0.1
 depends: * odb ~2.6.0 ? ($config.libbde.develop)
 builds: default
