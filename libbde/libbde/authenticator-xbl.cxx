@@ -6,19 +6,16 @@
 #include <format>
 #include <charconv> // from_chars()
 
-#include <openssl/ec.h>
-#include <openssl/err.h>
-#include <openssl/evp.h>
-#include <openssl/sha.h>
-#include <openssl/core_names.h>
-#include <openssl/param_build.h>
+#include <libopenssl-cxx/pkey.hxx>
+#include <libopenssl-cxx/types.hxx>
+#include <libopenssl-cxx/digest.hxx>
+#include <libopenssl-cxx/signature.hxx>
 
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 
 #include <libbde/base64.hxx>
 #include <libbde/ticket.hxx> // client_ticket::max_user_name
-#include <libbde/openssl.hxx>
 #include <libbde/contract.hxx>
 
 using namespace std;
@@ -38,50 +35,14 @@ namespace bde
   //
   static const uint64_t xuid_shape (0x0009000000000000ULL);
 
-  // Owning OpenSSL handles.
+  // Return the token digest, which we fetch once.
   //
-  struct pkey_deleter
+  static const openssl::digest_algorithm&
+  sha256 ()
   {
-    void
-    operator() (EVP_PKEY* p) const noexcept {EVP_PKEY_free (p);}
-  };
-
-  struct pkey_ctx_deleter
-  {
-    void
-    operator() (EVP_PKEY_CTX* p) const noexcept {EVP_PKEY_CTX_free (p);}
-  };
-
-  struct md_ctx_deleter
-  {
-    void
-    operator() (EVP_MD_CTX* p) const noexcept {EVP_MD_CTX_free (p);}
-  };
-
-  struct param_bld_deleter
-  {
-    void
-    operator() (OSSL_PARAM_BLD* p) const noexcept {OSSL_PARAM_BLD_free (p);}
-  };
-
-  struct param_deleter
-  {
-    void
-    operator() (OSSL_PARAM* p) const noexcept {OSSL_PARAM_free (p);}
-  };
-
-  struct ecdsa_sig_deleter
-  {
-    void
-    operator() (ECDSA_SIG* p) const noexcept {ECDSA_SIG_free (p);}
-  };
-
-  using pkey      = unique_ptr<EVP_PKEY, pkey_deleter>;
-  using pkey_ctx  = unique_ptr<EVP_PKEY_CTX, pkey_ctx_deleter>;
-  using md_ctx    = unique_ptr<EVP_MD_CTX, md_ctx_deleter>;
-  using param_bld = unique_ptr<OSSL_PARAM_BLD, param_bld_deleter>;
-  using params    = unique_ptr<OSSL_PARAM, param_deleter>;
-  using ecdsa_sig = unique_ptr<ECDSA_SIG, ecdsa_sig_deleter>;
+    static const openssl::digest_algorithm r ("SHA2-256");
+    return r;
+  }
 
   // Parse the base64url-encoded JSON object. Throw invalid_argument if it
   // is not one.
@@ -166,6 +127,30 @@ namespace bde
     return r;
   }
 
+  // Return the P-256 public key with the coordinates. Throw invalid_argument
+  // if the point is not on the curve.
+  //
+  static openssl::pkey
+  public_key (span<const uint8_t> x, span<const uint8_t> y)
+  {
+    // The key is made from its uncompressed point (SEC 1, 2.3.3), which the
+    // library checks is on the curve.
+    //
+    array<uint8_t, 65> pt;
+    pt[0] = 0x04;
+    copy (x, pt.begin () + 1);
+    copy (y, pt.begin () + 33);
+
+    try
+    {
+      return openssl::pkey::from_raw_public ("EC", as_chars (pt), "P-256");
+    }
+    catch (const openssl::invalid_data&)
+    {
+      throw invalid_input ("invalid token key: point not on curve");
+    }
+  }
+
   // Verify the ES256 signature of the data with the P-256 public key. Throw
   // invalid_argument if the key or the signature is not valid.
   //
@@ -179,97 +164,14 @@ namespace bde
       throw invalid_input ("invalid token signature: {} bytes instead of 64",
                            sig.size ());
 
-    // Make the key from its uncompressed point and make sure the point is
-    // on the curve.
-    //
-    pkey k;
-    {
-      array<uint8_t, 65> pt;
-      pt[0] = 0x04;
-      copy (x, pt.begin () + 1);
-      copy (y, pt.begin () + 33);
-
-      param_bld b (OSSL_PARAM_BLD_new ());
-      if (b == nullptr ||
-          OSSL_PARAM_BLD_push_utf8_string (
-            b.get (), OSSL_PKEY_PARAM_GROUP_NAME, "prime256v1", 0) != 1 ||
-          OSSL_PARAM_BLD_push_octet_string (
-            b.get (), OSSL_PKEY_PARAM_PUB_KEY, pt.data (), pt.size ()) != 1)
-        throw_crypto_error ("unable to build key parameters");
-
-      params ps (OSSL_PARAM_BLD_to_param (b.get ()));
-      if (ps == nullptr)
-        throw_crypto_error ("unable to build key parameters");
-
-      pkey_ctx c (EVP_PKEY_CTX_new_from_name (nullptr, "EC", nullptr));
-      if (c == nullptr || EVP_PKEY_fromdata_init (c.get ()) != 1)
-        throw_crypto_error ("unable to create key context");
-
-      if (EVP_PKEY_fromdata (c.get (),
-                             out_ptr (k),
-                             EVP_PKEY_PUBLIC_KEY,
-                             ps.get ()) != 1)
-      {
-        ERR_clear_error ();
-        throw invalid_input ("invalid token key: point not on curve");
-      }
-
-      pkey_ctx cc (EVP_PKEY_CTX_new_from_pkey (nullptr, k.get (), nullptr));
-      if (cc == nullptr)
-        throw_crypto_error ("unable to create key context");
-
-      if (EVP_PKEY_public_check (cc.get ()) != 1)
-      {
-        ERR_clear_error ();
-        throw invalid_input ("invalid token key: point not on curve");
-      }
-    }
-
     // Convert the signature from the JWS form (the big-endian r and s) to
     // DER, which OpenSSL expects.
     //
-    bytes der;
-    {
-      ecdsa_sig s (ECDSA_SIG_new ());
-      if (s == nullptr)
-        throw_crypto_error ("unable to allocate signature");
-
-      BIGNUM* r (BN_bin2bn (sig.data (), 32, nullptr));
-      BIGNUM* t (BN_bin2bn (sig.data () + 32, 32, nullptr));
-
-      if (r == nullptr || t == nullptr || ECDSA_SIG_set0 (s.get (), r, t) != 1)
-      {
-        BN_free (r);
-        BN_free (t);
-        throw_crypto_error ("unable to make signature");
-      }
-
-      const int n (i2d_ECDSA_SIG (s.get (), nullptr));
-      if (n <= 0)
-        throw_crypto_error ("unable to encode signature");
-
-      der.resize (static_cast<size_t> (n));
-      uint8_t* p (der.data ());
-      i2d_ECDSA_SIG (s.get (), &p);
-    }
-
-    md_ctx m (EVP_MD_CTX_new ());
-    if (m == nullptr ||
-        EVP_DigestVerifyInit (
-          m.get (), nullptr, EVP_sha256 (), nullptr, k.get ()) != 1)
-      throw_crypto_error ("unable to initialize signature verification");
-
-    const int r (
-      EVP_DigestVerify (m.get (),
-                        der.data (), der.size (),
-                        reinterpret_cast<const uint8_t*> (data.data ()),
-                        data.size ()));
-
-    if (r != 1)
-    {
-      ERR_clear_error ();
+    if (!openssl::verify (public_key (x, y),
+                          sha256 (),
+                          data,
+                          openssl::ecdsa_der_signature (as_chars (sig))))
       throw invalid_input ("invalid token signature");
-    }
   }
 
   user_id
@@ -284,12 +186,11 @@ namespace bde
                             base64url_encode (x),
                             base64url_encode (y)));
 
-    uint8_t h[SHA256_DIGEST_LENGTH];
-    SHA256 (reinterpret_cast<const uint8_t*> (m.data ()), m.size (), h);
+    const string h (openssl::digest (sha256 (), m));
 
     uint64_t r (0);
     for (size_t i (0); i != 6; ++i)
-      r = r << 8 | h[i];
+      r = r << 8 | static_cast<uint8_t> (h[i]);
 
     return user_id {xuid_shape | r};
   }
