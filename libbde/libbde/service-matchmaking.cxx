@@ -3,9 +3,7 @@
 
 #include <libbde/service-matchmaking.hxx>
 
-#include <openssl/rand.h>
-
-#include <libbde/openssl.hxx>
+#include <libopenssl-cxx/random.hxx>
 
 using namespace std;
 
@@ -210,17 +208,14 @@ namespace bde
                         settings_.max_hosted);
 
     // Generate the session id (unique among the current sessions) and the
-    // key exchange key.
+    // key exchange key, which is a secret and so comes from the private
+    // generator.
     //
     do
-    {
-      if (RAND_bytes (si.id.data (), static_cast<int> (si.id.size ())) != 1)
-        throw_crypto_error ("unable to generate session id");
-    }
+      openssl::random_bytes (as_writable_chars (si.id));
     while (sessions_.contains (si.id));
 
-    if (RAND_bytes (si.key.data (), static_cast<int> (si.key.size ())) != 1)
-      throw_crypto_error ("unable to generate session key");
+    openssl::private_random_bytes (as_writable_chars (si.key));
 
     out.next_uint32 (1);
     out.next_blob (si.id);

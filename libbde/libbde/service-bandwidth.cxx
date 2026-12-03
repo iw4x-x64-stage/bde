@@ -6,7 +6,7 @@
 #include <limits>  // numeric_limits
 #include <cstring> // memcpy()
 
-#include <openssl/rand.h>
+#include <libopenssl-cxx/random.hxx>
 
 #include <boost/asio/buffer.hpp>
 #include <boost/asio/as_tuple.hpp>
@@ -15,7 +15,6 @@
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/asio/experimental/awaitable_operators.hpp>
 
-#include <libbde/openssl.hxx>
 #include <libbde/diagnostics.hxx>
 
 using namespace std;
@@ -252,10 +251,7 @@ namespace bde
     //
     token_type t;
     do
-    {
-      if (RAND_bytes (t.data (), static_cast<int> (t.size ())) != 1)
-        throw_crypto_error ("unable to generate bandwidth test token");
-    }
+      openssl::random_bytes (as_writable_chars (t));
     while (tests_.contains (t));
 
     test x;
@@ -269,9 +265,8 @@ namespace bde
 
     memcpy (x.packet.data () + 4, t.data (), t.size ());
 
-    if (RAND_bytes (x.packet.data () + 12,
-                    static_cast<int> (x.packet.size () - 12)) != 1)
-      throw_crypto_error ("unable to generate bandwidth test packet");
+    openssl::random_bytes (
+      as_writable_chars (span<uint8_t> (x.packet).subspan (12)));
 
     tests_.emplace (t, move (x));
     connections_.emplace (id.connection, t);
