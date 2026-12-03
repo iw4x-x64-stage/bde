@@ -13,9 +13,10 @@ import intf_libs  = libboost-asio%lib{boost_asio}
 #
 import intf_libs += libquill%lib{quill}
 
-# The cryptography reports its failures with libopenssl-cxx's exceptions
-# and the authentication server takes its TLS context, so it is part of our
-# interface (see frame-cipher.hxx and auth-server.hxx).
+# Our interface includes libopenssl-cxx, since the cryptography reports its
+# failures with libopenssl-cxx's exceptions (see frame-cipher.hxx) and the
+# authentication server takes a libopenssl-cxx TLS context (see
+# auth-server.hxx).
 #
 import intf_libs += libopenssl-cxx%lib{openssl-cxx}
 

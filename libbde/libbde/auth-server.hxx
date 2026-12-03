@@ -57,11 +57,9 @@ namespace bde
   // HTTP-level ones (wrong target, method, or request size) with the
   // corresponding status.
   //
-  // The server, the authenticator, and the sealer should outlive the
-  // connections, which means the io_context should be stopped (and its
-  // handlers destroyed) before they are destroyed. The TLS context only
-  // needs to outlive the server, since the connections' sessions keep it
-  // alive.
+  // The server, the TLS context, the authenticator, and the sealer should
+  // outlive the connections, which means the io_context should be stopped
+  // (and its handlers destroyed) before they are destroyed.
   //
   class LIBBDE_SYMEXPORT auth_server
   {

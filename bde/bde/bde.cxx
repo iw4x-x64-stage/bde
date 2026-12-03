@@ -586,7 +586,7 @@ namespace bde
       bs.public_address = pa.to_v4 ();
     }
 
-    // Load the TLS certificate and key of the authentication server.
+    // Load the authentication server's TLS certificate and key.
     //
     const openssl::tls_context tls (load_tls_context (o));
 
