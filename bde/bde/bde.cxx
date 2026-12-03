@@ -26,7 +26,7 @@
 #include <boost/asio/signal_set.hpp>
 #include <boost/asio/ssl/context.hpp>
 
-#include <openssl/sha.h>
+#include <libopenssl-cxx/digest.hxx>
 
 #include <libbde/version.hxx>
 #include <libbde/endpoint.hxx>
@@ -86,14 +86,13 @@ namespace bde
         if (token.empty ())
           co_return nullopt;
 
-        uint8_t md[SHA256_DIGEST_LENGTH];
-        SHA256 (reinterpret_cast<const uint8_t*> (token.data ()),
-                token.size (),
-                md);
+        static const openssl::digest_algorithm sha256 ("SHA2-256");
+
+        const string md (openssl::digest (sha256, token));
 
         uint64_t u (0);
         for (size_t i (0); i != 8; ++i)
-          u |= static_cast<uint64_t> (md[i]) << (i * 8);
+          u |= static_cast<uint64_t> (static_cast<uint8_t> (md[i])) << (i * 8);
 
         co_return auth_identity {user_id {u},
                                  license_id {0},
