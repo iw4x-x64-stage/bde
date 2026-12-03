@@ -3,14 +3,13 @@
 
 #include <libbde/frame-cipher.hxx>
 
-#include <climits> // INT_MAX
 #include <cstring> // memcpy()
 
-#include <openssl/evp.h>
-#include <openssl/hmac.h>
+#include <libopenssl-cxx/mac.hxx>
+#include <libopenssl-cxx/cipher.hxx>
+#include <libopenssl-cxx/digest.hxx>
 
 #include <libbde/tiger.hxx>
-#include <libbde/openssl.hxx>
 
 using namespace std;
 
@@ -31,42 +30,31 @@ namespace bde
   transform (uint32_t seed, span<uint8_t> d, bool e) const
   {
     LIBBDE_PRE (d.size () % block_size == 0);
-    LIBBDE_PRE (d.size () <= INT_MAX);
 
     if (d.empty ())
       return;
 
+    static const openssl::cipher_algorithm des ("DES-EDE3-CBC");
+
     const array<uint8_t, block_size> iv (initial_vector (seed));
-
-    cipher_ctx c (make_cipher_ctx ());
-
-    if (EVP_CipherInit_ex (c.get (),
-                           EVP_des_ede3_cbc (),
-                           nullptr /* engine */,
-                           key_.data (),
-                           iv.data (),
-                           e ? 1 : 0) != 1)
-      throw_crypto_error ("unable to initialize cipher");
 
     // The data is always a whole number of blocks, so no padding.
     //
-    EVP_CIPHER_CTX_set_padding (c.get (), 0);
+    const size_t n (
+      e
+      ? openssl::encrypt_in_place (des,
+                                   as_chars (key_),
+                                   as_chars (iv),
+                                   as_writable_chars (d),
+                                   d.size (),
+                                   openssl::cipher_padding::none)
+      : openssl::decrypt_in_place (des,
+                                   as_chars (key_),
+                                   as_chars (iv),
+                                   as_writable_chars (d),
+                                   openssl::cipher_padding::none));
 
-    // Note that in-place operation is supported for the CBC mode.
-    //
-    int n;
-    if (EVP_CipherUpdate (c.get (),
-                          d.data (), &n,
-                          d.data (), static_cast<int> (d.size ())) != 1)
-      throw_crypto_error ("unable to transform data");
-
-    LIBBDE_ASSERT (static_cast<size_t> (n) == d.size ());
-
-    int f;
-    if (EVP_CipherFinal_ex (c.get (), d.data () + n, &f) != 1)
-      throw_crypto_error ("unable to finalize cipher");
-
-    LIBBDE_ASSERT (f == 0);
+    LIBBDE_ASSERT (n == d.size ());
   }
 
   void frame_cipher::
@@ -84,17 +72,13 @@ namespace bde
   frame_cipher::mac_type frame_cipher::
   authenticate (span<const uint8_t> d) const
   {
-    uint8_t md[EVP_MAX_MD_SIZE];
-    unsigned int n;
+    static const openssl::mac_algorithm hmac ("HMAC");
+    static const openssl::digest_algorithm sha1 ("SHA1");
 
-    if (HMAC (EVP_sha1 (),
-              key_.data (), static_cast<int> (key_.size ()),
-              d.data (), d.size (),
-              md, &n) == nullptr)
-      throw_crypto_error ("unable to calculate HMAC");
+    const string m (openssl::mac (hmac, sha1, as_chars (key_), as_chars (d)));
 
     mac_type r;
-    memcpy (r.data (), md, r.size ());
+    memcpy (r.data (), m.data (), r.size ());
     return r;
   }
 }

@@ -3,10 +3,10 @@
 
 #pragma once
 
+#include <libopenssl-cxx/types.hxx>
+
 #include <libbde/types.hxx>
 #include <libbde/utility.hxx>
-
-#include <libbde/crypto.hxx>
 
 #include <libbde/export.hxx>
 
@@ -27,8 +27,8 @@ namespace bde
   // HMAC-SHA1 (keyed with the session key) of a part of the plaintext (see
   // frame_parser for details).
   //
-  // Throw std::system_error (in the crypto_category()) if the underlying
-  // cryptographic library fails, which normally means it is out of memory.
+  // Throw openssl::error if the cryptographic library fails, which normally
+  // means that it is out of memory.
   //
   class LIBBDE_SYMEXPORT frame_cipher
   {

@@ -16,6 +16,11 @@ import intf_libs += libcrypto%lib{crypto}
 #
 import intf_libs += libquill%lib{quill}
 
+# The cryptography reports its failures with libopenssl-cxx's exceptions,
+# which are part of our interface (see frame-cipher.hxx).
+#
+import intf_libs += libopenssl-cxx%lib{openssl-cxx}
+
 import impl_libs  = libboost-json%lib{boost_json}
 import impl_libs += libboost-beast%lib{boost_beast}
 

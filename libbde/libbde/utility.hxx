@@ -46,6 +46,21 @@ namespace bde
     using formattable_exception::formattable_exception;
   };
 
+  // Return the bytes as characters, which is how libopenssl-cxx and
+  // libbase64 take binary data.
+  //
+  inline string_view
+  as_chars (span<const uint8_t> d) noexcept
+  {
+    return string_view (reinterpret_cast<const char*> (d.data ()), d.size ());
+  }
+
+  inline span<char>
+  as_writable_chars (span<uint8_t> d) noexcept
+  {
+    return span<char> (reinterpret_cast<char*> (d.data ()), d.size ());
+  }
+
   // The enumerations with the to_string() function returning the
   // enumerator's name (found by the argument-dependent lookup).
   //
