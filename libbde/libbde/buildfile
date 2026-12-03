@@ -222,7 +222,6 @@ else
 
 # Private headers.
 #
-hxx{openssl}@./:                       install = false
 hxx{model}@./:                         install = false
 {hxx ixx}{model-odb}:                  install = false
 pregenerated/libbde/{hxx ixx}{*}:      install = false
