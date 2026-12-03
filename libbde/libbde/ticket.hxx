@@ -3,10 +3,11 @@
 
 #pragma once
 
+#include <libopenssl-cxx/types.hxx>
+
 #include <libbde/types.hxx>
 #include <libbde/utility.hxx>
 
-#include <libbde/crypto.hxx>
 #include <libbde/frame-cipher.hxx> // session_key
 
 #include <libbde/export.hxx>
@@ -118,8 +119,8 @@ namespace bde
     expired (timestamp t) const noexcept {return t >= expires;}
   };
 
-  // Return a new random session key. Throw std::system_error (in the
-  // crypto_category()) if the random generator fails.
+  // Return a new random session key. Throw openssl::error if the random
+  // generator fails.
   //
   LIBBDE_SYMEXPORT session_key
   generate_session_key ();
@@ -128,16 +129,15 @@ namespace bde
   //
   using ticket_key = array<uint8_t, 32>;
 
-  // Return a new random ticket sealing key. Throw std::system_error (in the
-  // crypto_category()) if the random generator fails.
+  // Return a new random ticket sealing key. Throw openssl::error if the
+  // random generator fails.
   //
   LIBBDE_SYMEXPORT ticket_key
   generate_ticket_key ();
 
   // Seal and open the server tickets.
   //
-  // Throw std::system_error (in the crypto_category()) if the underlying
-  // cryptographic library fails.
+  // Throw openssl::error if the underlying cryptographic library fails.
   //
   class LIBBDE_SYMEXPORT ticket_sealer
   {

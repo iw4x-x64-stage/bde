@@ -61,6 +61,16 @@ namespace bde
     return span<char> (reinterpret_cast<char*> (d.data ()), d.size ());
   }
 
+  // Return the characters as bytes, which is how the libraries above return
+  // binary data.
+  //
+  inline span<const uint8_t>
+  as_uint8s (string_view s) noexcept
+  {
+    return span<const uint8_t> (reinterpret_cast<const uint8_t*> (s.data ()),
+                                s.size ());
+  }
+
   // The enumerations with the to_string() function returning the
   // enumerator's name (found by the argument-dependent lookup).
   //

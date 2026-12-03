@@ -7,11 +7,9 @@
 #include <cstring>  // memcpy(), memchr()
 #include <concepts> // unsigned_integral
 
-#include <openssl/err.h>
-#include <openssl/evp.h>
-#include <openssl/rand.h>
-
-#include <libbde/openssl.hxx>
+#include <libopenssl-cxx/types.hxx>
+#include <libopenssl-cxx/cipher.hxx>
+#include <libopenssl-cxx/random.hxx>
 
 using namespace std;
 
@@ -201,10 +199,7 @@ namespace bde
   generate_session_key ()
   {
     session_key r;
-
-    if (RAND_bytes (r.data (), static_cast<int> (r.size ())) != 1)
-      throw_crypto_error ("unable to generate session key");
-
+    openssl::private_random_bytes (as_writable_chars (r));
     return r;
   }
 
@@ -212,10 +207,7 @@ namespace bde
   generate_ticket_key ()
   {
     ticket_key r;
-
-    if (RAND_bytes (r.data (), static_cast<int> (r.size ())) != 1)
-      throw_crypto_error ("unable to generate ticket key");
-
+    openssl::private_random_bytes (as_writable_chars (r));
     return r;
   }
 
@@ -229,6 +221,15 @@ namespace bde
   static const size_t plain_size (ticket_size - nonce_size - tag_size);
 
   static const uint8_t server_ticket_version (1);
+
+  // Return the ticket cipher, which we fetch once.
+  //
+  static const openssl::cipher_algorithm&
+  aes ()
+  {
+    static const openssl::cipher_algorithm r ("AES-256-GCM");
+    return r;
+  }
 
   ticket_data ticket_sealer::
   seal (const server_ticket& t) const
@@ -250,80 +251,54 @@ namespace bde
       p.next (t.key);
     }
 
-    // Encrypt it into the ticket after a random nonce.
+    // Encrypt it into the ticket after a random nonce. The sealed data is
+    // the ciphertext followed by the tag, which is what the ticket keeps
+    // after the nonce.
     //
     ticket_data r;
-    uint8_t* nonce (r.data ());
-    uint8_t* ct (nonce + nonce_size);
-    uint8_t* tag (ct + plain_size);
+    const span<uint8_t> nonce (r.data (), nonce_size);
 
-    if (RAND_bytes (nonce, static_cast<int> (nonce_size)) != 1)
-      throw_crypto_error ("unable to generate nonce");
+    openssl::random_bytes (as_writable_chars (nonce));
 
-    cipher_ctx c (make_cipher_ctx ());
+    const string s (openssl::seal (aes (),
+                                   as_chars (key_),
+                                   as_chars (nonce),
+                                   string_view () /* aad */,
+                                   as_chars (pt),
+                                   tag_size));
 
-    int n;
-    if (EVP_EncryptInit_ex (c.get (),
-                            EVP_aes_256_gcm (),
-                            nullptr /* engine */,
-                            key_.data (),
-                            nonce) != 1                                    ||
-        EVP_EncryptUpdate (c.get (),
-                           ct, &n,
-                           pt.data (), static_cast<int> (pt.size ())) != 1 ||
-        EVP_EncryptFinal_ex (c.get (), ct + n, &n) != 1                    ||
-        EVP_CIPHER_CTX_ctrl (c.get (),
-                             EVP_CTRL_GCM_GET_TAG,
-                             static_cast<int> (tag_size),
-                             tag) != 1)
-      throw_crypto_error ("unable to seal ticket");
-
+    LIBBDE_ASSERT (s.size () == plain_size + tag_size);
+    memcpy (r.data () + nonce_size, s.data (), s.size ());
     return r;
   }
 
   server_ticket ticket_sealer::
   open (span<const uint8_t, ticket_size> d) const
   {
-    const uint8_t* nonce (d.data ());
-    const uint8_t* ct (nonce + nonce_size);
-    const uint8_t* tag (ct + plain_size);
-
-    // Decrypt and authenticate the plaintext.
+    // Decrypt and authenticate the plaintext. We report a ticket that fails
+    // authentication in our terms, since the library's description doesn't
+    // say what it was.
     //
-    array<uint8_t, plain_size> pt;
+    string pt;
+    try
     {
-      cipher_ctx c (make_cipher_ctx ());
-
-      // Note that the tag is passed as non-const for historical reasons.
-      //
-      int n;
-      if (EVP_DecryptInit_ex (c.get (),
-                              EVP_aes_256_gcm (),
-                              nullptr /* engine */,
-                              key_.data (),
-                              nonce) != 1                                   ||
-          EVP_DecryptUpdate (c.get (),
-                             pt.data (), &n,
-                             ct, static_cast<int> (plain_size)) != 1        ||
-          EVP_CIPHER_CTX_ctrl (c.get (),
-                               EVP_CTRL_GCM_SET_TAG,
-                               static_cast<int> (tag_size),
-                               const_cast<uint8_t*> (tag)) != 1)
-        throw_crypto_error ("unable to open ticket");
-
-      // A finalization failure is an authentication failure, which is
-      // invalid input rather than a library error.
-      //
-      if (EVP_DecryptFinal_ex (c.get (), pt.data () + n, &n) != 1)
-      {
-        ERR_clear_error ();
-        throw invalid_input ("server ticket authentication failed");
-      }
+      pt = openssl::open (aes (),
+                          as_chars (key_),
+                          as_chars (d.first (nonce_size)),
+                          string_view () /* aad */,
+                          as_chars (d.subspan (nonce_size)),
+                          tag_size);
     }
+    catch (const openssl::invalid_data&)
+    {
+      throw invalid_input ("server ticket authentication failed");
+    }
+
+    LIBBDE_ASSERT (pt.size () == plain_size);
 
     // Parse the plaintext.
     //
-    unpacker u (pt);
+    unpacker u (as_uint8s (pt));
 
     if (u.next<uint8_t> () != server_ticket_version)
       throw invalid_input ("unknown server ticket version");
