@@ -3,9 +3,10 @@
 
 #pragma once
 
-#include <boost/asio/ssl/context.hpp>
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/ip/tcp.hpp>
+
+#include <libopenssl-cxx/tls.hxx>
 
 #include <libbde/types.hxx>
 #include <libbde/utility.hxx>
@@ -56,21 +57,23 @@ namespace bde
   // HTTP-level ones (wrong target, method, or request size) with the
   // corresponding status.
   //
-  // The server, the TLS context, the authenticator, and the sealer should
-  // outlive the connections, which means the io_context should be stopped
-  // (and its handlers destroyed) before they are destroyed.
+  // The server, the authenticator, and the sealer should outlive the
+  // connections, which means the io_context should be stopped (and its
+  // handlers destroyed) before they are destroyed. The TLS context only
+  // needs to outlive the server, since the connections' sessions keep it
+  // alive.
   //
   class LIBBDE_SYMEXPORT auth_server
   {
   public:
     using tcp = boost::asio::ip::tcp;
 
-    // Bind to the endpoint and start listening. Throw boost::system::
-    // system_error on failure.
+    // Bind to the endpoint and start listening. The TLS context must be a
+    // server context. Throw boost::system::system_error on failure.
     //
     auth_server (const boost::asio::any_io_executor&,
                  const tcp::endpoint&,
-                 boost::asio::ssl::context&,
+                 const openssl::tls_context&,
                  authenticator&,
                  const ticket_sealer&,
                  auth_settings);
@@ -102,10 +105,10 @@ namespace bde
     authenticate (const string& name, const string& body, string token);
 
   private:
-    tcp::acceptor              acceptor_;
-    boost::asio::ssl::context& tls_;
-    authenticator&             authenticator_;
-    const ticket_sealer&       sealer_;
-    const auth_settings        settings_;
+    tcp::acceptor               acceptor_;
+    const openssl::tls_context& tls_;
+    authenticator&              authenticator_;
+    const ticket_sealer&        sealer_;
+    const auth_settings         settings_;
   };
 }

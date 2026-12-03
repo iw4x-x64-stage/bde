@@ -3,8 +3,6 @@
 
 import libs  = libbde%lib{bde}
 import libs += libboost-asio%lib{boost_asio}
-import libs += libssl%lib{ssl}
-import libs += libcrypto%lib{crypto}
 import libs += libopenssl-cxx%lib{openssl-cxx}
 
 ./: exe{bde}: {hxx ixx txx cxx}{** -version -bde-options -pregenerated/**} \

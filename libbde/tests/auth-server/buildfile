@@ -3,6 +3,7 @@
 
 import libs  = libbde%lib{bde}
 import libs += libboost-beast%lib{boost_beast}
+import libs += libopenssl-cxx-asio%lib{openssl-cxx-asio}
 
 ./: exe{driver}: {hxx ixx txx cxx}{**} $libs testscript
 

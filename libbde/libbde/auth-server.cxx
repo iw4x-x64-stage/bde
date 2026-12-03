@@ -11,7 +11,8 @@
 
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
-#include <boost/beast/ssl.hpp>
+
+#include <libopenssl-cxx/asio/tls-stream.hxx>
 
 #include <libbde/endpoint.hxx>
 #include <libbde/diagnostics.hxx>
@@ -39,7 +40,7 @@ namespace bde
   auth_server::
   auth_server (const asio::any_io_executor& ex,
                const tcp::endpoint& ep,
-               asio::ssl::context& t,
+               const openssl::tls_context& t,
                authenticator& a,
                const ticket_sealer& s,
                auth_settings st)
@@ -49,6 +50,7 @@ namespace bde
       sealer_ (s),
       settings_ (move (st))
   {
+    LIBBDE_PRE (t.role () == openssl::tls_role::server);
   }
 
   tcp::endpoint auth_server::
@@ -173,14 +175,15 @@ namespace bde
       n = ec ? string ("<unknown>") : format ("{}", e);
     }
 
-    beast::ssl_stream<beast::tcp_stream> ts (move (s), tls_);
+    openssl::tls_stream<beast::tcp_stream> ts (
+      beast::tcp_stream (move (s)),
+      openssl::tls_session (tls_));
 
     // Each operation (the TLS handshake, the request read, the response
     // write) has the same time limit.
     //
     beast::get_lowest_layer (ts).expires_after (settings_.request_timeout);
-    co_await ts.async_handshake (asio::ssl::stream_base::server,
-                                 use_awaitable);
+    co_await ts.async_handshake (use_awaitable);
 
     beast::flat_buffer b;
     for (;;)

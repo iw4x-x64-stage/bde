@@ -24,8 +24,10 @@
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/signal_set.hpp>
-#include <boost/asio/ssl/context.hpp>
 
+#include <libopenssl-cxx/tls.hxx>
+#include <libopenssl-cxx/pkey.hxx>
+#include <libopenssl-cxx/types.hxx>
 #include <libopenssl-cxx/digest.hxx>
 
 #include <libbde/version.hxx>
@@ -218,6 +220,58 @@ namespace bde
     }
 
     return r;
+  }
+
+  // Create the authentication server's TLS context from the certificate
+  // chain and key files. Issue diagnostics and throw failed on error.
+  //
+  static openssl::tls_context
+  load_tls_context (const options& o)
+  {
+    auto read ([] (const string& f, const char* what)
+    {
+      ifstream is (f, ios::binary);
+      if (!is)
+      {
+        LOG_ERROR (logger (), "error: unable to open TLS {} file {}", what, f);
+        throw failed ();
+      }
+
+      string r (istreambuf_iterator<char> (is), {});
+      if (is.bad ())
+      {
+        LOG_ERROR (logger (), "error: unable to read TLS {} file {}", what, f);
+        throw failed ();
+      }
+
+      return r;
+    });
+
+    const string& cf (o.tls_certificate ());
+    const string& kf (o.tls_key ());
+
+    const string c (read (cf, "certificate"));
+    const string k (read (kf, "key"));
+
+    try
+    {
+      openssl::tls_context r (openssl::tls_role::server);
+      r.use_certificate (c, openssl::pkey::load_private (k));
+      return r;
+    }
+    catch (const openssl::invalid_data& e)
+    {
+      LOG_ERROR (logger (),
+                 "error: unable to use TLS certificate {} with key {}: {}",
+                 cf, kf, e.what ());
+      throw failed ();
+    }
+    catch (const openssl::error& e)
+    {
+      LOG_ERROR (logger (), "error: unable to create TLS context: {}",
+                 e.what ());
+      throw failed ();
+    }
   }
 
   // The publisher file to publish (see --publisher-files).
@@ -534,30 +588,7 @@ namespace bde
 
     // Load the TLS certificate and key of the authentication server.
     //
-    // Note that here and below we report the error code's message rather
-    // than what(), which also carries the failed function and the source
-    // location.
-    //
-    asio::ssl::context tls (asio::ssl::context::tls_server);
-    {
-      boost::system::error_code ec;
-
-      tls.use_certificate_chain_file (o.tls_certificate (), ec);
-      if (ec)
-      {
-        LOG_ERROR (logger (), "error: unable to load TLS certificate {}: {}",
-                   o.tls_certificate (), ec.message ());
-        throw failed ();
-      }
-
-      tls.use_private_key_file (o.tls_key (), asio::ssl::context::pem, ec);
-      if (ec)
-      {
-        LOG_ERROR (logger (), "error: unable to load TLS key {}: {}",
-                   o.tls_key (), ec.message ());
-        throw failed ();
-      }
-    }
+    const openssl::tls_context tls (load_tls_context (o));
 
     // Load or generate the ticket key, which the authentication server
     // seals the tickets with and the gateway opens them with.
@@ -667,6 +698,9 @@ namespace bde
     //
     lsg_registry registry;
 
+    // Note that here and below we report the error code's message, since
+    // what() also carries the failed function and the source location.
+    //
     optional<bandwidth_service> bandwidth;
     try
     {

@@ -17,8 +17,6 @@ depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
 depends: libbde == $
 depends: libboost-asio ^1.91.0
-depends: libssl ^3.3.1
-depends: libcrypto ^3.3.1
 depends: libopenssl-cxx ^0.1.0-a.0.1
 depends: * cli ^1.2.0- ? ($config.bde.develop)
 builds: default

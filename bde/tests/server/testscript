@@ -24,14 +24,36 @@ timeout = 2
 {{
   : certificate
   :
-  $* --tls-certificate c.pem --tls-key k.pem 2>>~/EOE/ != 0
-  /error: unable to load TLS certificate c.pem: .+/
+  $* --tls-certificate c.pem --tls-key k.pem 2>>EOE != 0
+  error: unable to open TLS certificate file c.pem
   EOE
 
   : key
   :
+  $* --tls-certificate $src_base/cert.pem --tls-key k.pem 2>>EOE != 0
+  error: unable to open TLS key file k.pem
+  EOE
+
+  : invalid-key
+  :
+  echo 'garbage' >=k.pem;
   $* --tls-certificate $src_base/cert.pem --tls-key k.pem 2>>~/EOE/ != 0
-  /error: unable to load TLS key k.pem: .+/
+  /error: unable to use TLS certificate .+cert\.pem with key k\.pem: .+/
+  EOE
+
+  : mismatch
+  :
+  : Test the certificate with a key that doesn't match it.
+  :
+  cat <<EOI >=k.pem;
+  -----BEGIN PRIVATE KEY-----
+  MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgsw+GMrKRiisl0mfw
+  K/lQGxvOZYRD7krZD5QftBGeKpahRANCAAR1h3wx7BpxFXBAlIuO5MSfEd/VvnJh
+  d2TOmgVtOxjbbYIO6oDhqBVFWtwUBw1szVIzV4NBhIYewl2Z3QEBDzo+
+  -----END PRIVATE KEY-----
+  EOI
+  $* --tls-certificate $src_base/cert.pem --tls-key k.pem 2>>~/EOE/ != 0
+  /error: unable to use TLS .+: private key doesn't match certificate: .+/
   EOE
 }}
 

@@ -6,7 +6,9 @@
 #include <cstdint>
 #include <utility>   // to_underlying()
 #include <print>
+#include <fstream>
 #include <iostream>
+#include <iterator>  // istreambuf_iterator
 #include <exception>
 #include <stdexcept> // runtime_error, invalid_argument
 
@@ -15,11 +17,14 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/as_tuple.hpp>
 #include <boost/asio/use_awaitable.hpp>
-#include <boost/asio/ssl/context.hpp>
 
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
-#include <boost/beast/ssl.hpp>
+
+#include <libopenssl-cxx/tls.hxx>
+#include <libopenssl-cxx/pkey.hxx>
+
+#include <libopenssl-cxx/asio/tls-stream.hxx>
 
 #include <libbde/auth.hxx>
 #include <libbde/ticket.hxx>
@@ -39,6 +44,17 @@ namespace http = beast::http;
 using asio::awaitable;
 using asio::use_awaitable;
 using asio::ip::tcp;
+
+// Return the contents of the file.
+//
+static string
+read_file (const char* f)
+{
+  ifstream is (f, ios::binary);
+  assert (is);
+
+  return string (istreambuf_iterator<char> (is), {});
+}
 
 // Accept the tokens of the form 'user:<id>:<name>', deny 'deny', reject
 // 'forged' as invalid, and fail on anything else.
@@ -94,12 +110,12 @@ main (int argc, char* argv[])
     return 1;
   }
 
-  asio::ssl::context stls (asio::ssl::context::tls_server);
-  stls.use_certificate_chain_file (argv[1]);
-  stls.use_private_key_file (argv[2], asio::ssl::context::pem);
+  openssl::tls_context stls (openssl::tls_role::server);
+  stls.use_certificate (read_file (argv[1]),
+                        openssl::pkey::load_private (read_file (argv[2])));
 
-  asio::ssl::context ctls (asio::ssl::context::tls_client);
-  ctls.set_verify_mode (asio::ssl::verify_none);
+  openssl::tls_context ctls (openssl::tls_role::client);
+  ctls.set_verify_peer (false);
 
   ticket_key tk {};
   const ticket_sealer sealer (tk);
@@ -144,13 +160,13 @@ main (int argc, char* argv[])
       expand (token);
       expand (body);
 
-      beast::ssl_stream<beast::tcp_stream> s (
-        co_await asio::this_coro::executor, ctls);
+      openssl::tls_stream<beast::tcp_stream> s (
+        beast::tcp_stream (co_await asio::this_coro::executor),
+        openssl::tls_session (ctls));
 
       co_await beast::get_lowest_layer (s).async_connect (server.endpoint (),
                                                           use_awaitable);
-      co_await s.async_handshake (asio::ssl::stream_base::client,
-                                  use_awaitable);
+      co_await s.async_handshake (use_awaitable);
 
       http::request<http::string_body> rq (http::string_to_verb (method),
                                            target,
